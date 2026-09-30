@@ -621,9 +621,8 @@ pub(super) fn poll_sync(
     redraw
 }
 
-/// Another process writing the database — an agent running `ticket-tui edit`,
-/// or `ticket-tui sync` in another terminal — still reloads the rows from
-/// SQLite.
+/// Another process writing the database — `ticket-tui sync` in another
+/// terminal — still reloads the rows from SQLite.
 pub(super) fn poll_watch(
     app: &mut App,
     repository: &SqliteTicketRepository,

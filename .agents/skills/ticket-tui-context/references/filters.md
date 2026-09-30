@@ -9,29 +9,29 @@ thing entirely.
 
 ## Contents
 
-- [Work items — `ticket-tui list --query`](#work-items--ticket-tui-list---query)
+- [Work items](#work-items)
 - [Sentinels](#sentinels)
 - [`changed:` and `created:`](#changed-and-created)
 - [Ordering](#ordering)
-- [Repositories — `ticket-tui repos list --query`](#repositories--ticket-tui-repos-list---query)
-- [Pull requests — `ticket-tui prs list --query`](#pull-requests--ticket-tui-prs-list---query)
-- [Runs — `ticket-tui runs list --query`](#runs--ticket-tui-runs-list---query)
+- [Repositories](#repositories)
+- [Pull requests](#pull-requests)
+- [Runs](#runs)
 
 This page describes the work-item grammar first, because it is the largest, and
-then the shorter ones. Each is used by the subcommand named beside it.
+then the shorter ones. Each is the search box of the tab it is named for.
 
 A query is a sequence of `field:value` pairs and free text. Values in one field
 are ORed, different fields are ANDed, and every word left over has to appear
 in the row literally — letters together, in order — and orders the rows by how
 well it matched.
 
-```console
-ticket-tui list --query 'state:doing state:"to do" assignee:@me'
-ticket-tui list --query 'type:Issue tag:agents changed:<7d'
-ticket-tui list --query 'type:Epic sync'          # `sync` is the search term
+```text
+state:doing state:"to do" assignee:@me
+type:Issue tag:agents changed:<7d
+type:Epic sync          # `sync` is the search term
 ```
 
-## Work items — `ticket-tui list --query`
+## Work items
 
 | Field | Aliases | Matches |
 |---|---|---|
@@ -48,8 +48,8 @@ ticket-tui list --query 'type:Epic sync'          # `sync` is the search term
 
 Plus `id:` — `id:613 id:614` is those two work items and nothing else, which is
 what a jump from another tab writes into the search box — and
-`is:bookmarked` (or `is:bookmark`), which is a TUI-only filter: bookmarks
-live in the session file, so it matches nothing from `ticket-tui list`.
+`is:bookmarked` (or `is:bookmark`): bookmarks live in the TUI's session
+file.
 
 Comparisons are case-insensitive. `area:` and `iteration:` also match a bare
 last path segment, so `iteration:"Sprint 1"` finds work items whose iteration is
@@ -59,8 +59,8 @@ through and becomes search text.
 Values containing spaces are quoted with `"` or `'`, and `\` escapes the next
 character:
 
-```console
-ticket-tui list --query 'state:"To Do" area:"development\\Platform"'
+```text
+state:"To Do" area:"development\\Platform"
 ```
 
 ## Sentinels
@@ -79,17 +79,9 @@ person and the calendar instead of freezing them.
 A sentinel written on a field that has none — `state:@me` — is not an error; it
 is an ordinary value that matches nothing.
 
-`@me` and `@current` need something the run may not have. In the TUI they match
-nothing and the chips still show what you typed. From the command line that
-would read exactly like an empty backlog, so `list` refuses instead:
-
-```console
-$ ticket-tui list --query 'assignee:@me'
-no signed-in name to resolve @me; run `ticket-tui sync` once or set TICKET_TUI_ME
-```
-
-`@current` reads the cached iteration tree, which a sync fills. A project with
-no sprint scheduled around today is refused the same way.
+`@me` and `@current` need something the run may not have — a signed-in name,
+and the cached iteration tree a sync fills. Without it they match nothing and
+the chips still show what you typed.
 
 ## `changed:` and `created:`
 
@@ -119,24 +111,22 @@ tomorrow.
 Absolute values accept RFC 3339, a bare `YYYY-MM-DD` (read as UTC midnight), and
 a space-separated `YYYY-MM-DD HH:MM:SS` if the whole value is quoted:
 
-```console
-ticket-tui list --query 'changed:">2026-08-29 06:00:00" type:Issue'
+```text
+changed:">2026-08-29 06:00:00" type:Issue
 ```
-
-Quote the whole query in a shell regardless: `<` and `>` are redirections.
 
 The TUI's filter overlay offers `<24h`, `<7d`, `<14d`, and `<30d` as presets for
 these two fields; anything else is typed into the search box.
 
 ## Ordering
 
-Without a search term, `list` returns rows newest change first, ties broken by
+Without a search term, the table shows rows newest change first, ties broken by
 descending id — the same order the TUI's table opens on. With a search term the
 rows come back in relevance order. Matching covers id, title, assignee, state,
 type, area, iteration, and tags; it deliberately excludes descriptions, so
 searching for a phrase from a ticket body will not find it.
 
-## Repositories — `ticket-tui repos list --query`
+## Repositories
 
 | Field | Matches |
 |---|---|
@@ -147,16 +137,16 @@ searching for a phrase from a ticket body will not find it.
 
 Search text matches the name and the branch.
 
-```console
-ticket-tui repos list --query 'local:dirty'
-ticket-tui repos list --query 'local:missing disabled:no'
+```text
+local:dirty
+local:missing disabled:no
 ```
 
 `local:` is answered from `git status` in the workspace, so it says nothing at
 all when the workspace does not exist — every repository then reads
 `local:missing`.
 
-## Pull requests — `ticket-tui prs list --query`
+## Pull requests
 
 | Field | Aliases | Matches |
 |---|---|---|
@@ -172,10 +162,10 @@ all when the workspace does not exist — every repository then reads
 
 Search text matches the title, the repository and both branches.
 
-```console
-ticket-tui prs list --query 'reviewer:@me vote:none'     # the review queue
-ticket-tui prs list --query 'author:@me draft:no build:failed'
-ticket-tui prs list --query 'status:completed target:main'
+```text
+reviewer:@me vote:none     # the review queue
+author:@me draft:no build:failed
+status:completed target:main
 ```
 
 `vote:` is about you, not about the pull request: `vote:none` is one you have
@@ -183,7 +173,7 @@ not voted on, whoever else has. Closed pull requests are in the database only as
 far back as the pull's window reaches, so `status:completed` is recent history
 rather than the whole project's.
 
-## Runs — `ticket-tui runs list --query`
+## Runs
 
 | Field | Matches |
 |---|---|
@@ -194,12 +184,9 @@ rather than the whole project's.
 | `reason:` | Why it ran: `manual`, `individualCI`, `pullRequest`, `schedule` |
 | `by:` | Who set it going; `@me` resolves |
 
-`--pipeline NAME` is the same as `pipeline:NAME` and is there because it is the
-one everybody wants.
-
-```console
-ticket-tui runs list --pipeline 'ticket-tui CI' --query 'result:failed'
-ticket-tui runs list --query 'branch:main by:@me'
+```text
+pipeline:"ticket-tui CI" result:failed
+branch:main by:@me
 ```
 
 A run still going has no result, so `result:failed` never matches one; use

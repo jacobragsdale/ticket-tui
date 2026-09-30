@@ -658,11 +658,9 @@ impl WorkItemsScreen {
                 .path_for(&repo.name)
                 .map(std::path::Path::to_path_buf),
             invocation: Invocation {
-                database: shell.database_path.clone(),
                 organization: target.organization.clone(),
                 project: target.project.clone(),
                 code_project: target.code_project.clone(),
-                binary: std::env::current_exe().ok(),
             },
             handoff_dir: shell
                 .database_path

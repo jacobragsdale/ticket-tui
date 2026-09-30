@@ -1,14 +1,14 @@
 ---
 name: ticket-agent-workflow
-description: Work one Azure DevOps work item from refinement to a linked draft pull request with ticket-tui. Use when a handoff names a work item and a checkout and asks you to refine it with the user, implement it once told to, verify, push, open a draft PR linked to the ticket, and leave it awaiting human review.
+description: Work one Azure DevOps work item from refinement to a linked draft pull request with agent-cli. Use when a handoff names a work item and a checkout and asks you to refine it with the user, implement it once told to, verify, push, open a draft PR linked to the ticket, and leave it awaiting human review.
 ---
 
-# Working a ticket with ticket-tui
+# Working a ticket with agent-cli
 
 You have been handed one Azure DevOps work item and one checkout. The handoff
-context file names both, and names the exact `ticket-tui` invocation that
-reaches the right organization, board project, code project and local
-database. The work item in the handoff is the one you act on: a running TUI
+context file names both, and names the exact `agent-cli ado` invocation that
+reaches the right organization, board project and code project. The work item
+in the handoff is the one you act on: a running ticket-tui
 publishes a live context file that follows whatever row the user has selected,
 and that selection is not your task.
 
@@ -26,12 +26,14 @@ user's, not yours.
 - Read the ticket again, live, so you start from the current revision:
 
   ```console
-  ticket-tui <global flags from the handoff> show <ID>
+  <invocation from the handoff> workitem get <ID>
   ```
 
-  Every `ticket-tui` command below takes the same global flags, written either
-  side of the subcommand: `--database`, `--org`, `--project`, `--code-project`.
-  The handoff spells them out; copy them rather than guessing.
+  The handoff's invocation is `agent-cli ado` with `AGENT_CLI_ADO_ORG`,
+  `AGENT_CLI_ADO_PROJECT` and `AGENT_CLI_ADO_CODE_PROJECT` set in front of it;
+  every command below starts with it, written `agent-cli ado` here. Copy it
+  from the handoff rather than guessing. `rev` in the answer is the revision
+  your writes lead with.
 - Read this repository's own agent instructions — `AGENTS.md`, `CLAUDE.md`,
   `.github/copilot-instructions.md`, `.cursor/rules`, a `CONTRIBUTING.md` —
   and follow them. They say how this repository builds, tests and branches;
@@ -55,23 +57,25 @@ Once the description or acceptance criteria are agreed, write them to the
 ticket so the record matches the plan:
 
 ```console
-ticket-tui <flags> edit <ID> --description-file /tmp/<ID>-description.md
-ticket-tui <flags> edit <ID> --acceptance-criteria-file /tmp/<ID>-criteria.md
-ticket-tui <flags> edit <ID> --state Doing
-ticket-tui <flags> comment <ID> "Refined with the user: <one line on what changed>"
+agent-cli ado workitem comment <ID> "Refined with the user: <one line on what changed>"
+agent-cli ado workitem get <ID> --fields rev
+agent-cli ado workitem update <ID> --if-rev <rev> \
+  --description "$(cat /tmp/<ID>-description.md)" \
+  --acceptance-criteria "$(cat /tmp/<ID>-criteria.md)" \
+  --state Doing
 ```
 
-Write Markdown to the files; it is converted for Azure DevOps. Every write
-leads with the revision the local database holds, so one that lands on a
-ticket somebody else has moved is refused rather than overwriting them.
+Write Markdown; it is converted for Azure DevOps. `--if-rev` makes the write
+lead with the revision you read, so one that lands on a ticket somebody else
+has moved is refused rather than overwriting them.
 
 ## 4. Revision conflicts: refresh and reconcile
 
-A refused write says `run \`ticket-tui sync\` and try again`. Do exactly that,
-re-read the ticket with `show`, look at what changed, fold the other person's
-change into what you were about to write, and retry. Never re-send your old
-text over theirs. A comment bumps the revision too, so comment first and set
-the state after, or sync between the two.
+A write refused for its revision exits 5. Re-read the ticket with
+`workitem get`, look at what changed, fold the other person's change into
+what you were about to write, and retry with the new `rev`. Never re-send
+your old text over theirs. A comment bumps the revision too, so comment first
+and read `rev` after it, as above.
 
 ## 5. Implement only when told
 
@@ -93,28 +97,27 @@ failure; do not describe a check you did not run.
 
 ## 7. Push the branch and open a linked draft pull request
 
-Push the implementation branch, then create the pull request with ticket-tui,
-which links it to the work item and records it locally so the user's TUI shows
-it at once:
+Push the implementation branch, then create the pull request with agent-cli,
+which links it to the work item; the user's TUI shows it at its next pull:
 
 ```console
 git push -u origin <branch>
-ticket-tui <flags> prs create \
+agent-cli ado pr create \
   --repo <repository name> \
   --source <branch> \
   --target <default branch> \
   --title "<what changed, in one line>" \
-  --description-file /tmp/<ID>-pr.md \
-  --work-item <ID> \
+  --description "$(cat /tmp/<ID>-pr.md)" \
+  --workitem <ID> \
   --draft
 ```
 
-`prs create` requires at least one `--work-item`, takes several to link
-several tickets, and is safe to run again: a second run finds the active pull
-request for the same repository, source and target, leaves its title,
-description and draft state alone, and repairs any ticket link that is
-missing. It prints the pull request's id and URL, and exits non-zero while a
-requested link is still not confirmed — say so rather than reporting success.
+`pr create` takes `--workitem` again to link several tickets, and is safe to
+run again: a second run finds the active pull request for the same
+repository, source and target, leaves its title, description and draft state
+alone, and repairs any ticket link that is missing. It prints the pull
+request's id and URL, and exits non-zero while a requested link is still not
+confirmed — say so rather than reporting success.
 
 Do not merge, complete, or turn on auto-complete.
 
@@ -125,8 +128,8 @@ verified and how, the pull request's id and URL, and anything left out or
 worth a reviewer's eye:
 
 ```console
-ticket-tui <flags> comment <ID> -   # body on standard input, as a code block
-ticket-tui <flags> comment <ID> "Implemented in !<PR>: <summary>. Verified: <gate>."
+agent-cli ado workitem comment <ID> -   # body on standard input, as a code block
+agent-cli ado workitem comment <ID> "Implemented in !<PR>: <summary>. Verified: <gate>."
 ```
 
 ## 9. Leave it awaiting review
@@ -141,5 +144,6 @@ the user where things stand and what needs their decision next.
 - This workflow is a conversational agreement, not a permission system. It
   asks you to refine before implementing; it does not stop you. Honour it.
 - Secrets never belong in the ticket, the pull request or a comment.
-- If `ticket-tui` is not on the path, the handoff says how it is run on this
-  machine.
+- `agent-cli` is https://github.com/jacobragsdale/agent-cli. If it is not on
+  the path, say so and stop rather than reaching for another tool; `agent-cli
+  doctor ado` says what its setup is missing.

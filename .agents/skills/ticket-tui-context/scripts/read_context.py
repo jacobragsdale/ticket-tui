@@ -515,7 +515,7 @@ def main() -> int:
         print(f"No live ticket-tui context at {context_path}", file=sys.stderr)
         print(
             "No ticket-tui is running, or it was started with --database: pass "
-            "the same path here. Read the backlog with `ticket-tui list` instead.",
+            "the same path here. Read the backlog with `agent-cli ado workitem list` instead.",
             file=sys.stderr,
         )
         return 2

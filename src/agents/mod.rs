@@ -298,15 +298,14 @@ pub struct RepoBrief {
     pub default_branch: Option<String>,
 }
 
-/// How the agent reaches ticket-tui: the flags that address this database
-/// and this pair of projects, and the binary itself.
+/// How the agent reaches Azure DevOps: the organization and the pair of
+/// projects this work item lives in, which the handoff spells out for
+/// agent-cli.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Invocation {
-    pub database: PathBuf,
     pub organization: String,
     pub project: String,
     pub code_project: String,
-    pub binary: Option<PathBuf>,
 }
 
 /// Everything a launch needs, gathered on the main thread from what the

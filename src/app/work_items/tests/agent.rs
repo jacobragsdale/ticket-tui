@@ -126,7 +126,6 @@ fn w_on_a_linked_and_routed_work_item_prepares_without_asking_and_the_editor_lau
     assert_eq!(plan.invocation.organization, "demo");
     assert_eq!(plan.invocation.project, "atlas");
     assert_eq!(plan.invocation.code_project, "code");
-    assert_eq!(plan.invocation.database, dir.path().join("tickets.sqlite3"));
     assert_eq!(plan.handoff_dir, dir.path().join("handoffs"));
     assert!(!plan.force_new);
     assert_eq!(

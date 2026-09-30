@@ -19,8 +19,7 @@ pub struct RepoRow {
     pub build: Option<Run>,
 }
 
-/// One open work item linked to a repository, as the Repos tab and
-/// `ticket-tui repos` both read it.
+/// One open work item linked to a repository, as the Repos tab reads it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RepoWorkItem {
     pub repo_id: String,

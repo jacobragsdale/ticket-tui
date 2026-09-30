@@ -74,7 +74,7 @@ pub fn contains_ignore_case(haystack: &str, needle: &str) -> bool {
     needle.is_empty() || haystack.to_lowercase().contains(&needle.to_lowercase())
 }
 
-/// The work items screen's grammar, which is the one the CLI reads too.
+/// The work items screen's grammar.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct WorkItemSchema;
 

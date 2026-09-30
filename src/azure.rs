@@ -425,20 +425,6 @@ impl AzureClient {
         Ok(sprints)
     }
 
-    /// The names of the project's teams, for `ticket-tui teams` to print so
-    /// the right one can be copied into `config.toml` as written.
-    pub fn fetch_teams(&self) -> Result<Vec<String>> {
-        let teams = self.get(&self.teams_url(&[])?)?;
-        Ok(teams
-            .get("value")
-            .and_then(Value::as_array)
-            .context("teams response has no value array")?
-            .iter()
-            .filter_map(|team| team.get("name").and_then(Value::as_str))
-            .map(str::to_owned)
-            .collect())
-    }
-
     /// Read the named work items, relations and all, in batches the endpoint
     /// accepts, whatever the scope says about them. An empty id list makes no
     /// request at all. A deleted or unreadable id is left out rather than
@@ -690,10 +676,9 @@ impl AzureClient {
 
     /// Leaves one comment on a work item, answering with the record Azure
     /// DevOps stored — its id, its date, and its author as the server settled
-    /// them. `html` is the comment body as rich text, which
-    /// [`comment_html`] makes out of what was typed; a comment is not a field,
-    /// so this is a plain `POST` rather than a JSON Patch, and carries no
-    /// revision test.
+    /// them. `html` is the comment body as rich text; a comment is not a
+    /// field, so this is a plain `POST` rather than a JSON Patch, and carries
+    /// no revision test.
     pub fn post_comment(&self, id: i64, html: &str) -> Result<CommentRecord> {
         let key = TicketKey {
             organization: self.config.organization.clone(),
@@ -1105,60 +1090,6 @@ impl AzureClient {
             "searchCriteria.status={status}&$top={top}&api-version={API_VERSION}"
         )));
         Ok(parse_pull_requests(&self.get(url.as_str())?, &self.config))
-    }
-
-    /// The active pull requests of one repository from `source` into
-    /// `target`, both full refs. Normally none or one; two is a question.
-    pub fn fetch_pull_requests_between(
-        &self,
-        repo_id: &str,
-        source_ref: &str,
-        target_ref: &str,
-    ) -> Result<Vec<PullRequest>> {
-        let mut url = self.code_url(&["_apis", "git", "repositories", repo_id, "pullrequests"])?;
-        url.query_pairs_mut()
-            .append_pair("searchCriteria.status", "active")
-            .append_pair("searchCriteria.sourceRefName", source_ref)
-            .append_pair("searchCriteria.targetRefName", target_ref)
-            .append_pair("api-version", API_VERSION);
-        Ok(parse_pull_requests(&self.get(url.as_str())?, &self.config))
-    }
-
-    /// Opens a pull request, asking Azure DevOps to link `work_items` as it
-    /// does. The answer is the pull request as stored; whether every link
-    /// took is read back separately, since the API does not promise the two
-    /// land together.
-    #[allow(clippy::too_many_arguments)]
-    pub fn create_pull_request(
-        &self,
-        repo_id: &str,
-        source_ref: &str,
-        target_ref: &str,
-        title: &str,
-        description: &str,
-        draft: bool,
-        work_items: &[i64],
-    ) -> Result<PullRequest> {
-        let mut url = self.code_url(&["_apis", "git", "repositories", repo_id, "pullrequests"])?;
-        url.set_query(Some(&version_query()));
-        let body = serde_json::json!({
-            "sourceRefName": source_ref,
-            "targetRefName": target_ref,
-            "title": title,
-            "description": description,
-            "isDraft": draft,
-            "workItemRefs": work_items
-                .iter()
-                .map(|id| serde_json::json!({ "id": id.to_string() }))
-                .collect::<Vec<_>>(),
-        });
-        let response = self.post(url.as_str(), &body)?;
-        parse_pull_requests(&serde_json::json!({ "value": [response] }), &self.config)
-            .into_iter()
-            .next()
-            .ok_or_else(|| {
-                anyhow!("Azure DevOps answered with a pull request that could not be read")
-            })
     }
 
     /// The work items one pull request says it closes.
@@ -2616,20 +2547,6 @@ pub fn parse_work_item(
     Ok((ticket, relations, artifacts))
 }
 
-/// The rich text one typed comment is posted as. Azure DevOps stores a comment
-/// body as HTML, so the three characters that would otherwise be read as markup
-/// are escaped — `&` first, or it would escape its own replacements — and the
-/// result is wrapped in a paragraph, which is what the browser writes and what
-/// [`html_to_text`] reads back as the line that was typed.
-#[must_use]
-pub fn comment_html(text: &str) -> String {
-    let escaped = text
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    format!("<p>{escaped}</p>")
-}
-
 /// Map one `/_apis/wit/workItems/{id}/comments` page onto comment records.
 /// A comment whose body flattens to nothing is dropped: an author line with
 /// no text under it says less than the space it takes.
@@ -3276,20 +3193,12 @@ mod tests {
     }
 
     #[test]
-    fn a_typed_comment_is_escaped_into_a_paragraph_and_reads_back_as_itself() {
-        assert_eq!(comment_html("<b>&"), "<p>&lt;b&gt;&amp;</p>");
-        assert_eq!(
-            html_to_text(&comment_html("<b>&")),
-            "<b>&",
-            "what was typed is what the details pane shows again"
-        );
-        assert_eq!(comment_html("Merged into main"), "<p>Merged into main</p>");
-
+    fn a_posted_comment_reads_back_as_the_text_it_carries() {
         let posted = json!({
             "id": 42,
             "createdDate": "2026-03-04T09:15:00Z",
             "createdBy": {"displayName": "Jacob Ragsdale"},
-            "text": comment_html("blocked on <auth>"),
+            "text": "<p>blocked on &lt;auth&gt;</p>",
         });
         let stored = parse_comment(&posted, &key(613)).expect("the stored comment reads back");
         assert_eq!(stored.comment_id, 42);

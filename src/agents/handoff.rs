@@ -1,5 +1,5 @@
 //! What the agent is handed: a context file with everything it needs to
-//! know about the ticket, the repository and how to reach ticket-tui, the
+//! know about the ticket, the repository and how to reach Azure DevOps, the
 //! portable workflow skill beside it, and the short opening prompt that
 //! points at both. All of it is written under the database's own directory,
 //! never into a repository.
@@ -57,13 +57,13 @@ pub fn write(dir: &Path, plan: &LaunchPlan, checkout: &Checkout) -> Result<Hando
     Ok(files)
 }
 
-/// The `ticket-tui` invocation that reaches the right place: every global
-/// flag spelled out, so no default on the agent's side can redirect it.
+/// The agent-cli invocation that reaches the right place: the organization
+/// and both projects set through agent-cli's own overrides, so no default on
+/// the agent's side can redirect it.
 #[must_use]
 pub fn invocation_line(invocation: &Invocation) -> String {
     format!(
-        "ticket-tui --database {} --org {} --project {} --code-project {}",
-        shell_word(&invocation.database.to_string_lossy()),
+        "AGENT_CLI_ADO_ORG={} AGENT_CLI_ADO_PROJECT={} AGENT_CLI_ADO_CODE_PROJECT={} agent-cli ado",
         shell_word(&invocation.organization),
         shell_word(&invocation.project),
         shell_word(&invocation.code_project),
@@ -86,7 +86,7 @@ pub fn shell_word(word: &str) -> String {
 }
 
 /// The context file: the ticket in full, its relatives, the repository and
-/// the checkout, the workflow, and how to reach ticket-tui.
+/// the checkout, the workflow, and how to reach Azure DevOps.
 #[must_use]
 pub fn context_markdown(plan: &LaunchPlan, checkout: &Checkout, skill: &Path) -> String {
     let ticket = &plan.ticket;
@@ -268,44 +268,38 @@ pub fn context_markdown(plan: &LaunchPlan, checkout: &Checkout, skill: &Path) ->
     push(
         &mut out,
         &format!(
-            "Follow the ticket-agent-workflow skill at {} — refine the ticket with the user first, implement only when told, verify, push, open a linked draft pull request with `ticket-tui prs create`, comment a summary, and leave it awaiting review.",
+            "Follow the ticket-agent-workflow skill at {} — refine the ticket with the user first, implement only when told, verify, push, open a linked draft pull request with `agent-cli ado pr create`, comment a summary, and leave it awaiting review.",
             skill.display()
         ),
     );
     push(&mut out, "");
-    push(&mut out, "## Reaching ticket-tui");
+    push(&mut out, "## Reaching Azure DevOps");
     push(&mut out, "");
-    push(&mut out, "Every ticket-tui command for this ticket is:");
+    push(
+        &mut out,
+        "Every Azure DevOps command for this ticket goes through agent-cli (https://github.com/jacobragsdale/agent-cli), pointed at this organization and these projects:",
+    );
     push(&mut out, "");
     push(&mut out, "```console");
     push(
         &mut out,
-        &format!("{} <subcommand>", invocation_line(&plan.invocation)),
+        &format!("{} <resource> <verb>", invocation_line(&plan.invocation)),
     );
     push(&mut out, "```");
     push(&mut out, "");
     push(
         &mut out,
         &format!(
-            "For example `{} show {}`. ",
+            "For example `{} workitem get {}`; `agent-cli ado` lists the rest.",
             invocation_line(&plan.invocation),
             ticket.id
         ),
     );
-    if let Some(binary) = &plan.invocation.binary {
-        push(
-            &mut out,
-            &format!(
-                "The `ticket-tui` binary this was launched from is {}; use that path if `ticket-tui` is not on the PATH.",
-                binary.display()
-            ),
-        );
-    }
     push(&mut out, "");
     push(
         &mut out,
         &format!(
-            "Draft pull request, when the user has said to implement and the work is pushed: `{} prs create --repo {} --source {} --target {} --title \"…\" --description-file pr.md --work-item {} --draft`.",
+            "Draft pull request, when the user has said to implement and the work is pushed: `{} pr create --repo {} --source {} --target {} --title \"…\" --description \"$(cat pr.md)\" --workitem {} --draft`.",
             invocation_line(&plan.invocation),
             shell_word(&repo.name),
             shell_word(&checkout.branch),
@@ -347,8 +341,8 @@ pub fn opening_prompt(plan: &LaunchPlan, checkout: &Checkout, files: &HandoffFil
          Repository {repo}, checked out at {workdir} on branch {branch} ({policy}).\n\
          Read these two files before anything else:\n\
          1. {skill} — the workflow to follow\n\
-         2. {context} — the ticket, its context, and the exact ticket-tui invocation\n\
-         Then, as the skill says: read the ticket live with ticket-tui, read this repository's own agent instructions, inspect the code the ticket touches, and discuss with me what is unclear or undecided about the problem, the scope and the acceptance criteria. \
+         2. {context} — the ticket, its context, and the exact agent-cli invocation\n\
+         Then, as the skill says: read the ticket live with agent-cli, read this repository's own agent instructions, inspect the code the ticket touches, and discuss with me what is unclear or undecided about the problem, the scope and the acceptance criteria. \
          Do not change any file or start implementing until I tell you to proceed. \
          The work item to act on is #{id} and only #{id}, whatever ticket-tui's live context selects later.",
         command = SKILL_COMMAND,
@@ -430,11 +424,9 @@ pub(crate) mod tests {
             workspace_root: Some(PathBuf::from("/home/j/Development")),
             path_override: None,
             invocation: Invocation {
-                database: PathBuf::from("/home/j/.local/share/ticket-tui/tickets.sqlite3"),
                 organization: "jacobragsdale".into(),
                 project: "development".into(),
                 code_project: "Fiquants".into(),
-                binary: Some(PathBuf::from("/home/j/.cargo/bin/ticket-tui")),
             },
             handoff_dir: PathBuf::from("/home/j/.local/share/ticket-tui/handoffs"),
             force_new: false,
@@ -481,10 +473,11 @@ pub(crate) mod tests {
             "- Branch: 715-fix-duplicate-imports",
             "- Checkout policy: worktree",
             "/h/skills/ticket-agent-workflow/SKILL.md",
-            "ticket-tui --database /home/j/.local/share/ticket-tui/tickets.sqlite3 --org jacobragsdale --project development --code-project Fiquants <subcommand>",
-            "/home/j/.cargo/bin/ticket-tui",
-            "prs create --repo payments-api --source 715-fix-duplicate-imports --target main",
-            "--work-item 715 --draft",
+            "AGENT_CLI_ADO_ORG=jacobragsdale AGENT_CLI_ADO_PROJECT=development AGENT_CLI_ADO_CODE_PROJECT=Fiquants agent-cli ado <resource> <verb>",
+            "agent-cli ado workitem get 715`",
+            "pr create --repo payments-api --source 715-fix-duplicate-imports --target main",
+            "--workitem 715 --draft",
+            "https://github.com/jacobragsdale/agent-cli",
             "## Note from the user",
             "Keep the public API as it is.",
         ] {
@@ -583,7 +576,7 @@ pub(crate) mod tests {
         );
         assert!(SKILL.contains("name: ticket-agent-workflow"));
         assert!(SKILL.contains("Do not start implementing during refinement"));
-        assert!(SKILL.contains("prs create"));
+        assert!(SKILL.contains("agent-cli ado pr create"));
         assert!(
             !SKILL.contains("implement it on `main`"),
             "the portable skill carries none of this repository's own conventions"

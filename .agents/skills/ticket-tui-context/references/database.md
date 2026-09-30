@@ -11,9 +11,8 @@
 Tables: `work_items`, `work_item_relations`, `work_item_comments`, `work_item_history`, `sync_meta`, `work_item_type_states`, `identities`, `classification_nodes`, `work_item_artifact_links`, `repos`, `pipelines` and `runs`, `pull_requests` and its three side tables`
 
 A durable local copy of one Azure DevOps project. Azure DevOps stays the record
-of truth, but the file persists across runs, is what the TUI and every
-`ticket-tui list`/`show` answers from, and is what makes reads instant and
-offline. It is not a scratch cache: a pull replaces the work item rows inside
+of truth, but the file persists across runs, is what the TUI answers from,
+and is what makes its reads instant and offline. It is not a scratch cache: a pull replaces the work item rows inside
 it, it is not thrown away and rebuilt.
 
 Default path:
@@ -25,10 +24,10 @@ Default path:
 `--database PATH` on any invocation points elsewhere. WAL mode and a busy
 timeout are on, so external readers can query it while the TUI runs.
 
-**Read it, never write it.** Every change goes through `ticket-tui edit`,
-`comment`, or `create`, which write to Azure DevOps first and store the copy
-that comes back — so these rows only ever hold what the server accepted. A row
-you write by hand is a lie the next pull erases.
+**Read it, never write it.** Every change goes to Azure DevOps — through the
+TUI, which stores the copy that comes back, or through `agent-cli ado`, whose
+write the next pull brings in — so these rows only ever hold what the server
+accepted. A row you write by hand is a lie the next pull erases.
 
 Open it read-only:
 
@@ -37,10 +36,10 @@ sqlite3 "file:$HOME/Library/Application Support/ticket-tui/tickets.sqlite3?mode=
   "SELECT work_item_id, state, title FROM work_items WHERE state = 'Doing'"
 ```
 
-Prefer the subcommands for anything they can answer — `list`, `show`, `repos
-list`, `prs list`, `runs list`, all with `--json`. Reach for SQL only for what
-none of them prints: the parent/child graph, comments, revision history, and the
-artifact links between a work item and its pull requests, commits and builds.
+Prefer `agent-cli ado` for anything it can answer: it reads Azure DevOps live,
+so it is never a pull behind. Reach for SQL for what one agent-cli call does
+not print: the revision history, every comment rather than the latest few, and
+the whole parent/child graph and its artifact links at once.
 
 ## What a pull touches
 
@@ -141,7 +140,7 @@ for.
 What states each type offers: `(work_item_type, name)`, plus `category`
 (`Proposed`, `InProgress`, `Resolved`, `Completed`, `Removed`) and `position`,
 the order the process template lists them in. Check here before
-`ticket-tui edit --state`; in this project it is `To Do` → `Doing` → `Done` for
+`agent-cli ado workitem update --state`; in this project it is `To Do` → `Doing` → `Done` for
 both `Epic` and `Issue`.
 
 ### `identities`
@@ -196,8 +195,8 @@ on this machine is stored — that is read from the workspace when it is needed.
 
 A pull stores the newest window of runs, so `runs` is recent history rather than
 everything the project has ever built, and a run still going is only as current
-as the last pull. Ask Azure DevOps through `ticket-tui runs show` for anything
-live.
+as the last pull. Ask Azure DevOps through `agent-cli ado run get` for
+anything live.
 
 ### `pull_requests` and its three side tables
 

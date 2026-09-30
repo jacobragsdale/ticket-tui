@@ -739,8 +739,7 @@ impl WorkItemsScreen {
 
     /// Who a typed assignee names. A name the database already knows is written
     /// by the address the assignee picker would have used, and anything else
-    /// goes out as it was typed for Azure DevOps to resolve — the same rule
-    /// `ticket-tui create --assignee` follows.
+    /// goes out as it was typed for Azure DevOps to resolve.
     #[must_use]
     pub(super) fn assignee_edit(&self, name: &str) -> FieldEdit {
         self.identities

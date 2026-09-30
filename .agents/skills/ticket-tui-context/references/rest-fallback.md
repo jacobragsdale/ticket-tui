@@ -1,10 +1,10 @@
 # Calling Azure DevOps directly
 
-Use this only when no `ticket-tui` subcommand covers what you need — deleting a
-work item, running your own WIQL, an endpoint ticket-tui does not implement.
-For reading and for state, assignee, priority, iteration, area, title, tags,
-description, comments, and creation, [cli.md](cli.md) is faster, carries the
-revision guard, and keeps the local database and any running TUI in step.
+Use this only when `agent-cli ado` does not cover what you need — deleting a
+work item, an endpoint neither tool implements. For reading and for state,
+assignee, priority, iteration, area, title, tags, description, comments,
+creation, pull requests and runs, agent-cli is faster, sends this header
+itself, and carries `--if-rev`, `--dry-run` and a deadline.
 
 ## Contents
 
@@ -88,7 +88,7 @@ Shapes ticket-tui uses, for reference:
 | Who am I | `GET https://dev.azure.com/{organization}/_apis/connectionData?api-version=7.1` |
 
 `{org}` is `https://dev.azure.com/<organization>`; `{repo}` is the repository's
-GUID, which `ticket-tui repos list --json` prints as `id`.
+GUID, which `agent-cli ado repo get <name>` prints as `id`.
 
 Two things about the pipeline endpoints that cost an hour to find out:
 
@@ -121,6 +121,5 @@ A parent link is an operation, not a field:
 }}
 ```
 
-Note what you lose by going around the CLI: the local database is not updated,
-so `ticket-tui list` and a running TUI keep showing the old value until the next
-pull. Run `ticket-tui sync` afterwards.
+A running TUI keeps showing the old value until its next pull; `ticket-tui
+sync` brings it in at once.

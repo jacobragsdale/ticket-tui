@@ -364,8 +364,8 @@ configured, the team when one is, and how the last pull went.
 
 A project that is one board for a whole department is narrowed to one team or
 several with `team` in `config.toml` (a name or a list of them), `--team`
-(repeatable), or `TICKET_TUI_TEAM` (comma separated); `ticket-tui teams`
-prints the names to choose from, spelled as the project spells them. The
+(repeatable), or `TICKET_TUI_TEAM` (comma separated); `agent-cli ado team
+list` prints the names to choose from, spelled as the project spells them. The
 teams are Azure DevOps's own. Each one's area paths, read once a run from
 `{project}/{team}/_apis/work/teamsettings/teamfieldvalues`, become a
 condition — `UNDER` for a path held with its children, `=` for one held alone,
@@ -900,7 +900,7 @@ test. What was typed is Markdown, converted the way a description is —
 paragraphs, `- ` bullets, `1.` numbers, fenced code, links, `**bold**`, with
 `&`, `<`, and `>` escaped — and sent as
 `POST /<project>/_apis/wit/workItems/<id>/comments` with a body of
-`{"text": "<p>merged into main</p>"}`. The `comment` subcommand is unchanged.
+`{"text": "<p>merged into main</p>"}`.
 
 It is also the one write that is not optimistic. A comment has no id, date, or
 author until Azure DevOps gives it one, and a line that turned out never to have
@@ -2041,45 +2041,16 @@ query the cache while the TUI is running.
 
 ## Subcommands
 
-A bare `ticket-tui` opens the TUI. Every subcommand does one thing and exits,
-which is what lets an agent — or a script — read and change work items without
-a terminal to drive. `--database`, `--org`, `--project`, `--code-project`,
-`--team`, `--workspace`, `--refresh` and `--stale-days` apply to all of them and
-may be written either side of the subcommand; the WIQL `--query` goes before
-it. Every one of them falls back
-to `config.toml`, so a shop that has edited that file writes none of them.
+A bare `ticket-tui` opens the TUI. Three subcommands serve it from a shell and
+exit. `--database`, `--org`, `--project`, `--code-project`, `--team`,
+`--workspace`, `--refresh` and `--stale-days` apply to all of them and may be
+written either side of the subcommand; the WIQL `--query` goes before it.
+Every one of them falls back to `config.toml`, so a shop that has edited that
+file writes none of them.
 
 ```console
 ticket-tui sync [--full]
-ticket-tui show <id> [--json]
-ticket-tui list [--query '<filter>'] [--json]
-ticket-tui edit <id> [--state S] [--assignee A] [--priority N] [--iteration I] [--area A] [--title T] [--tags a,b] [--description-file F] [--acceptance-criteria-file F]
-ticket-tui comment <id> ["text" | -]
-ticket-tui create --type Issue --title T [--parent ID] [--iteration I] [--assignee A] [--priority N] [--tags a,b]
-ticket-tui repos list [--query '<filter>'] [--json]
-ticket-tui repos show <name> [--json]
-ticket-tui prs list [--query '<filter>'] [--json]
-ticket-tui prs show <id> [--json]
-ticket-tui prs vote <id> approve|suggest|wait|reject|none
-ticket-tui prs complete <id> [--strategy squash|merge|rebase] [--keep-source] [--no-transition]
-ticket-tui prs abandon <id>
-ticket-tui prs autocomplete <id> on|off
-ticket-tui prs link <id> <work-item>
-ticket-tui prs comment <id> ["text" | -]
-ticket-tui prs create --repo NAME --source BRANCH [--target BRANCH] --title T [--description-file F] --work-item ID... [--draft] [--json]
-ticket-tui pipelines [--json]
-ticket-tui runs list [--pipeline NAME] [--query '<filter>'] [--json]
-ticket-tui runs show <id> [--json]
-ticket-tui runs logs <id> [--job NAME | --task NAME] [--follow]
-ticket-tui runs trigger <pipeline> --branch NAME [--follow]
-ticket-tui runs cancel <id>
-ticket-tui runs retry <id>
-ticket-tui runs wait <id>
-ticket-tui approvals list [--json]
-ticket-tui approvals approve <id> [--comment TEXT]
-ticket-tui approvals reject <id> [--comment TEXT]
 ticket-tui status [--json]
-ticket-tui teams
 ticket-tui agent launch <id> [--repo NAME] [--herdr-workspace NAME] [--provider copilot|cursor] [--new] [--note TEXT] [--json]
 ticket-tui agent prompt <id> [--repo NAME] [--note TEXT]
 ticket-tui agent list [--json]
@@ -2092,180 +2063,16 @@ also how a database is pointed at another project. A running TUI notices the
 new rows through the same file watcher it uses for any other writer, within a
 second. Anything that stopped the pull is an error and exits non-zero.
 
-`show` and `list` read the database and never touch the network, so they work
-without an Azure DevOps organization configured at all. `--query` takes the
-TUI's own [filter grammar](#controls): `field:value` pairs narrow,
-`assignee:@me` means whoever the last sync signed in as, and whatever is left
-over has to appear literally, and orders the rows. Without a search term
-the rows come back newest change first. `is:bookmarked` matches nothing out here:
-bookmarks live in the TUI's session file, which a one-shot read does not open.
-A `word:value` whose word names no field is searched for as text, as in the
-TUI, and every `--query` in the CLI says so on stderr — ``note: `stat:` is not
-a filter field; matched as text`` — so a typo does not pass for an empty answer.
+`agent` is [`w`](#working-a-ticket-with-an-agent-in-herdr) without the screen,
+and `status` is below.
 
-```console
-ticket-tui list --query 'state:doing assignee:@me' --json
-```
-
-`--json` prints one object per work item, with the fields under the names the
-filter grammar uses — `id`, `organization`, `project`, `rev`, `type`, `title`,
-`state`, `assignee`, `priority`, `area`, `iteration`, `tags`, `created`,
-`changed`, `url` — and `show --json` adds `description`. An unset field is
-`null`.
-
-`edit`, `comment`, and `create` write over the same REST API the TUI writes
-over, and store the copy Azure DevOps answers with straight into the database,
-so a running TUI shows the change without a pull. They print the work item and
-its new revision:
-
-```console
-$ ticket-tui edit 613 --state Doing --tags cli,agents
-#613 rev 5: State → Doing, Tags → cli; agents
-```
-
-Every field named in one `edit` travels in one document, led by the revision the
-database holds for that work item, so a work item somebody else moved on is
-refused rather than overwritten — run `ticket-tui sync` and try again.
-`--assignee` takes a display name, a sign-in address, or `@me`, and an empty
-value takes the work item off whoever holds it; `--tags` replaces the tag list;
-`--description-file` reads Markdown and writes the HTML Azure DevOps stores,
-the same conversion the Actions menu's description editor makes.
-
-`comment` takes its body as an argument or down a pipe, and `prs comment` the
-same way. `-` reads standard input to end of file, which is also what leaving
-the body out does when standard input is not a terminal; leaving it out **at** a
-terminal is a usage error naming both forms rather than a wait for input nobody
-is going to type.
-
-```console
-$ cargo test 2>&1 | tail -30 | ticket-tui comment 642 -
-#642 comment 91 posted
-```
-
-A body that came down a pipe is program output, so it is posted as a fenced
-code block — `<pre>` on a work item, a ` ``` ` fence on a pull-request thread,
-which is what each API stores — and its columns line up in the portal and in
-the TUI's own comment view. A body typed as an argument is a sentence and stays
-plain text, as it always has. The trailing newline a pipe carries comes off; the
-tabs a test runner lines its output up with do not. Over 64 kB the post stops
-and says the size — `that is a log, not a comment: 212 kB. Pipe it through
-tail` — because truncating silently would keep the half that does not matter.
-
-`repos` and `prs` are the Repos and Pull requests tabs without the tab. Both
-reads answer from the database and take the tab's own filter grammar —
-`repos list --query 'local:dirty'`, `prs list --query 'reviewer:@me vote:none'`,
-which is what the To review count counts. `repos` also reads the workspace, so
-the Local column says what `git status` says; `prs list`, `pipelines` and
-`status` read it too, the cheap way — one `git remote get-url` a directory —
-because they are narrowed to the repositories with a verified clone there, as
-the tabs are. That is the only thing any of these reads touches beyond SQLite,
-and none of them fetches.
-
-```console
-$ ticket-tui prs list
-!7  pr-checkout-smoke  Jacob Ragsdale  0/0  —          Checks test PR
-!1  development        Jacob Ragsdale  1/1  succeeded  ado-cli PR smoke test
-```
-
-The columns are `!id repo author votes build title`, where votes counts the
-reviewers who have approved out of those asked. `repos list` prints
-`name branch prs pipelines local`. `prs show` adds the reviewers and their
-votes, the work items it carries, the build and the discussion; `--json` prints
-the same, with `list` leaving out the reviewers, work items, threads and
-description the way `list` leaves out a work item's body.
-
-The six writes go out over the same REST API the TUI uses and store the copy
-Azure DevOps answers with, so a running TUI shows the change without a pull. A
-completion carries the head commit the stored copy was read at, so a merge that
-raced somebody else's push is refused rather than landing over it; a refusal
-exits non-zero in Azure DevOps's own words. `prs vote` writes as whoever is
-signed in — read once from Azure DevOps and kept in the database, since no
-work-item endpoint ever reports it.
-
-```console
-$ ticket-tui prs vote 7 approve
-!7 vote: approve
-$ ticket-tui prs complete 7 --strategy squash
-!7 completed
-$ ticket-tui prs link 7 613
-#613 linked to !7
-```
-
-`prs link` writes the artifact link on the work item, which is where Azure
-DevOps keeps it, so it needs the project GUID the last pull recorded: a
-database that has never synced is told to sync rather than sent a URL with a
-hole in it.
-
-`prs create` opens a pull request for one or more work items and is safe to
-run again. It looks for an active pull request from the same source into the
-same target in that repository first: none, and one is opened with the title,
-description file, draft state and `workItemRefs` it was given; one, and that
-one is kept exactly as it is — its title, description and draft state are not
-rewritten — and only the work-item links it lacks are added, the way `prs
-link` adds one; two, and it refuses to guess between them. Azure DevOps does
-not promise that a pull request and the links it was created with land
-together, so after either path the pull request's own work-item list is read
-back, whatever is missing is written on the work item, and the list is read
-once more. What is still missing is printed and the command exits 1 naming
-the pull request, so a retry repairs links rather than opening another. The
-copy Azure DevOps answered with is stored, so a running TUI's Pull requests
-tab shows it at once; the work item's own Related section follows at the
-next pull.
-
-```console
-$ ticket-tui prs create --repo payments-api --source 715-fix-duplicate-imports \
-    --target main --title "Fix duplicate imports" --description-file pr.md \
-    --work-item 715 --draft
-!42 created: https://dev.azure.com/org/Fiquants/_git/payments-api/pullrequest/42 (draft)
-linked #715
-```
-
-`--json` prints `{id, url, repo, source, target, status, is_draft, created,
-work_items, missing_links}`; `created` says whether this run opened it.
-
-`pipelines` and `runs list` read the database; everything else under `runs` and
-`approvals` reads or writes Azure DevOps, because a timeline, a log and a run's
-own progress are not things a pull stores. `runs list` takes `--pipeline` and
-the tab's run grammar (`status:`, `result:`, `branch:`, `by:`, `reason:`).
-`runs show` prints the header and the timeline as a tree, with the same glyphs
-the tab draws.
-
-```console
-$ ticket-tui runs show 4
-✓ run 4 · succeeded · 20260516.2
-ado-helper-smoke on main
-…
-Timeline
-  ✓ __default  1m 00s
-    ✓ Job  1m 00s
-      ✓ Wait briefly  59s
-```
-
-`runs logs` prints one node's log — `--job` names a job and `--task` a task, so
-a stage sharing its job's name is passed over, and with neither it takes the
-deepest node still running, which is what the tab's log pane shows. `--follow`
-keeps printing as the node writes, at the watcher's own cadence and honouring
-the same throttling, and returns when the node finishes; a node that finished
-without writing a log is said rather than waited on.
-
-The blocking pair is what an agent wants: `runs trigger <pipeline> --branch main
---follow` starts a build, tails its log, and exits when it stops; `runs wait
-<id>` just waits. Both exit with the result rather than making you parse
-anything — **0** succeeded, **1** failed, **2** canceled, **3** partially
-succeeded — so a script can branch on `$?`. A read Azure DevOps turns away to
-shed load is waited out for as long as it asks rather than reported, so a
-throttled poll never reads as a failed run.
-
-```console
-$ ticket-tui runs trigger 'ticket-tui CI' --branch main --follow
-run 51 queued: ticket-tui CI on main
-…
-run 51 succeeded · 20260829.4
-```
-
-`create` adds a work item of any type the process template offers, and
-`--parent` links it under an existing one. A refusal prints what Azure DevOps
-said and exits 1.
+Reading and changing Azure DevOps from a script or an agent — what `show`,
+`list`, `edit`, `comment`, `create`, `link`, `repos`, `prs`, `pipelines`,
+`runs`, `approvals` and `teams` did here — is
+[agent-cli](https://github.com/jacobragsdale/agent-cli)'s `ado` domain. It
+reads Azure DevOps live rather than this database, so a running TUI sees an
+agent's write at its next pull rather than within a second; the README maps
+each old command to its new one.
 
 ### `status`: the tab badges outside the app
 
@@ -2384,8 +2191,9 @@ taken).
    with the ticket in full (identity, URL, revision, title, description and
    acceptance criteria as Markdown, parent and children, its own comments,
    its links), the repository and checkout, the workflow and checkout policy,
-   the exact `ticket-tui --database … --org … --project … --code-project …`
-   invocation and the binary's path, and the user's note when there is one;
+   the exact `AGENT_CLI_ADO_ORG=… AGENT_CLI_ADO_PROJECT=…
+   AGENT_CLI_ADO_CODE_PROJECT=… agent-cli ado` invocation that reaches the
+   ticket, and the user's note when there is one;
    beside it the workflow skill, written from the copy embedded in the
    binary, and `prompt.md`, the prompt exactly as sent. Never inside a
    repository.

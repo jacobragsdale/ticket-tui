@@ -111,8 +111,8 @@ their members are what the assignee picker offers, their sprints are what
 column then says where every row sits against it — `-2 · Sprint 16` is a
 leftover, `now · Sprint 18` this sprint, `backlog` unplanned — and the
 Leftovers and Backlog views (`iteration:@past`, `iteration:@backlog`) pick
-those out. `ticket-tui
-teams` prints the names to choose from. A large team's whole history is still
+those out. `agent-cli ado team list` prints the names to choose from. A large
+team's whole history is still
 inside its areas; `query` is what keeps it out:
 
 ```toml
@@ -159,8 +159,10 @@ the ticket's branch, and the agent is handed a context file, the workflow
 skill and a short opening prompt — `/ticket-agent-workflow` on its first
 line, for an agent with the skill installed — that asks it to refine the
 ticket with you before implementing; when told to go on it implements,
-verifies, pushes and opens a linked draft pull request with `ticket-tui prs
-create`. Nothing is sent blind: the prompt opens in an editor first, to read
+verifies, pushes and opens a linked draft pull request with
+[agent-cli](https://github.com/jacobragsdale/agent-cli), which the handoff
+names with this organization and these projects spelled out. Nothing is sent
+blind: the prompt opens in an editor first, to read
 and change, and `Ctrl-S` sends exactly what is shown (`Esc` keeps an edit as
 a draft for the next `w`). It needs ticket-tui to be running inside Herdr;
 **Copy agent prompt** opens the same editor anywhere and copies instead. The
@@ -182,38 +184,10 @@ name = "Payments"
 repos = ["payments-api", "settlement-worker"]
 ```
 
-`ticket-tui` is also a CLI — `list`, `show`, `edit`, `comment`, `create`,
-`link`, `repos`, `prs`, `pipelines`, `runs`, `approvals`, `status`, `agent` —
-so a script or an agent can do anything the TUI can.
-
-`prs create` opens a pull request linked to the work items it names — at
-least one — and is safe to run again: an active pull request between the
-same branches is reused untouched and only its missing links are repaired,
-and a link Azure DevOps has not confirmed is reported rather than assumed:
-
-```console
-ticket-tui prs create --repo payments-api --source 715-fix-duplicate-imports \
-  --target main --title "Fix duplicate imports" --description-file pr.md \
-  --work-item 715 --draft
-```
-
-`link` pins a work item to a repository through a Branch link, making the
-branch first when the repository has none of that name:
-
-```console
-ticket-tui link 715 ado-helper              # 715-fix-the-thing, from the title
-ticket-tui link 715 ado-helper feature/x    # a branch that is already there
-```
-
-`comment` takes its body down a pipe, so the tail of a test run reaches a work
-item — or a pull request — without going through the clipboard:
-
-```console
-cargo test 2>&1 | tail -30 | ticket-tui comment 642 -
-```
-
-A piped body is posted as a code block, so its columns line up in the portal
-and in the TUI.
+Three subcommands serve the TUI from a shell: `sync` pulls into the database
+without opening the screen (`--full` replaces every row), `agent` is `w`
+without the screen (`agent launch ID`, `agent prompt ID`, `agent list`), and
+`status` is below.
 
 `status` prints the numbers the tab bar badges as one line, for a status bar or
 a shell prompt in a pane that is not this one — from SQLite alone, in a few
@@ -223,6 +197,46 @@ milliseconds, and nothing at all when there is nothing to say:
 $ ticket-tui status
 doing 4 · stale 2 · review 3 · rejected 1 · ◐ 1 · failed 1
 ```
+
+## For agents: use agent-cli
+
+The subcommands that read and changed Azure DevOps for scripts and agents are
+gone from ticket-tui. [agent-cli](https://github.com/jacobragsdale/agent-cli)'s
+`ado` domain does the same live against Azure DevOps rather than from this
+database: JSON only, `--if-rev` where ticket-tui led every write with the
+stored revision, and a deadline on every call. It reads `[ado]` from its own
+`config.toml`, or `AGENT_CLI_ADO_ORG`, `AGENT_CLI_ADO_PROJECT` and
+`AGENT_CLI_ADO_CODE_PROJECT`. A running TUI sees an agent's writes at its next
+pull.
+
+| ticket-tui | agent-cli |
+|---|---|
+| `ticket-tui list --query 'state:doing assignee:@me'` | `agent-cli ado workitem list --state Doing --assignee @me` |
+| `ticket-tui show 627` | `agent-cli ado workitem get 627` |
+| `ticket-tui edit 627 --state Doing --description-file d.md` | `agent-cli ado workitem update 627 --state Doing --description "$(cat d.md)"` |
+| `ticket-tui comment 627 "Rewrote the skill"` | `agent-cli ado workitem comment 627 "Rewrote the skill"` |
+| `cargo test 2>&1 \| tail -30 \| ticket-tui comment 642 -` | `cargo test 2>&1 \| tail -30 \| agent-cli ado workitem comment 642 -` |
+| `ticket-tui create --type Issue --title T --parent 624` | `agent-cli ado workitem create --type Issue --title T --parent 624` |
+| `ticket-tui link 715 ado-helper [BRANCH]` | `agent-cli ado workitem link 715 --repo ado-helper [--branch BRANCH]` |
+| `ticket-tui teams` | `agent-cli ado team list` |
+| `ticket-tui repos list` / `repos show NAME` | `agent-cli ado repo list` / `ado repo get NAME` |
+| `ticket-tui prs list --query 'reviewer:@me'` | `agent-cli ado pr list --reviewer @me` |
+| `ticket-tui prs show 11` | `agent-cli ado pr get 11` |
+| `ticket-tui prs vote 11 approve` | `agent-cli ado pr vote 11 approve` |
+| `ticket-tui prs comment 11 "One nit"` | `agent-cli ado pr comment 11 "One nit"` |
+| `ticket-tui prs link 11 715` | `agent-cli ado pr link 11 --workitem 715` |
+| `ticket-tui prs autocomplete 11 on` | `agent-cli ado pr update 11 --autocomplete on` |
+| `ticket-tui prs complete 11 --strategy squash` | `agent-cli ado pr complete 11 --strategy squash --yes` |
+| `ticket-tui prs abandon 12` | `agent-cli ado pr abandon 12 --yes` |
+| `ticket-tui prs create --repo R --source B --title T --description-file pr.md --work-item 715 --draft` | `agent-cli ado pr create --repo R --source B --title T --description "$(cat pr.md)" --workitem 715 --draft` |
+| `ticket-tui pipelines` | `agent-cli ado pipeline list` |
+| `ticket-tui runs list --pipeline P` / `runs show 14` | `agent-cli ado run list --pipeline P` / `ado run get 14` |
+| `ticket-tui runs logs 14 --task NAME` | `agent-cli ado run logs 14 --task NAME` |
+| `ticket-tui runs trigger P --branch main` | `agent-cli ado run create --pipeline P --branch main` |
+| `ticket-tui runs wait 14` | `agent-cli ado run wait 14` |
+| `ticket-tui runs cancel 14` / `runs retry 14` | `agent-cli ado run cancel 14 --yes` / `ado run retry 14` |
+| `ticket-tui approvals list` | `agent-cli ado approval list` |
+| `ticket-tui approvals approve ID --comment C` | `agent-cli ado approval approve ID --comment C --yes` |
 
 ## More
 

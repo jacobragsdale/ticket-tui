@@ -4,7 +4,7 @@ A **running** ticket-tui publishes a versioned JSON document beside its SQLite
 database after each meaningful rendered-state change. For `tickets.sqlite3` the
 context path is `tickets.context.json`. The file is written atomically and
 removed on a clean exit, so its absence means no TUI is running — read the
-backlog with `ticket-tui list` instead.
+backlog with `agent-cli ado workitem list` instead.
 
 ## Contents
 
@@ -25,8 +25,7 @@ wins.
 
 This document is the live *view*. It is not the backlog: it carries only the
 rendered viewport and the current selection of each tab. For the data itself use
-[cli.md](cli.md), and for records the CLI does not print use
-[database.md](database.md).
+`agent-cli ado`, and for what the TUI stored use [database.md](database.md).
 
 ## Top-level fields
 
@@ -119,8 +118,8 @@ with suggestions, `0` none, `-5` waiting, `-10` rejected.
 A run carries `id`, `pipeline_id`, `build_number`, `status`, `result`,
 `branch`, `requested_for`, `started_at`, `finished_at`, `web_url`, and `stages`
 — the top level of the timeline only, each with `name`, `state` and `result`.
-The whole tree would be longer than the rest of the document; read it with
-`ticket-tui runs show <id> --json`.
+The whole tree would be longer than the rest of the document; read what
+failed with `agent-cli ado run get <id>`.
 
 Runs, timelines and logs are live rather than stored, so this block is only as
 current as the watcher's last poll, and it is empty on a run that has never
@@ -178,16 +177,16 @@ back. An empty array means every visible value is one the server returned.
 
 Entries are ordered by work item id, and one work item carries at most one
 pending edit: a second edit of the same row is refused while the first is in
-flight. Do not send a `ticket-tui edit` for a work item listed here: both writes
-lead with the same stored revision, so whichever lands second is refused. Wait
-for the entry to clear.
+flight. Do not send an `agent-cli ado workitem update` for a work item listed
+here: whichever write lands second overwrites or is refused. Wait for the entry
+to clear.
 
 ## Search fields
 
 These live under `work_items`. `search.query` preserves the complete user input. `search.fuzzy_text` contains
 only free-text terms. `search.filters` contains canonical labels such as
 `state:Active`, `tag:rust`, `changed:<7d`, and `is:bookmarked` — the same
-grammar `ticket-tui list --query` takes, described in [filters.md](filters.md).
+grammar the TUI's search box takes, described in [filters.md](filters.md).
 Values in one field are ORed; different fields are ANDed. A value written with a
 leading `@` — `assignee:@me`, `assignee:@none`, `iteration:@current`,
 `state:@open` — is reported as typed and resolved as the filter runs, so read
@@ -222,8 +221,8 @@ finished rows as well as the filtered ones. A query naming a state of its own �
 `state:done`, `state:@open` — takes over from the rule and reports
 `finished_hidden: false`. The details pane and the family tree are unaffected,
 so `selected_ticket` and `family_cursor` can name a work item no visible row
-does. To read finished work while it is true, use the CLI: `ticket-tui list`
-has no such rule and reads the database directly.
+does. To read finished work while it is true, use `agent-cli ado workitem
+list`, which has no such rule.
 
 Ticket objects carry `organization`, `project`, `id`, `work_item_type`, `title`,
 `state`, `assigned_to`, `priority`, `tags`, `web_url`, and `bookmarked`. The
@@ -231,10 +230,10 @@ selected one also carries `related` when it has artifact links:
 one entry per pull request, commit or build the work item was worked on with,
 each with `kind` (`pull_request`, `commit`, `build`), `name` as Azure DevOps
 labels the link, `repo`, `target` (the id or the commit sha), and `in_database`
-— which is what tells you whether `ticket-tui prs show` or `runs show` will find
-it. The field is left out entirely when there are none. A family cursor is only a ticket reference, with `organization` and
+— which is whether the database holds it; `agent-cli ado pr get` and `run get`
+read Azure DevOps whatever it says. The field is left out entirely when there are none. A family cursor is only a ticket reference, with `organization` and
 `id`. For the description, comments, history, or the parent/child graph, take
-the `id` to `ticket-tui show <id>` or to SQLite.
+the `id` to `agent-cli ado workitem get <id>` or to SQLite.
 
 ## Reading it
 

@@ -334,8 +334,7 @@ pub struct TicketContext {
 
 /// One artifact link, as an agent reads it. `target` is the pull request or
 /// build number, or the commit sha; `in_database` says whether this app can
-/// show it, which is what tells an agent whether a `ticket-tui` command will
-/// find it.
+/// show it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ArtifactContext {
     pub kind: String,
