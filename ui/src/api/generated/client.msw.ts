@@ -45,7 +45,9 @@ import type {
   QueryRequest,
   QueryResult,
   Snapshot,
-  Today
+  Today,
+  View,
+  ViewBody
 } from './model';
 
 
@@ -68,10 +70,10 @@ export const getGetChangesResponseMock401 = (overrideResponse: Partial<Extract<P
 
 export const getGetChangesResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
-export const getQueryItemsResponseMock = (overrideResponse: Partial<Extract<QueryResult, object>> = {}): QueryResult => ({ids: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), ranked: faker.datatype.boolean(), hiddenFinished: faker.number.int(), facets: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), values: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({value: faker.string.alpha({length: {min: 10, max: 20}}), count: faker.number.int(), selected: faker.datatype.boolean()}))})), unknown: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
+export const getQueryItemsResponseMock = (overrideResponse: Partial<Extract<QueryResult, object>> = {}): QueryResult => ({ids: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), ranked: faker.datatype.boolean(), hiddenFinished: faker.number.int(), facets: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), values: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({value: faker.string.alpha({length: {min: 10, max: 20}}), count: faker.number.int(), selected: faker.datatype.boolean()}))})), unknown: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), highlighted: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())))), chips: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({label: faker.string.alpha({length: {min: 10, max: 20}}), without: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
 
 
-export const getQueryItemsResponseMock200 = (overrideResponse: Partial<Extract<QueryResult, object>> = {}): QueryResult => ({ids: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), ranked: faker.datatype.boolean(), hiddenFinished: faker.number.int(), facets: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), values: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({value: faker.string.alpha({length: {min: 10, max: 20}}), count: faker.number.int(), selected: faker.datatype.boolean()}))})), unknown: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
+export const getQueryItemsResponseMock200 = (overrideResponse: Partial<Extract<QueryResult, object>> = {}): QueryResult => ({ids: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), ranked: faker.datatype.boolean(), hiddenFinished: faker.number.int(), facets: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), values: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({value: faker.string.alpha({length: {min: 10, max: 20}}), count: faker.number.int(), selected: faker.datatype.boolean()}))})), unknown: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), highlighted: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())))), chips: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({label: faker.string.alpha({length: {min: 10, max: 20}}), without: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
 
 
 export const getQueryItemsResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
@@ -187,6 +189,31 @@ export const getSetMarkResponseMock403 = (overrideResponse: Partial<Extract<Prob
 
 
 export const getSetMarkResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getListViewsResponseMock = (): View[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), query: faker.string.alpha({length: {min: 10, max: 20}}), web: faker.helpers.arrayElement([{...faker.helpers.arrayElement([{ layout: faker.helpers.arrayElement(['list','board'] as const) }, {}]), ...faker.helpers.arrayElement([{ group: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...faker.helpers.arrayElement([{ order: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...faker.helpers.arrayElement([{ fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))) }, {}]), ...faker.helpers.arrayElement([{ density: faker.helpers.arrayElement(['comfortable','compact'] as const) }, {}]), ...faker.helpers.arrayElement([{ doneDays: faker.number.int() }, {}]), ...faker.helpers.arrayElement([{ pinned: faker.datatype.boolean() }, {}]), ...faker.helpers.arrayElement([{ highlights: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({query: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(['warning','destructive','info','success'] as const)})) }, {}]), ...faker.helpers.arrayElement([{ area: faker.string.alpha({length: {min: 10, max: 20}}) }, {}])},null,]), pinned: faker.datatype.boolean(), count: faker.number.int()})))
+
+
+export const getListViewsResponseMock200 = (): View[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), query: faker.string.alpha({length: {min: 10, max: 20}}), web: faker.helpers.arrayElement([{...faker.helpers.arrayElement([{ layout: faker.helpers.arrayElement(['list','board'] as const) }, {}]), ...faker.helpers.arrayElement([{ group: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...faker.helpers.arrayElement([{ order: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...faker.helpers.arrayElement([{ fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))) }, {}]), ...faker.helpers.arrayElement([{ density: faker.helpers.arrayElement(['comfortable','compact'] as const) }, {}]), ...faker.helpers.arrayElement([{ doneDays: faker.number.int() }, {}]), ...faker.helpers.arrayElement([{ pinned: faker.datatype.boolean() }, {}]), ...faker.helpers.arrayElement([{ highlights: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({query: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(['warning','destructive','info','success'] as const)})) }, {}]), ...faker.helpers.arrayElement([{ area: faker.string.alpha({length: {min: 10, max: 20}}) }, {}])},null,]), pinned: faker.datatype.boolean(), count: faker.number.int()})))
+
+
+export const getListViewsResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+
+export const getSaveViewResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getSaveViewResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getSaveViewResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+
+export const getDeleteViewResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getDeleteViewResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
 
 
@@ -875,6 +902,151 @@ export const getSetMarkMockHandler422 = (overrideResponse?: Problem | ((info: Pa
   }, options)
 }
 
+export const getListViewsMockHandler = (overrideResponse?: View[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<View[]> | View[]), options?: RequestHandlerOptions) => {
+  return http.get('*/views', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListViewsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getListViewsMockHandler200 = (overrideResponse?: View[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<View[]> | View[]), options?: RequestHandlerOptions) => {
+  return http.get('*/views', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListViewsResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getListViewsMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.get('*/views', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListViewsResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getSaveViewMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.put<{ name: string }, ViewBody>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getSaveViewMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.put<{ name: string }, ViewBody>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getSaveViewMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.put<{ name: string }, ViewBody>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveViewResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveViewMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.put<{ name: string }, ViewBody>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveViewResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveViewMockHandler422 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.put<{ name: string }, ViewBody>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }, ViewBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveViewResponseMock422(),
+      { status: 422, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getDeleteViewMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ name: string }>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getDeleteViewMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ name: string }>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getDeleteViewMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.delete<{ name: string }>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteViewResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteViewMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.delete<{ name: string }>('*/views/:name', async (info: Parameters<HttpResponseResolver<{ name: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteViewResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getSyncNowMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.post('*/sync', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -933,5 +1105,8 @@ export const getTicketTuiServeMock = () => [
   getGetAttentionMockHandler(),
   getGetTodayMockHandler(),
   getSetMarkMockHandler(),
+  getListViewsMockHandler(),
+  getSaveViewMockHandler(),
+  getDeleteViewMockHandler(),
   getSyncNowMockHandler()
 ]

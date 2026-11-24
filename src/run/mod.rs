@@ -187,6 +187,22 @@ pub(super) fn run() -> Result<()> {
         let view = if has_team { "Current sprint" } else { "Mine" };
         app.work_items.open_on(&mut app.shell, view);
     }
+    // The saved views live in the database, which the web board shares. A
+    // database with none yet takes the session file's, once, so nobody loses
+    // a view on upgrade.
+    if repository
+        .load_views()
+        .map(|views| views.is_empty())
+        .unwrap_or(false)
+        && !app.work_items.session_views().is_empty()
+    {
+        let carried = app.work_items.session_views().to_vec();
+        if let Err(error) = store_views(&repository, &carried, &[]) {
+            app.shell
+                .set_error(format!("Could not carry the views over: {error:#}"));
+        }
+    }
+    app.work_items.set_stored_views(stored_views(&repository));
     // After the session, so a threshold asked for on this run beats the one
     // the last run left behind.
     if let Some(days) = stale_days {

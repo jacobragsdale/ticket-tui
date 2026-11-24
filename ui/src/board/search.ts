@@ -2,10 +2,23 @@
  * and the chosen item. Each is optional, so a link names only what it changes, and one a stale link holds that the
  * page cannot take is dropped rather than failing the page. */
 
+import type { HighlightOutput } from "#api/client.ts";
+import { defaultFields, fieldsOf, highlightsOf, orderOf } from "#board/display.ts";
+import type { Order, ShownField } from "#board/display.ts";
 import { groupings } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
 
 interface ItemsSearch {
+  /** The saved view the page was opened on, by name. */
+  readonly view?: string | undefined;
+  readonly order?: Order | undefined;
+  /** The fields a row shows, comma-separated. */
+  readonly fields?: string | undefined;
+  readonly density?: "compact" | undefined;
+  /** Days finished work stays on a board. */
+  readonly done?: number | undefined;
+  /** Highlight rules, as JSON. */
+  readonly hl?: string | undefined;
   readonly query?: string | undefined;
   readonly area?: string | undefined;
   readonly layout?: "list" | "board" | undefined;
@@ -16,6 +29,12 @@ interface ItemsSearch {
 
 /** The search parameters with every default filled in. */
 interface ItemsView {
+  readonly view: string | undefined;
+  readonly order: Order;
+  readonly fields: readonly ShownField[];
+  readonly density: "comfortable" | "compact";
+  readonly done: number;
+  readonly highlights: readonly HighlightOutput[];
   readonly query: string;
   readonly area: string;
   readonly layout: "list" | "board";
@@ -40,7 +59,14 @@ function selection(value: unknown): number | undefined {
 function validateItemsSearch(raw: Readonly<Record<string, unknown>>): ItemsSearch {
   return {
     area: text(raw["area"]),
+    density: raw["density"] === "compact" ? "compact" : undefined,
+    done: typeof raw["done"] === "number" && raw["done"] >= 0 ? raw["done"] : undefined,
+    fields: text(raw["fields"]),
     finished: raw["finished"] === true ? true : undefined,
+    // The router reads a JSON value in the address as JSON already.
+    hl: Array.isArray(raw["hl"]) ? JSON.stringify(raw["hl"]) : text(raw["hl"]),
+    order: orderOf(raw["order"]),
+    view: text(raw["view"]),
     group: grouping(raw["group"]),
     layout: raw["layout"] === "board" ? "board" : undefined,
     query: typeof raw["query"] === "string" ? raw["query"] : undefined,
@@ -48,10 +74,19 @@ function validateItemsSearch(raw: Readonly<Record<string, unknown>>): ItemsSearc
   };
 }
 
+/** Days finished work stays on a board unless a view says otherwise. */
+const defaultDoneDays = 3;
+
 function itemsView(search: ItemsSearch): ItemsView {
   return {
     area: search.area ?? "",
+    density: search.density ?? "comfortable",
+    done: search.done ?? defaultDoneDays,
+    fields: fieldsOf(search.fields) ?? defaultFields,
     finished: search.finished ?? false,
+    highlights: highlightsOf(search.hl),
+    order: search.order ?? "changed",
+    view: search.view,
     group: search.group ?? "none",
     layout: search.layout ?? "list",
     query: search.query ?? "",

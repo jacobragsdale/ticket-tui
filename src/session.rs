@@ -200,7 +200,7 @@ impl Default for Session {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SessionColumn {
     /// The column's key, as [`crate::columns::ColumnId::key`] spells it. A
     /// string rather than an enum so every screen's columns share one file
@@ -211,7 +211,7 @@ pub struct SessionColumn {
     pub width: u16,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NamedView {
     pub name: String,
     pub query: String,
@@ -227,6 +227,34 @@ pub struct NamedView {
     pub row_density: RowDensity,
     #[serde(default, deserialize_with = "known_columns")]
     pub columns: Vec<SessionColumn>,
+}
+
+/// A view as `local_views` stores it: the TUI's fields over whatever the body
+/// already holds, so the web board's own choices (`web`) survive the TUI
+/// saving the same view.
+#[must_use]
+pub fn view_body(view: &NamedView, existing: Option<&serde_json::Value>) -> serde_json::Value {
+    let mut body = existing
+        .and_then(serde_json::Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    if let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(view) {
+        body.extend(fields);
+    }
+    serde_json::Value::Object(body)
+}
+
+/// The TUI's view in a stored body, or `None` for one it cannot read.
+#[must_use]
+pub fn view_from_body(name: &str, body: &serde_json::Value) -> Option<NamedView> {
+    let mut body = body.clone();
+    if let Some(fields) = body.as_object_mut() {
+        fields.insert("name".into(), serde_json::Value::String(name.to_owned()));
+        fields
+            .entry("query")
+            .or_insert_with(|| serde_json::Value::String(String::new()));
+    }
+    serde_json::from_value(body).ok()
 }
 
 /// Drops a stored column that is not shaped like one instead of failing the
@@ -665,5 +693,30 @@ mod tests {
         )
         .unwrap();
         assert_eq!(loaded.history, vec![Jump::Repo("ado-helper".to_owned())]);
+    }
+
+    #[test]
+    fn a_view_saved_by_the_tui_keeps_what_the_web_board_stored_beside_it() {
+        let view = NamedView {
+            name: "Blocked".into(),
+            query: "is:blocked".into(),
+            sort_field: "changed".into(),
+            sort_direction: SortDirection::default(),
+            search_order: SearchOrder::default(),
+            row_density: RowDensity::default(),
+            columns: Vec::new(),
+        };
+        let stored =
+            serde_json::json!({"query": "old", "web": {"pinned": true, "layout": "board"}});
+        let body = view_body(&view, Some(&stored));
+        assert_eq!(body["query"], "is:blocked");
+        assert_eq!(body["web"]["pinned"], true, "the board's choices survive");
+        assert_eq!(view_from_body("Blocked", &body), Some(view));
+        // A view the board made, with only a query, reads in the TUI too.
+        let made_on_the_web = serde_json::json!({"query": "quiet:>3", "web": {"pinned": true}});
+        assert_eq!(
+            view_from_body("Quiet", &made_on_the_web).unwrap().query,
+            "quiet:>3"
+        );
     }
 }

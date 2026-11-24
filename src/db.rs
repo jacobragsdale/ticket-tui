@@ -1433,6 +1433,43 @@ impl SqliteTicketRepository {
         Ok(())
     }
 
+    /// Every saved view, in their order: the name and the stored body, a JSON
+    /// object the TUI and the web board both read — the TUI's query, sort,
+    /// columns and density, and the board's own choices under `web`.
+    pub fn load_views(&self) -> Result<Vec<(String, serde_json::Value)>> {
+        let mut statement = self
+            .connection
+            .prepare("SELECT name, body FROM local_views ORDER BY position, name")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        let mut views = Vec::new();
+        for row in rows {
+            let (name, body) = row?;
+            if let Ok(body) = serde_json::from_str(&body) {
+                views.push((name, body));
+            }
+        }
+        Ok(views)
+    }
+
+    /// Writes one view, keeping its place when it is already there.
+    pub fn upsert_view(&self, name: &str, body: &serde_json::Value) -> Result<()> {
+        self.connection.execute(
+            "INSERT INTO local_views (name, body, position, updated_at)
+             VALUES (?1, ?2, (SELECT COALESCE(MAX(position), 0) + 1 FROM local_views), ?3)
+             ON CONFLICT(name) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at",
+            params![name, body.to_string(), Timestamp::now().to_rfc3339()],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_view(&self, name: &str) -> Result<()> {
+        self.connection
+            .execute("DELETE FROM local_views WHERE name = ?1", [name])?;
+        Ok(())
+    }
+
     pub fn local_state(&self, key: &str) -> Result<Option<String>> {
         self.connection
             .query_row(

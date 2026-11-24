@@ -603,6 +603,137 @@
         }
       }
     },
+    "/views": {
+      "get": {
+        "operationId": "list_views",
+        "summary": "The saved views, shared with the TUI, with what each lists now",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/View"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/views/{name}": {
+      "put": {
+        "operationId": "save_view",
+        "summary": "Save a view, keeping what the TUI stored in it",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_view",
+        "summary": "Delete a view",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sync": {
       "post": {
         "operationId": "sync_now",
@@ -1184,11 +1315,34 @@
           },
           "showFinished": {
             "type": "boolean"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "query",
           "showFinished"
+        ]
+      },
+      "Chip": {
+        "title": "Chip",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "without": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "without"
         ]
       },
       "FacetValue": {
@@ -1264,6 +1418,21 @@
             "items": {
               "type": "string"
             }
+          },
+          "highlighted": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Chip"
+            }
           }
         },
         "required": [
@@ -1271,7 +1440,9 @@
           "ranked",
           "hiddenFinished",
           "facets",
-          "unknown"
+          "unknown",
+          "highlighted",
+          "chips"
         ]
       },
       "Comment": {
@@ -1955,6 +2126,131 @@
         "required": [
           "subject",
           "kind"
+        ]
+      },
+      "Highlight": {
+        "title": "Highlight",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "tone": {
+            "title": "Tone",
+            "type": "string",
+            "enum": [
+              "warning",
+              "destructive",
+              "info",
+              "success"
+            ]
+          }
+        },
+        "required": [
+          "query",
+          "tone"
+        ]
+      },
+      "WebView": {
+        "title": "WebView",
+        "type": "object",
+        "properties": {
+          "layout": {
+            "title": "ViewLayout",
+            "type": "string",
+            "enum": [
+              "list",
+              "board"
+            ]
+          },
+          "group": {
+            "type": "string"
+          },
+          "order": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "density": {
+            "title": "Density",
+            "type": "string",
+            "enum": [
+              "comfortable",
+              "compact"
+            ]
+          },
+          "doneDays": {
+            "type": "integer"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Highlight"
+            }
+          },
+          "area": {
+            "type": "string"
+          }
+        }
+      },
+      "View": {
+        "title": "View",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "web": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WebView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "query",
+          "web",
+          "pinned",
+          "count"
+        ]
+      },
+      "ViewBody": {
+        "title": "ViewBody",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "web": {
+            "$ref": "#/components/schemas/WebView"
+          }
+        },
+        "required": [
+          "query"
         ]
       },
       "Problem": {

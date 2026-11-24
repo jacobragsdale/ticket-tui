@@ -13,15 +13,20 @@ interface Matches {
   readonly pending: boolean;
 }
 
-function useMatches(query: string, showFinished: boolean, seq: number | undefined): Matches {
+function useMatches(
+  query: string,
+  showFinished: boolean,
+  seq: number | undefined,
+  highlights: readonly string[] = [],
+): Matches {
   const matched = useQuery({
     enabled: seq !== undefined,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const answer = await queryItems({ query, showFinished });
+      const answer = await queryItems({ highlights: [...highlights], query, showFinished });
       return answer.data;
     },
-    queryKey: ["matches", query, showFinished, seq],
+    queryKey: ["matches", query, showFinished, seq, highlights.join("\u0000")],
     staleTime: Number.POSITIVE_INFINITY,
   });
   return { error: matched.error, pending: matched.isFetching, result: matched.data };

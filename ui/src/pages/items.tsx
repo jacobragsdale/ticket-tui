@@ -12,13 +12,16 @@ import type { ReactElement } from "react";
 import { useSyncNow } from "#api/client.ts";
 import type { QueryResultOutput, RowOutput } from "#api/client.ts";
 import { useMatches } from "#board/matches.ts";
-import { byRecency } from "#board/rows.ts";
+import { ordered } from "#board/display.ts";
+import type { Order } from "#board/display.ts";
 import { itemsView } from "#board/search.ts";
 import { useBoard } from "#board/store.ts";
+import { useViews } from "#board/views.ts";
 import { Detail } from "#components/detail.tsx";
 import { useItemActions } from "#board/item-actions.ts";
 import type { ItemActions } from "#board/item-actions.ts";
 import { ItemBoard } from "#components/item-board.tsx";
+import { FilterChips } from "#components/filter-chips.tsx";
 import { ItemsToolbar } from "#components/items-toolbar.tsx";
 import { RowList } from "#components/row-list.tsx";
 
@@ -29,30 +32,27 @@ function effectiveQuery(query: string, area: string): string {
   return area === "" ? query : `${query} area:"${area.replaceAll('"', String.raw`\"`)}"`;
 }
 
-/** How long finished work stays on a board, in days. */
-const doneShownFor = 3;
 const dayMs = 86_400_000;
 
 /** Whether a row is open, or finished within the last few days, which a board's Done column shows. */
-function recentOrOpen(row: RowOutput): boolean {
+function recentOrOpen(row: RowOutput, days: number): boolean {
   if (row.category !== "Completed" && row.category !== "Removed") {
     return true;
   }
-  return (
-    row.category === "Completed" && Date.now() - Date.parse(row.changedAt) < doneShownFor * dayMs
-  );
+  return row.category === "Completed" && Date.now() - Date.parse(row.changedAt) < days * dayMs;
 }
 
 /** The rows the query matched, in the server's order when it ranked them and newest change first when not. */
 function matchedRows(
   result: QueryResultOutput | undefined,
   byId: ReadonlyMap<number, RowOutput>,
+  order: Order,
 ): readonly RowOutput[] {
   const rows = (result?.ids ?? []).flatMap((id) => {
     const row = byId.get(id);
     return row === undefined ? [] : [row];
   });
-  return result?.ranked === true ? rows : byRecency(rows);
+  return result?.ranked === true ? rows : ordered(rows, order);
 }
 
 function summary(shown: number, result: QueryResultOutput | undefined): string {
@@ -121,9 +121,15 @@ function useItems(): {
     effectiveQuery(view.query, view.area),
     view.finished || onBoard,
     board.snapshot?.seq,
+    view.highlights.map((rule) => rule.query),
   );
-  const rows = matchedRows(matches.result, board.byId);
-  return { board, matches, rows: onBoard ? rows.filter((row) => recentOrOpen(row)) : rows, view };
+  const rows = matchedRows(matches.result, board.byId, view.order);
+  return {
+    board,
+    matches,
+    rows: onBoard ? rows.filter((row) => recentOrOpen(row, view.done)) : rows,
+    view,
+  };
 }
 
 /** Choosing an item puts it in the panel; opening it goes to its page. */
@@ -218,20 +224,26 @@ function ItemsPage(): ReactElement {
   useItemKeys(rows, view.sel, input);
   const { selection, toggle } = useSelection(view.sel);
   const actions = useItemActions(board.snapshot, targetsOf(selection, view.sel, board.byId));
+  const views = useViews(board.snapshot?.seq);
   const layout = {
     ...useItemNavigation(),
+    density: view.density,
+    fields: view.fields,
     grouping: view.group,
     rows,
     selected: view.sel,
     selection,
     toggle,
+    tones: { highlighted: matches.result?.highlighted, rules: view.highlights },
   };
   return (
     <Page
       title="Items"
       layout="fill"
       actions={
-        board.snapshot === undefined ? null : <ItemsToolbar snapshot={board.snapshot} view={view} />
+        board.snapshot === undefined ? null : (
+          <ItemsToolbar snapshot={board.snapshot} view={view} views={views} />
+        )
       }
     >
       <Input
@@ -249,6 +261,14 @@ function ItemsPage(): ReactElement {
           if (event.key === "Escape") {
             event.currentTarget.blur();
           }
+        }}
+      />
+      <FilterChips
+        chips={matches.result?.chips ?? []}
+        onRemove={(without) => {
+          navigate({ replace: true, search: (before) => ({ ...before, query: without }) }).catch(
+            reportError,
+          );
         }}
       />
       {actions.dialog}

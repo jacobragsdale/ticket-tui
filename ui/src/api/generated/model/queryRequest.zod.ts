@@ -8,7 +8,8 @@ import * as zod from 'zod';
 
 export const QueryRequest = zod.object({
   "query": zod.string(),
-  "showFinished": zod.boolean()
+  "showFinished": zod.boolean(),
+  "highlights": zod.array(zod.string()).exactOptional()
 });
 
 export type QueryRequest = zod.input<typeof QueryRequest>;

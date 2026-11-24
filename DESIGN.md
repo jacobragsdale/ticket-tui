@@ -1910,6 +1910,16 @@ coming, then the backlog, Sprint 9 before Sprint 10 — and the path breaks the
 ties. Until the iteration tree has been read once the cell is the bare last
 segment and the sort is by name, as they always were.
 
+The saved views live in the database's `local_views`, which the web board
+reads and writes too, so a view saved in either is in both. The first run of
+a build that knows this carries the session file's views over to a database
+that has none; after that the database is where they are read from and
+written to (a save or a delete writes at once), and a reload after another
+process changed them reads them again. A view's body is the TUI's fields —
+query, sort, columns, density — and the board's own choices under `web`, and
+each side writes its own over what the body already held, so neither loses
+the other's.
+
 `v` opens the views, and `v` or `Esc` closes them. Seven built-in ones are listed under a **Built-in**
 heading, above whatever you have saved: **Mine** (`assignee:@me`),
 **Unassigned** (`assignee:@none`), **Doing** (`state:doing`), **Stale**
@@ -2067,7 +2077,7 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 |---|---|
 | `GET /api/snapshot` | Every row, the people, areas, sprints (each with its bucket today), tags, each type's states, the sync status and the `[serve]` settings |
 | `GET /api/changes?since=SEQ` | The rows changed and the ids removed since `SEQ`, the sync status, and the notices (a refused edit, a failed pull) |
-| `POST /api/query` | `{query, showFinished}` in; the matching ids, whether they are ranked, how many finished rows were left out, and each field's facet counts |
+| `POST /api/query` | `{query, showFinished, highlights}` in; the matching ids, whether they are ranked, how many finished rows were left out, each field's facet counts, the ids each highlight query matches, and each filter as a chip with the query it leaves when taken out |
 | `GET /api/items/{id}` | The row, its description and acceptance criteria as text, comments, history, family, pull requests and branches |
 | `POST /api/items/{id}/edit` | `{field, value, rev}`: one field, on the board at once and to Azure DevOps behind it; answers with the row and what undoes it |
 | `POST /api/bulk` | `{ids, field, value}`: the same field on many work items, each against the revision the board holds |
@@ -2076,6 +2086,8 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `GET /api/attention` | Every Attention entry, with its reason in words, its rule, and whether it is open, acknowledged or snoozed |
 | `GET /api/today` | What is new to me (with who assigned it, when) and the pull requests waiting on me |
 | `POST /api/marks` | `{subject, kind, reason?, until?, clear?}`: acknowledge, snooze, mark seen or mute a work item (its id) or a person (`person:NAME`), or take the mark off |
+| `GET /api/views` | The saved views, shared with the TUI, each with its query, the board's choices, whether it is pinned, and how many open work items it lists now |
+| `PUT`, `DELETE /api/views/{name}` | Save a view (`{query, web}`) over whatever its body held, or delete it |
 | `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
 | `GET /api/openapi.json` | The OpenAPI document |
 
@@ -2159,6 +2171,23 @@ progress keeps their row. The sprint picker narrows to a sprint (the current
 one by default; work in progress shows whatever its sprint), and two toggles
 hide Done and the people with nothing on the board. Dragging a card across
 columns changes its state, across rows its assignee.
+
+### Views, display options and highlights
+
+The Items page's views menu lists the TUI's built-in views and the saved ones;
+a dot beside the name says the page has moved away from the view it opened
+on, and Save, Save as, Revert, Pin to the sidebar and Delete act on it. A
+pinned view sits in the sidebar under the pages with how many open work items
+it lists now. **Display** sets the order (changed, priority, age, quiet, id,
+title, created; a query with words keeps the server's ranking), the fields a
+row shows (state, priority, code, signals, assignee, sprint, area, tags), the
+density, how long finished work stays on a board, and highlight rules — a
+query and a colour, the server answering which rows each matches — which mark
+a row with a bar in that colour. Every choice is in the address, as
+`order`, `fields`, `density`, `done` and `hl`, and in a saved view's `web`
+part. The query's filters show as chips under the query box; a chip's `×`
+sets the text to the query the server says it leaves, so text and chips are
+one filter and the page never takes a query apart.
 
 ### Today and Attention
 

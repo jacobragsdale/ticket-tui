@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import * as zod from 'zod';
+import { Chip } from './chip.zod.ts';
 import { Facet } from './facet.zod.ts';
 
 export const QueryResult = zod.object({
@@ -12,7 +13,9 @@ export const QueryResult = zod.object({
   "ranked": zod.boolean(),
   "hiddenFinished": zod.int(),
   "facets": zod.array(Facet),
-  "unknown": zod.array(zod.string())
+  "unknown": zod.array(zod.string()),
+  "highlighted": zod.array(zod.array(zod.int())),
+  "chips": zod.array(Chip)
 });
 
 export type QueryResult = zod.input<typeof QueryResult>;

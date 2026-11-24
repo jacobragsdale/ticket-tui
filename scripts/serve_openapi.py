@@ -84,11 +84,14 @@ S["Changes"] = obj("Changes", {
     "seq": INT, "reset": BOOL, "rows": array(ref("Row")), "removed": array(INT), "sync": ref("SyncStatus"),
     "notices": array(ref("Notice")),
 })
-S["QueryRequest"] = obj("QueryRequest", {"query": STR, "showFinished": BOOL})
+S["QueryRequest"] = obj("QueryRequest", {"query": STR, "showFinished": BOOL, "highlights": array(STR)},
+                        required=["query", "showFinished"])
+S["Chip"] = obj("Chip", {"label": STR, "without": STR})
 S["FacetValue"] = obj("FacetValue", {"value": STR, "count": INT, "selected": BOOL})
 S["Facet"] = obj("Facet", {"field": STR, "label": STR, "values": array(ref("FacetValue"))})
 S["QueryResult"] = obj("QueryResult", {
     "ids": array(INT), "ranked": BOOL, "hiddenFinished": INT, "facets": array(ref("Facet")), "unknown": array(STR),
+    "highlighted": array(array(INT)), "chips": array(ref("Chip")),
 })
 S["Comment"] = obj("Comment", {"id": INT, "author": nullable("string"), "createdAt": TIME, "text": STR})
 S["Change"] = obj("Change", {
@@ -141,6 +144,19 @@ S["MarkBody"] = obj("MarkBody", {
     "subject": STR, "kind": ref("MarkKind"), "reason": nullable("string"), "until": nullable("string"),
     "clear": BOOL,
 }, required=["subject", "kind"])
+S["Highlight"] = obj("Highlight", {"query": STR, "tone": enum("Tone", ["warning", "destructive", "info", "success"])})
+S["WebView"] = {
+    "title": "WebView", "type": "object",
+    "properties": {
+        "layout": enum("ViewLayout", ["list", "board"]), "group": STR, "order": STR, "fields": array(STR),
+        "density": enum("Density", ["comfortable", "compact"]), "doneDays": INT, "pinned": BOOL,
+        "highlights": array(ref("Highlight")), "area": STR,
+    },
+}
+S["View"] = obj("View", {
+    "name": STR, "query": STR, "web": {"anyOf": [ref("WebView"), {"type": "null"}]}, "pinned": BOOL, "count": INT,
+})
+S["ViewBody"] = obj("ViewBody", {"query": STR, "web": ref("WebView")}, required=["query"])
 S["Problem"] = {
     "title": "Problem", "type": "object",
     "properties": {"type": STR, "title": STR, "status": INT, "detail": STR},
@@ -217,6 +233,23 @@ P = {
         "requestBody": body(ref("MarkBody")),
         "responses": {"204": {"description": "Kept"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
     }},
+    "/views": {"get": {
+        "operationId": "list_views", "summary": "The saved views, shared with the TUI, with what each lists now",
+        "responses": {"200": ok(array(ref("View"))), "401": PROBLEM},
+    }},
+    "/views/{name}": {
+        "put": {
+            "operationId": "save_view", "summary": "Save a view, keeping what the TUI stored in it",
+            "parameters": [{"name": "name", "in": "path", "required": True, "schema": STR}],
+            "requestBody": body(ref("ViewBody")),
+            "responses": {"204": {"description": "Saved"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
+        },
+        "delete": {
+            "operationId": "delete_view", "summary": "Delete a view",
+            "parameters": [{"name": "name", "in": "path", "required": True, "schema": STR}],
+            "responses": {"204": {"description": "Deleted"}, "401": PROBLEM, "403": PROBLEM},
+        },
+    },
     "/sync": {"post": {
         "operationId": "sync_now", "summary": "Pull from Azure DevOps now",
         "responses": {"204": {"description": "Asked for"}, "401": PROBLEM, "403": PROBLEM},

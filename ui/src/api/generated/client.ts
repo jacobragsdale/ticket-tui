@@ -30,7 +30,8 @@ import {
   ItemDetail,
   QueryResult,
   Snapshot,
-  Today
+  Today,
+  View
 } from './model';
 import type {
   BulkBody,
@@ -40,8 +41,11 @@ import type {
   GetChangesParams,
   MarkBody,
   Problem,
-  QueryRequest
+  QueryRequest,
+  ViewBody
 } from './model';
+
+import * as zod from 'zod';
 
 import { apiFetch } from '@basis/ui/mutator';
 import type { ErrorType } from '@basis/ui/mutator';
@@ -1406,6 +1410,337 @@ export const useSetMark = <TError = ErrorType<Problem>,
         TContext
       > => {
       return useMutation(getSetMarkMutationOptions(options), queryClient);
+    }
+
+export type listViewsResponse200 = {
+  data: View[]
+  status: 200
+}
+
+export type listViewsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listViewsResponseSuccess = (listViewsResponse200) & {
+  headers: Headers;
+};
+export type listViewsResponseError = (listViewsResponse401) & {
+  headers: Headers;
+};
+
+export const getListViewsUrl = () => {
+
+
+
+
+  return `/views`
+}
+
+/**
+ * @summary The saved views, shared with the TUI, with what each lists now
+ */
+export const listViews = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listViewsResponseSuccess> => {
+
+  return apiFetch<listViewsResponseSuccess>(getListViewsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: zod.array(View)
+  }
+);}
+
+
+
+
+
+export const getListViewsQueryKey = () => {
+    return [
+    `/views`
+    ] as const;
+    }
+
+
+export const getListViewsQueryOptions = <TData = Awaited<ReturnType<typeof listViews>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listViews>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListViewsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listViews>>> = ({ signal }) => listViews({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listViews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListViewsQueryResult = NonNullable<Awaited<ReturnType<typeof listViews>>>
+export type ListViewsQueryError = ErrorType<Problem>
+
+
+export function useListViews<TData = Awaited<ReturnType<typeof listViews>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listViews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listViews>>,
+          TError,
+          Awaited<ReturnType<typeof listViews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListViews<TData = Awaited<ReturnType<typeof listViews>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listViews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listViews>>,
+          TError,
+          Awaited<ReturnType<typeof listViews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListViews<TData = Awaited<ReturnType<typeof listViews>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listViews>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The saved views, shared with the TUI, with what each lists now
+ */
+
+export function useListViews<TData = Awaited<ReturnType<typeof listViews>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listViews>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListViewsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type saveViewResponse204 = {
+  data: void
+  status: 204
+}
+
+export type saveViewResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type saveViewResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type saveViewResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type saveViewResponseSuccess = (saveViewResponse204) & {
+  headers: Headers;
+};
+export type saveViewResponseError = (saveViewResponse401 | saveViewResponse403 | saveViewResponse422) & {
+  headers: Headers;
+};
+
+export const getSaveViewUrl = (name: string,) => {
+
+
+
+
+  return `/views/${name}`
+}
+
+/**
+ * @summary Save a view, keeping what the TUI stored in it
+ */
+export const saveView = async (name: string,
+    viewBody: ViewBody, options?: Parameters<typeof apiFetch>[1]): Promise<saveViewResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<saveViewResponseSuccess>(getSaveViewUrl(name),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(viewBody)
+  }
+);}
+
+
+
+
+
+export const getSaveViewMutationKey = () => ['saveView'] as const;
+
+export const getSaveViewMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveView>>, TError,SaveViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveView>>, TError,SaveViewMutationVariables, TContext> => {
+
+const mutationKey = getSaveViewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveView>>, SaveViewMutationVariables> = (props) => {
+          const {name,data} = props ?? {};
+
+          return  saveView(name,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveViewMutationResult = NonNullable<Awaited<ReturnType<typeof saveView>>>
+    export type SaveViewMutationBody = ViewBody
+    export type SaveViewMutationError = ErrorType<Problem>
+    export type SaveViewMutationVariables = {name: string;data: ViewBody}
+
+    /**
+ * @summary Save a view, keeping what the TUI stored in it
+ */
+export const useSaveView = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveView>>, TError,SaveViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveView>>,
+        TError,
+        SaveViewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveViewMutationOptions(options), queryClient);
+    }
+
+export type deleteViewResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteViewResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteViewResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteViewResponseSuccess = (deleteViewResponse204) & {
+  headers: Headers;
+};
+export type deleteViewResponseError = (deleteViewResponse401 | deleteViewResponse403) & {
+  headers: Headers;
+};
+
+export const getDeleteViewUrl = (name: string,) => {
+
+
+
+
+  return `/views/${name}`
+}
+
+/**
+ * @summary Delete a view
+ */
+export const deleteView = async (name: string, options?: Parameters<typeof apiFetch>[1]): Promise<deleteViewResponseSuccess> => {
+
+  return apiFetch<deleteViewResponseSuccess>(getDeleteViewUrl(name),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteViewMutationKey = () => ['deleteView'] as const;
+
+export const getDeleteViewMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteView>>, TError,DeleteViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteView>>, TError,DeleteViewMutationVariables, TContext> => {
+
+const mutationKey = getDeleteViewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteView>>, DeleteViewMutationVariables> = (props) => {
+          const {name} = props ?? {};
+
+          return  deleteView(name,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteViewMutationResult = NonNullable<Awaited<ReturnType<typeof deleteView>>>
+
+    export type DeleteViewMutationError = ErrorType<Problem>
+    export type DeleteViewMutationVariables = {name: string}
+
+    /**
+ * @summary Delete a view
+ */
+export const useDeleteView = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteView>>, TError,DeleteViewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteView>>,
+        TError,
+        DeleteViewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteViewMutationOptions(options), queryClient);
     }
 
 export type syncNowResponse204 = {

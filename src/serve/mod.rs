@@ -28,6 +28,7 @@ pub mod lock;
 pub mod marks;
 pub mod openapi;
 pub mod query;
+pub mod views;
 pub mod writes;
 
 use std::collections::VecDeque;
@@ -390,6 +391,7 @@ pub fn load(repository: &SqliteTicketRepository, me: Option<String>) -> Result<L
         revisions: repository.load_revisions()?,
         blocked_tag: String::new(),
         marks: repository.load_marks()?,
+        views: repository.load_views()?,
         new_baseline: repository
             .local_state(NEW_BASELINE_KEY)?
             .and_then(|raw| Timestamp::parse(&raw).ok()),

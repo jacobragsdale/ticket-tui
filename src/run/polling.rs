@@ -647,12 +647,53 @@ pub(super) fn poll_watch(
     true
 }
 
+/// Writes the TUI's views to `local_views` over what each body already holds,
+/// and removes the ones deleted here.
+pub(super) fn store_views(
+    repository: &SqliteTicketRepository,
+    views: &[ticket_tui::session::NamedView],
+    deleted: &[String],
+) -> anyhow::Result<()> {
+    let stored: std::collections::HashMap<String, serde_json::Value> =
+        repository.load_views()?.into_iter().collect();
+    for view in views {
+        repository.upsert_view(
+            &view.name,
+            &ticket_tui::session::view_body(view, stored.get(&view.name)),
+        )?;
+    }
+    for name in deleted {
+        repository.delete_view(name)?;
+    }
+    Ok(())
+}
+
+/// The views `local_views` holds, as the TUI reads them.
+pub(super) fn stored_views(
+    repository: &SqliteTicketRepository,
+) -> Vec<ticket_tui::session::NamedView> {
+    repository
+        .load_views()
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|(name, body)| ticket_tui::session::view_from_body(name, body))
+        .collect()
+}
+
 /// Writes the session file when the screen it records has moved. Reports only
 /// whether the screen has to be painted again, which a saved session does not
 /// ask for and the error from a failed save does.
 pub(super) fn persist_session(app: &mut App, repository: &SqliteTicketRepository) -> bool {
     if !app.shell.session_dirty {
         return false;
+    }
+    // The saved views live in the database, which the web board reads too;
+    // the session file keeps a copy only for an older build.
+    if let Some((views, deleted)) = app.work_items.take_views_to_store()
+        && let Err(error) = store_views(repository, &views, &deleted)
+    {
+        app.shell
+            .set_error(format!("Could not save views: {error:#}"));
     }
     let path = session::path_for(repository.path());
     match session::save(&path, &app.snapshot_session()) {
@@ -681,6 +722,8 @@ pub(super) fn poll_reload(
         Ok(snapshot) => {
             let count = snapshot.ticket_count();
             app.apply_snapshot(snapshot);
+            // Another process may have changed the saved views: the web board.
+            app.work_items.set_stored_views(stored_views(repository));
             stamp_database(app, repository);
             app.shell.set_status(format!("Reloaded {count} tickets"));
         }

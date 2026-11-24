@@ -432,6 +432,38 @@ fn api_route(
                 error.to_string(),
             ),
         },
+        (Method::Get, ["views"]) => Reply::json(200, &super::views::list(shared)),
+        (Method::Put, ["views", name]) => {
+            let name = percent_decode(name);
+            match serde_json::from_slice::<super::views::ViewBody>(body) {
+                Ok(view) => match super::views::put(shared, &name, &view) {
+                    Ok(()) => no_content(),
+                    Err(error) => Reply::problem(
+                        422,
+                        "invalid-request",
+                        "The view was not saved",
+                        format!("{error:#}"),
+                    ),
+                },
+                Err(error) => Reply::problem(
+                    422,
+                    "invalid-request",
+                    "The view is not valid",
+                    error.to_string(),
+                ),
+            }
+        }
+        (Method::Delete, ["views", name]) => {
+            match super::views::delete(shared, &percent_decode(name)) {
+                Ok(()) => no_content(),
+                Err(error) => Reply::problem(
+                    500,
+                    "server-error",
+                    "The view was not deleted",
+                    format!("{error:#}"),
+                ),
+            }
+        }
         (Method::Post, ["sync"]) => {
             shared.send(Command::Pull);
             Reply {
@@ -478,6 +510,23 @@ fn today_answer(shared: &Shared) -> Value {
         "newToMe": super::attention::new_to_me(&board.data, board.data.new_baseline),
         "needsMe": super::attention::needs_me(&board.data),
     })
+}
+
+fn no_content() -> Reply {
+    Reply {
+        status: 204,
+        content_type: "application/json",
+        body: Vec::new(),
+        encoding: None,
+        cache: "no-store",
+    }
+}
+
+/// A path segment with its `%XX` escapes undone, for a view's name.
+fn percent_decode(segment: &str) -> String {
+    url::form_urlencoded::parse(format!("x={}", segment.replace('+', "%2B")).as_bytes())
+        .next()
+        .map_or_else(|| segment.to_owned(), |(_, value)| value.into_owned())
 }
 
 fn written(result: Result<writes::EditResult, writes::Refused>) -> Reply {

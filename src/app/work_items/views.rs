@@ -380,6 +380,8 @@ impl WorkItemsScreen {
             self.views.push(view);
         }
         self.active_view = Some(name.clone());
+        self.deleted_views.retain(|deleted| deleted != &name);
+        self.views_dirty = true;
         shell.session_dirty = true;
         shell.set_status(format!("Saved view '{name}'"));
     }
@@ -444,6 +446,8 @@ impl WorkItemsScreen {
             Some(ViewRowKind::Heading) | None => return,
         };
         let removed = self.views.remove(saved);
+        self.deleted_views.push(removed.name.clone());
+        self.views_dirty = true;
         if self.active_view.as_deref() == Some(removed.name.as_str()) {
             self.active_view = None;
         }
@@ -654,5 +658,36 @@ impl WorkItemsScreen {
             Some(name) => format!("{name} in {leaf}"),
             None => format!("All work in {leaf}"),
         });
+    }
+}
+
+impl WorkItemsScreen {
+    /// The saved views as the database holds them, which replace the ones in
+    /// memory unless this screen has changes of its own not yet written.
+    pub fn set_stored_views(&mut self, views: Vec<NamedView>) {
+        if self.views_dirty {
+            return;
+        }
+        self.views = views
+            .into_iter()
+            .filter(|view| builtin_named(&view.name).is_none())
+            .collect();
+    }
+
+    /// The views to write to the database and the names to remove from it,
+    /// when this screen has changed them since the last write.
+    pub fn take_views_to_store(&mut self) -> Option<(Vec<NamedView>, Vec<String>)> {
+        if !self.views_dirty {
+            return None;
+        }
+        self.views_dirty = false;
+        Some((self.views.clone(), std::mem::take(&mut self.deleted_views)))
+    }
+
+    /// The views the session file holds, for carrying them into the database
+    /// the first time a database has none.
+    #[must_use]
+    pub fn session_views(&self) -> &[NamedView] {
+        &self.views
     }
 }

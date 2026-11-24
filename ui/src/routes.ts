@@ -8,6 +8,7 @@ import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/reac
 import { createElement } from "react";
 
 import { useBadges } from "#board/badges.ts";
+import { PinnedViews } from "#components/pinned-views.tsx";
 import { usePageCommands } from "#board/commands.ts";
 import {
   validateAttentionSearch,
@@ -21,6 +22,7 @@ function Shell(): ReturnType<typeof AppShell> {
     appName: "ticket-tui",
     badges: useBadges(),
     commands: usePageCommands(),
+    sidebarSections: createElement(PinnedViews),
   });
 }
 

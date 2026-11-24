@@ -50,6 +50,8 @@ pub struct Loaded {
     pub marks: Vec<crate::model::Mark>,
     /// When the board first ran here: nothing assigned before it is new.
     pub new_baseline: Option<Timestamp>,
+    /// The saved views, shared with the TUI, by name, with their bodies.
+    pub views: Vec<(String, serde_json::Value)>,
 }
 
 /// One work item as the page draws it.
@@ -300,6 +302,7 @@ fn clone_loaded(data: &Loaded) -> Loaded {
         blocked_tag: data.blocked_tag.clone(),
         marks: data.marks.clone(),
         new_baseline: data.new_baseline,
+        views: data.views.clone(),
     }
 }
 

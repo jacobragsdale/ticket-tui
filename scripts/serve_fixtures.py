@@ -81,6 +81,8 @@ def main() -> int:
         record("attention", "get_attention", "GET", "/attention", status, attention)
         status, today = call(args.port, "GET", "/today")
         record("today", "get_today", "GET", "/today", status, today)
+        status, views = call(args.port, "GET", "/views")
+        record("views", "list_views", "GET", "/views", status, views)
         doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"])
         status, item = call(args.port, "GET", f"/items/{doing['id']}")
         record("item", "get_item", "GET", f"/items/{doing['id']}", status, item)

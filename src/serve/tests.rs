@@ -84,6 +84,20 @@ fn send(
     }
     let agent = agent();
     let response = match (method, body) {
+        ("PUT", body) => {
+            let mut request = agent.put(&url);
+            for (name, value) in &sent {
+                request = request.header(*name, value);
+            }
+            request.send_json(body.unwrap_or(Value::Null))
+        }
+        ("DELETE", _) => {
+            let mut request = agent.delete(&url);
+            for (name, value) in &sent {
+                request = request.header(*name, value);
+            }
+            request.call()
+        }
         ("GET", _) => {
             let mut request = agent.get(&url);
             for (name, value) in &sent {
@@ -490,6 +504,46 @@ fn an_acknowledgement_hides_a_reason_and_acting_on_an_item_acknowledges_it() {
     assert_eq!(status, 204);
     let (_, attention) = send(&server, "GET", "/api/attention", None, &[]);
     assert_eq!(blocked(&attention), Some(json!("acked")));
+}
+
+#[test]
+fn a_view_saved_on_the_board_is_listed_with_its_count_and_keeps_the_tuis_fields() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    // The TUI saved this one first, with a sort the board does not know.
+    let repository =
+        crate::db::SqliteTicketRepository::open_existing(dir.path().join("tickets.sqlite3"))
+            .unwrap();
+    repository
+        .upsert_view(
+            "Mine open",
+            &json!({"name": "Mine open", "query": "x", "sort_field": "priority"}),
+        )
+        .unwrap();
+    let (status, _) = send(
+        &server,
+        "PUT",
+        "/api/views/Mine%20open",
+        Some(json!({"query": "assignee:@me", "web": {"pinned": true, "layout": "board"}})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let (status, views) = send(&server, "GET", "/api/views", None, &[]);
+    assert_eq!(status, 200);
+    let view = &views[0];
+    openapi::tests::check(view, "View");
+    assert_eq!(view["name"], "Mine open");
+    assert_eq!(view["count"], 1, "Avery's open work item");
+    assert_eq!(view["pinned"], true);
+    let stored = repository.load_views().unwrap();
+    assert_eq!(
+        stored[0].1["sort_field"], "priority",
+        "the TUI's sort survives"
+    );
+    let (status, _) = send(&server, "DELETE", "/api/views/Mine%20open", None, &[]);
+    assert_eq!(status, 204);
+    let (_, views) = send(&server, "GET", "/api/views", None, &[]);
+    assert_eq!(views, json!([]));
 }
 
 #[test]

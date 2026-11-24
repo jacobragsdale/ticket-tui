@@ -13,17 +13,21 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { useSyncNow } from "#api/client.ts";
-import type { SnapshotOutput } from "#api/client.ts";
-import { builtInViews, groupingLabels, groupings } from "#board/rows.ts";
+import type { SnapshotOutput, ViewOutput } from "#api/client.ts";
+import { groupingLabels, groupings } from "#board/rows.ts";
 import type { ItemsView } from "#board/search.ts";
+import { DisplayOptions } from "#components/display-options.tsx";
 import { SyncStatus } from "#components/sync-status.tsx";
+import { ViewMenu } from "#components/view-menu.tsx";
 
 function ItemsToolbar({
   snapshot,
   view,
+  views,
 }: {
   readonly snapshot: SnapshotOutput;
   readonly view: ItemsView;
+  readonly views: readonly ViewOutput[];
 }): ReactElement {
   const navigate = useNavigate({ from: "/items" });
   const sync = useSyncNow();
@@ -34,22 +38,7 @@ function ItemsToolbar({
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <NativeSelect
-        aria-label="View"
-        size="sm"
-        value={builtInViews.find((entry) => entry.query === view.query)?.name ?? ""}
-        onChange={(event) => {
-          const chosen = builtInViews.find((entry) => entry.name === event.target.value);
-          go((before) => ({ ...before, query: chosen?.query ?? "" }));
-        }}
-      >
-        <NativeSelectOption value="">Custom</NativeSelectOption>
-        {builtInViews.map((entry) => (
-          <NativeSelectOption key={entry.name} value={entry.name}>
-            {entry.name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <ViewMenu views={views} view={view} />
       <NativeSelect
         aria-label="Area"
         size="sm"
@@ -96,6 +85,7 @@ function ItemsToolbar({
           </NativeSelectOption>
         ))}
       </NativeSelect>
+      <DisplayOptions view={view} />
       <SyncStatus sync={snapshot.sync} />
       <Button
         variant="ghost"

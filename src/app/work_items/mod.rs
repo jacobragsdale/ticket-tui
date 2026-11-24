@@ -345,6 +345,10 @@ pub struct WorkItemsScreen {
     /// out of the teams' own settings. Empty without a team, and then
     /// `current_iteration` reads the trees' dates instead.
     team_iterations: Vec<String>,
+    /// The saved views changed here and not yet written to the database's
+    /// `local_views`, and the names deleted here, which the next write removes.
+    views_dirty: bool,
+    deleted_views: Vec<String>,
     /// The web board's signals, read with the rows, which `age:`, `quiet:`
     /// and `is:stuck` filter on here as they do on the board.
     signals: Arc<crate::signals::SignalSet>,
@@ -465,6 +469,8 @@ impl WorkItemsScreen {
             classification_nodes: Vec::new(),
             classification_fetched_at: None,
             team_iterations: Vec::new(),
+            views_dirty: false,
+            deleted_views: Vec::new(),
             signals: Arc::default(),
             classification_requested: false,
         };

@@ -10,7 +10,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::filter::{
-    FilterField, FilterSet, MatchContext, Sentinel, WorkItemSchema, facet_values, parse_query,
+    FilterField, FilterSet, FilterToken, MatchContext, Sentinel, WorkItemSchema, facet_values,
+    parse_query,
 };
 use crate::model::{StateCatalog, Ticket};
 use crate::search::{self, SearchDocuments};
@@ -22,6 +23,10 @@ pub struct QueryRequest {
     pub query: String,
     #[serde(default)]
     pub show_finished: bool,
+    /// Queries whose matches the page colours, each answered as a list of ids
+    /// in `highlighted`, in the same order.
+    #[serde(default)]
+    pub highlights: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -36,6 +41,17 @@ pub struct QueryResult {
     /// Each `word:value` whose word names no field, which was searched for as
     /// text instead.
     pub unknown: Vec<String>,
+    /// The ids each highlight rule matches, among the rows the query matched.
+    pub highlighted: Vec<Vec<i64>>,
+    /// Each filter of the query as a chip: what it reads, and the query with
+    /// it taken out, which is what the chip's `×` sets the text to.
+    pub chips: Vec<ChipJson>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ChipJson {
+    pub label: String,
+    pub without: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -92,7 +108,7 @@ pub fn run(
         })
         .collect();
     let ranked = !parsed.fuzzy.is_empty();
-    let ids = if ranked {
+    let ids: Vec<i64> = if ranked {
         search::rank_prepared(documents, &parsed.fuzzy, |index| keep[index])
             .into_iter()
             .map(|found| tickets[found.ticket_index].key.id)
@@ -105,12 +121,30 @@ pub fn run(
             .map(|(ticket, _)| ticket.key.id)
             .collect()
     };
+    let matched: std::collections::HashSet<i64> = ids.iter().copied().collect();
+    let highlighted = request
+        .highlights
+        .iter()
+        .map(|rule| {
+            let rule = parse_query::<WorkItemSchema>(rule);
+            tickets
+                .iter()
+                .filter(|ticket| {
+                    matched.contains(&ticket.key.id)
+                        && rule.filters.matches_in(ticket, false, context)
+                })
+                .map(|ticket| ticket.key.id)
+                .collect()
+        })
+        .collect();
     QueryResult {
         ids,
         ranked,
         hidden_finished,
         facets: facets(tickets, &effective, context),
         unknown: unknown_fields(&parsed.fuzzy),
+        highlighted,
+        chips: chips(&parsed),
     }
 }
 
@@ -132,6 +166,28 @@ fn facets(
                     selected: facet.selected,
                 })
                 .collect(),
+        })
+        .collect()
+}
+
+/// Each filter of a query as a chip, with the query it leaves when taken out.
+fn chips(parsed: &crate::filter::ParsedQuery<WorkItemSchema>) -> Vec<ChipJson> {
+    parsed
+        .filters
+        .tokens()
+        .into_iter()
+        .map(|token| {
+            let mut rest = parsed.filters.clone();
+            match &token {
+                FilterToken::Bookmarked => rest.bookmarked = false,
+                FilterToken::Field { field, value } => rest.remove(*field, value),
+                FilterToken::Excluded { field, value } => rest.unexclude(*field, value),
+                FilterToken::Flag(flag) => rest.remove_flag(flag),
+            }
+            ChipJson {
+                label: token.chip_label(),
+                without: crate::filter::format_query(&rest, &parsed.fuzzy),
+            }
         })
         .collect()
 }
@@ -178,6 +234,7 @@ mod tests {
             &QueryRequest {
                 query: query.into(),
                 show_finished,
+                highlights: vec!["state:active".into()],
             },
             &MatchContext::now(),
         )

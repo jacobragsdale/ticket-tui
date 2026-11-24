@@ -241,7 +241,14 @@
           ]
         }
       ],
-      "unknown": []
+      "unknown": [],
+      "highlighted": [],
+      "chips": [
+        {
+          "label": "assignee:@me",
+          "without": ""
+        }
+      ]
     }
   }
 }
