@@ -17,6 +17,7 @@ the context file agents read. [README.md](README.md) is the short way in.
 - [Pull requests](#pull-requests)
 - [Pipelines](#pipelines)
 - [Controls](#controls)
+- [The web board](#the-web-board)
 - [Database reference](#database-reference)
 - [Subcommands](#subcommands)
 - [Live agent context](#live-agent-context)
@@ -25,7 +26,7 @@ the context file agents read. [README.md](README.md) is the short way in.
 
 ## Run it
 
-You need Rust 1.88 or newer, a macOS or Linux terminal, and access to an Azure
+You need Rust 1.89 or newer, a macOS or Linux terminal, and access to an Azure
 DevOps project.
 
 1. Sign in with the Azure CLI:
@@ -1918,6 +1919,179 @@ stale threshold** in the palette, which remembers what it was given. The
 [sprint summary](#sprint-summary)'s stale figure counts by the same rule and
 moves with the same threshold.
 
+## The web board
+
+`ticket-tui serve` opens a web board over the same database, for the work a
+terminal is cramped for: boards by person, long lists grouped any way, and a
+detail panel beside them. The TUI keeps working beside it, unchanged. What
+the board is for, its screens and the order they are built in are in
+[WEB_UI_PLAN.md](WEB_UI_PLAN.md), which keeps a status table of what is built.
+
+```console
+ticket-tui serve                      # http://127.0.0.1:8796/, pulling as the TUI does
+ticket-tui serve --port 0             # a free port, printed on the first line
+ticket-tui serve --no-sync            # the database as it is, pulling nothing
+ticket-tui serve --openapi            # print the API's OpenAPI document and exit
+```
+
+| Flag | Does |
+|---|---|
+| `--bind ADDRESS` | The address to listen on; `127.0.0.1` unless given. Another address, such as a Tailscale one, is for looking at the board from another machine while it is being worked on |
+| `--port PORT` | The port; `8796` unless given, `0` for one the system picks |
+| `--allow-origin ORIGIN` | An origin besides the board's own that may write, such as `vp dev`'s `http://localhost:23756`; repeatable |
+| `--no-sync` | Serve the database offline, as the TUI does without an organization |
+| `--openapi` | Print the OpenAPI document and exit |
+
+The organization, project, teams, scope and `--refresh` resolve exactly as
+they do for the TUI, and `serve` refuses a database that holds another
+project, as `sync` does. `TICKET_TUI_ME` names who `@me` is, as everywhere.
+
+### What the page may do
+
+The board edits work items as you, and every page open in the same browser
+can send requests to `127.0.0.1`. Three checks close that off, in this order,
+before a request is read:
+
+1. **`Host`** must name the server by an address it listens on
+   (`127.0.0.1:PORT`, `localhost:PORT`, `[::1]:PORT`, or the `--bind`
+   address), or the answer is `421 wrong-host`. A site whose name has been
+   pointed at `127.0.0.1` (DNS rebinding) gets nothing.
+2. **The per-run token**: every `/api/` request carries
+   `Authorization: Bearer TOKEN`, or the answer is `401 invalid-token`. The
+   token is 32 random bytes made when the server starts, written into the page
+   it serves as `<meta name="ticket-tui-token">`, so only a page this server
+   served knows it. `TICKET_TUI_SERVE_TOKEN` (16 characters or more) fixes it,
+   for `vp dev`.
+3. **`Origin`** must be the server's own, or one `--allow-origin` names, on
+   every request that is not a `GET`, or the answer is `403 wrong-origin`.
+
+Every error is an RFC 9457 problem (`application/problem+json`). The Azure
+DevOps token never leaves the process: the sync worker reads it from the Azure
+CLI or `AZURE_DEVOPS_EXT_PAT` as the TUI's does, and no answer carries it.
+Pages are served with a `Content-Security-Policy` that loads nothing from
+another origin and forbids framing.
+
+### One process pulls
+
+Only one process pulls into a database: the first to take an exclusive lock
+on `<database>.sync.lock`, which the operating system lets go of when the
+process ends, however it ends. A `serve` that finds the lock held — the TUI
+or another `serve` is pulling — says so, and follows instead: it reads the
+database again whenever another process writes it, and sends its own edits,
+but never pulls. Its sync status reads `Following another sync`. The TUI
+takes the lock when it is free and otherwise runs as it always has.
+
+### How the server works
+
+One thread, the coordinator, owns the sync worker exactly as the TUI's event
+loop does: it books timer pulls with the same `SyncScheduler`, hands the
+worker the page's requests, and folds every answer into the rows. Reads never
+touch Azure DevOps. A few request threads (`tiny_http`, blocking, like the
+rest of the crate) answer the page from the rows in memory.
+
+Every row is drawn once, on the server, into what the page shows — the
+state's category, the code chip, the child progress — and numbered by the
+change that last made it read differently. Reloading the database renumbers
+only the rows that now read differently, so `GET /api/changes?since=SEQ`,
+which the page asks every two seconds, sends the handful that moved. A page
+whose number the server no longer knows (it restarted, or a page slept
+through 10,000 removals) is told `reset` and reads the snapshot again. Rows
+are drawn again every ten minutes as well, for what changes with the clock.
+
+The query language is the TUI's, read by `filter.rs` on the server: the page
+holds every row but asks `POST /api/query` which ids a query matches. Words
+rank as the TUI ranks them; finished work is left out unless the page asks
+for it or the query names a state, as in the TUI, and the answer counts what
+that rule kept back. A `word:value` whose word names no field is listed as
+searched for as text.
+
+A work item's comments and history are read as the TUI reads them: lazily.
+`GET /api/items/{id}` answers with what is stored, says `detailsLoading`
+while they are behind the item's revision, and asks the sync worker for them;
+the row's `detailsRev` moves when they land. Offline, nothing is coming and
+`detailsLoading` is false.
+
+| Route | Returns or does |
+|---|---|
+| `GET /api/snapshot` | Every row, the people, areas, sprints (each with its bucket today), tags, each type's states, the sync status and the `[serve]` settings |
+| `GET /api/changes?since=SEQ` | The rows changed and the ids removed since `SEQ`, the sync status, and the notices (a refused edit, a failed pull) |
+| `POST /api/query` | `{query, showFinished}` in; the matching ids, whether they are ranked, how many finished rows were left out, and each field's facet counts |
+| `GET /api/items/{id}` | The row, its description and acceptance criteria as text, comments, history, family, pull requests and branches |
+| `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
+| `GET /api/openapi.json` | The OpenAPI document |
+
+The OpenAPI document is `src/serve/openapi.json`, written by
+`scripts/serve_openapi.py` (edit that, then run it), which also writes the
+page's copy, `ui/openapi.json`. Tests hold every answer the server builds to
+the schema the document gives it, and the two copies to each other.
+
+### `[serve]` in `config.toml`
+
+```toml
+[serve]
+landing = "today"             # today, team or items: what / opens on
+people = ["Avery Chen"]       # the Team screen's rows; left out, the team's members
+blocked_tag = "Blocked"       # the tag that marks a work item blocked
+wip_limit = 2                 # in progress per person before a row is coloured; never enforced
+```
+
+Every key is optional, and each default is the one WEB_UI_PLAN.md's open
+decisions took. A `landing` that is none of the three is refused.
+
+### The page
+
+The page is a basis-ui app in `ui/`, on `@basis/ui`'s app shell, its client
+generated from the OpenAPI document. It signs nobody in: its sign-in adapter's
+token is the per-run token. A release build embeds `ui/dist` in the binary
+(`build.rs`), so `serve` is one file; a binary built without `ui/dist` serves
+a line saying how to build it.
+
+**Items** is any list or board of work items. The query box takes the TUI's
+grammar; the toolbar picks one of the TUI's built-in views, narrows every row
+to one area, switches between a list and a board, and groups the list (or
+gives the board a lane) by state, assignee, area, sprint, type or priority.
+The board's columns are workflow stages, the same in every area whatever its
+process calls its states: To do, Doing, In review (in progress with an active
+pull request linked), Done. Everything is in the address, so a view is a
+link. Choosing an item opens the panel beside the list; its own page is
+`/items/ID`.
+
+| Key | Does |
+|---|---|
+| `j`, `k` | The next or previous item |
+| `/` | The query box; `Esc` leaves it |
+| `Esc` | Close the panel |
+| `o` | Open the chosen item in Azure DevOps |
+| `r` | Pull now |
+| Arrows, `Home`, `End` | On a board, move between cards; `Enter` opens one and `Space` chooses it |
+| `?`, `Ctrl-K` | Every key; the command palette |
+
+### Working on the page
+
+```console
+cd ui && vp install                   # once; @basis/ui comes from ~/dev/basis-ui-dist (ui/.pnpmfile.mjs)
+vp dev                                # fixture mode: the answers in ui/fixtures/, no server
+TICKET_TUI_SERVE_TOKEN=dev-token-0123456789 ticket-tui serve --allow-origin http://localhost:23756
+BASIS_API_URL=http://127.0.0.1:8796/api VITE_TICKET_TUI_TOKEN=dev-token-0123456789 vp dev
+vp run verify                         # every check of the page
+vp build && cargo build --release     # embed the page
+```
+
+`@basis/ui` is not on a registry yet: `ui/package.json` pins its version, and
+`ui/.pnpmfile.mjs` installs it from the tarballs basis-ui's `pack.sh` writes in
+`~/dev/basis-ui-dist`; after a new tarball, run `vp install` again. `vp
+install` points the repository's `core.hooksPath` at `ui/.vite-hooks/_`, whose
+hook cannot run from the repository root; run `git config --unset
+core.hooksPath` after it, and the page's checks by hand.
+
+`ui/fixtures/` holds answers recorded from `serve` over a synthetic team
+database, which fixture mode and the page's route tests answer from:
+`python3 scripts/serve_fixtures.py` after `cargo build` records them again,
+then `vp check --fix` in `ui/` formats them. `scripts/seed_team_db.py` makes
+that database on its own — a manager and four developers in three areas, two-
+week sprints around a given day, pull requests, every name made up — for
+looking at the board: `--database team.sqlite3 serve --no-sync`.
+
 ## Database reference
 
 The default database is `ticket-tui/tickets.sqlite3` under the platform data
@@ -2038,6 +2212,9 @@ to match — the letters have to sit together, in order.
 
 The application uses WAL mode and a busy timeout so external SQLite readers can
 query the cache while the TUI is running.
+
+`<database>.sync.lock` beside the file is held by whichever process pulls into
+it; see [One process pulls](#one-process-pulls).
 
 ## Subcommands
 
@@ -2528,7 +2705,10 @@ cargo test --all-targets
 cargo build --release
 ```
 
-CI exercises these checks on current Linux runners.
+CI exercises these checks on current Linux runners. The web board's page has
+its own, run in `ui/` as [Working on the page](#working-on-the-page) says:
+`vp run verify`, and `vp build` before a release build so the binary embeds
+it.
 
 The dogfood project is small, so a database the size of a real one is made
 rather than pulled: `scripts/seed_large_db.py bench.sqlite3` fills a file with

@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Record the web board's fixtures from `ticket-tui serve`.
+
+    cargo build && python3 scripts/serve_fixtures.py
+
+Seeds the synthetic team database (scripts/seed_team_db.py, its calendar
+fixed at --today) under target/, runs the debug binary's `serve` over it
+offline, and writes one fixture a request into ui/fixtures/, in basis-ui's
+record format, which `vp dev`'s fixture mode and the page's route tests answer
+from. Fixture mode does not match a POST body, so one query answers them all.
+Stdlib only.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TOKEN = "fixture-recorder-token-0001"
+
+
+def call(port: int, method: str, path: str, body=None):
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{port}/api{path}",
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {TOKEN}", "Origin": f"http://127.0.0.1:{port}",
+                 "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request) as response:
+        return response.status, json.load(response)
+
+
+def record(name: str, operation: str, method: str, path: str, status: int, answer, *, query=None, body=None):
+    request = {"method": method, "path": path}
+    if query:
+        request["query"] = query
+    if body is not None:
+        request["body"] = body
+    fixture = {
+        "format": "basis-ui-fixture/1",
+        "operation_id": operation,
+        "recorded_at": "2026-11-24T15:00:00Z",
+        "request": request,
+        "response": {"status": status, "media_type": "application/json", "body": answer},
+    }
+    (ROOT / "ui" / "fixtures" / f"{name}.json").write_text(json.dumps(fixture, indent=2) + "\n")
+    print(f"wrote ui/fixtures/{name}.json")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--today", default="2026-11-24")
+    parser.add_argument("--port", type=int, default=8799)
+    args = parser.parse_args()
+    database = ROOT / "target" / "fixtures" / "team.sqlite3"
+    database.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "seed_team_db.py"), str(database), "--force",
+                    "--today", args.today], check=True)
+    server = subprocess.Popen(
+        [str(ROOT / "target" / "debug" / "ticket-tui"), "--database", str(database), "serve", "--no-sync",
+         "--port", str(args.port)],
+        env={"TICKET_TUI_SERVE_TOKEN": TOKEN, "PATH": "/usr/bin:/bin", "HOME": str(Path.home())},
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    try:
+        time.sleep(1.5)
+        status, snapshot = call(args.port, "GET", "/snapshot")
+        record("snapshot", "get_snapshot", "GET", "/snapshot", status, snapshot)
+        seq = snapshot["seq"]
+        status, changes = call(args.port, "GET", f"/changes?since={seq}")
+        record("changes", "get_changes", "GET", "/changes", status, changes, query={"since": [str(seq)]})
+        body = {"query": "assignee:@me", "showFinished": False}
+        status, matched = call(args.port, "POST", "/query", body)
+        record("query", "query_items", "POST", "/query", status, matched, body=body)
+        doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"])
+        status, item = call(args.port, "GET", f"/items/{doing['id']}")
+        record("item", "get_item", "GET", f"/items/{doing['id']}", status, item)
+    finally:
+        server.terminate()
+        server.wait()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

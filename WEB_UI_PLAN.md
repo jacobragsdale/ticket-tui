@@ -549,8 +549,16 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
    "Develop and verify" says. *Sign-in: yes, by an adapter of the app's own*
    (README "Other adapters"): anonymous user, and `token()` answers the
    per-run token the page was served with, so every request carries it as a
-   bearer token through the generated client. The client and shell results are
-   under phase 1 in [Status](#status).
+   bearer token through the generated client. *Client: yes,* with two
+   adjustments to the document: paths leave out `/api`, which the client adds
+   and `vp dev`'s proxy strips, and a response with no body is a `204`, since
+   orval's mock of an empty-object schema does not type-check. *Shell: yes,*
+   `vp run verify` passes all ten stages on the page. Fixture mode matches a
+   request's method, path and query but not a POST body, so one recorded
+   `/query` answers every query there; real filtering needs `serve`.
+   The pnpmfile is `ui/.pnpmfile.mjs` with tarball paths relative to `ui/`:
+   pnpm 12 reads no `pnpmfile` from `.npmrc`, and the app's lint refuses a
+   CommonJS file.
 2. **The server.** *Blocking: yes.* `tiny_http` 0.12 on a pool of threads,
    matching the crate (no tokio). One coordinator thread owns the
    `SyncHandle` — it is not `Sync` — and the rows live behind an `RwLock`, so
@@ -579,15 +587,24 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
    /rev failed, value 2 was not equal to test value 1`
    (`TestPatchOperationFailedException`); `RequestRejected::is_conflict`
    already treats 409 and 412 as a conflict. Nothing changes.
-5. **A board on a desktop with no GPU.** Run once the board exists; result
-   under phase 1 in [Status](#status).
+5. **A board on a desktop with no GPU.** *Yes.* The release binary ran in
+   winbox's WSL (Ubuntu 24.04) over `scripts/seed_large_db.py`'s 34,260 items,
+   and headless Edge 157 on Windows, GPU disabled, drove the board over a
+   tunnel to its debugging port, at 1920×1080. `state:active priority:1
+   area:Payments`, laid out by person: 245 cards drawn 1.0 s after the
+   navigation started, the snapshot of every row read in one 111 ms task and
+   no other task over 50 ms; choosing a card and showing its details 115 ms;
+   scrolling the board through and back, no long task; a new query to 471
+   cards, 109 ms and no long task. `content-visibility` on each card was
+   enough: no windowing library. Unverified: a real Citrix session's display
+   protocol, which sends each frame's changes as an image.
 
 ## Status
 
 | Phase | State | What works, and how it was checked | Unverified |
 |---|---|---|---|
-| 0 | Spikes 1–4 done, 5 with phase 1 | See [Spike results](#spike-results) | Feed size at work |
-| 1 | Not started | | |
+| 0 | Done | See [Spike results](#spike-results) | The revisions feed's size on the work project; a real Citrix session |
+| 1 | Done, 2026-11-24 | `ticket-tui serve`: the snapshot, changes and query routes, item details read lazily from Azure DevOps, pulls through the same `SyncHandle` and scheduler as the TUI, the sync lock and follower mode, the Host, token and Origin checks, the page embedded in a release build. The page: the shell, Items as a grouped list and as a board by workflow stage with lanes, the TUI's built-in views, the area switch, the detail panel and the item's page, the TUI's movement keys. Checked: `cargo test` (route tests over a socket hold every answer to the OpenAPI schema and refuse a wrong Host, no token and a foreign Origin), `vp run verify` in `ui/` (ten stages), the Board's browser tests in basis-ui, live against the sandbox organization (pull, lazy history), and spike 5 on winbox | The work project's size and scope; the page in a real Citrix session; Windows outside WSL |
 | 2 | Not started | | |
 | 3 | Not started | | |
 | 4 | Not started | | |
@@ -595,6 +612,23 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 | 6 | Not started | | |
 | 7 | Not started | | |
 | 8 | Not started | | |
+
+### Found while building
+
+- **The board in basis-ui** is `Board` (`packages/ui/src/components/board*.tsx`,
+  basis-ui `b692802` and `d0cfe0f`): columns, optional lanes, a section
+  heading for a run of cards (the on-hold strip), native drag and drop and a
+  "Move to" menu through one `onMove`, arrow-key focus. A card's text is its
+  accessible name; `cardLabel` names the menu and the drag.
+- **The sandbox's mirror was empty**: `~/.local/share/ticket-tui/tickets.sqlite3`
+  held schema 19 and no rows, so the live checks synced their own copy of
+  `jacobragsdale/development` into a scratch database.
+- **The landing page** redirects to Items on Mine until Today exists (phase 4).
+- **`TicketGraph`'s index** is a `OnceLock` rather than a `OnceCell`, so the
+  rows can sit behind an `RwLock` the request threads share. Nothing else in
+  the TUI changed.
+- **Rust 1.89** is the floor now, for `File::try_lock`, which the sync lock
+  uses.
 
 ## How it is checked
 

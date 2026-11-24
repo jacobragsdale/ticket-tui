@@ -1,0 +1,133 @@
+/* The list layout: rows in groups, each group headed by its name and count, each row one line of the item's id, title,
+ * state, priority, assignee, sprint and code chip. A group shows its first rows and a button for the rest, and every
+ * row is laid out only when it is in view, so a long list costs a CPU-drawn desktop only what it shows. */
+
+import { Button } from "@basis/ui";
+import { useState } from "react";
+import type { ReactElement } from "react";
+
+import type { RowOutput } from "#api/client.ts";
+import { grouped, leaf } from "#board/rows.ts";
+import type { Grouping } from "#board/rows.ts";
+import { CodeChip, PriorityBadge, StateBadge } from "#components/chips.tsx";
+
+/** How many rows a group shows before its "Show all". */
+const shownFirst = 200;
+
+interface ListProps {
+  readonly rows: readonly RowOutput[];
+  readonly grouping: Grouping;
+  readonly selected: number | undefined;
+  readonly choose: (id: number) => void;
+  readonly open: (id: number) => void;
+}
+
+function Line({
+  row,
+  chosen,
+  choose,
+  open,
+}: {
+  readonly row: RowOutput;
+  readonly chosen: boolean;
+  readonly choose: (id: number) => void;
+  readonly open: (id: number) => void;
+}): ReactElement {
+  return (
+    <li className="content-auto">
+      <button
+        type="button"
+        aria-pressed={chosen}
+        className={
+          chosen
+            ? "flex w-full items-center gap-3 rounded-sm bg-selection px-2 py-1 text-left text-sm"
+            : "flex w-full items-center gap-3 rounded-sm px-2 py-1 text-left text-sm hover:bg-muted"
+        }
+        onClick={() => {
+          choose(row.id);
+        }}
+        onDoubleClick={() => {
+          open(row.id);
+        }}
+      >
+        <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">{row.id}</span>
+        <span className="min-w-0 flex-1 truncate">{row.title}</span>
+        <span className="w-24 shrink-0">
+          <StateBadge row={row} />
+        </span>
+        <span className="w-8 shrink-0">
+          <PriorityBadge priority={row.priority} />
+        </span>
+        <span className="w-24 shrink-0">
+          <CodeChip code={row.code} />
+        </span>
+        <span className="w-32 shrink-0 truncate text-xs text-muted-foreground">
+          {row.assignee ?? "Unassigned"}
+        </span>
+        <span className="w-24 shrink-0 truncate text-xs text-muted-foreground">
+          {leaf(row.iteration)}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Group({
+  name,
+  rows,
+  list,
+}: {
+  readonly name: string;
+  readonly rows: readonly RowOutput[];
+  readonly list: ListProps;
+}): ReactElement {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, shownFirst);
+  return (
+    <section aria-label={name === "" ? "Items" : name} className="flex flex-col gap-1">
+      {name === "" ? null : (
+        <h2 className="flex items-baseline gap-2 pt-2 text-sm font-medium">
+          {name} <span className="text-xs text-muted-foreground tabular-nums">{rows.length}</span>
+        </h2>
+      )}
+      <ul className="flex flex-col">
+        {shown.map((row) => (
+          <Line
+            key={row.id}
+            row={row}
+            chosen={row.id === list.selected}
+            choose={list.choose}
+            open={list.open}
+          />
+        ))}
+      </ul>
+      {shown.length < rows.length ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setAll(true);
+          }}
+        >
+          Show all {rows.length}
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+function RowList(props: ListProps): ReactElement {
+  const groups = grouped(props.rows, props.grouping);
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-auto">
+      {props.rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing matches.</p>
+      ) : null}
+      {groups.map((group) => (
+        <Group key={group.name} name={group.name} rows={group.rows} list={props} />
+      ))}
+    </div>
+  );
+}
+
+export { RowList };

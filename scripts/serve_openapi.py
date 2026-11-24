@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Write the OpenAPI document `ticket-tui serve` publishes.
+
+    python3 scripts/serve_openapi.py
+
+Writes src/serve/openapi.json, which the server embeds and its tests hold
+every answer to, and ui/openapi.json, the copy the page's client is
+generated from (`vp run client-pull` in ui/). Edit this file, not the JSON.
+Paths leave out /api, as basis-ui's client adds it. Stdlib only.
+"""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def ref(name):
+    return {"$ref": f"#/components/schemas/{name}"}
+
+
+def nullable(kind):
+    return {"type": [kind, "null"]}
+
+
+def array(items):
+    return {"type": "array", "items": items}
+
+
+def obj(title, properties, required=None):
+    return {
+        "title": title,
+        "type": "object",
+        "additionalProperties": False,
+        "properties": properties,
+        "required": list(properties) if required is None else required,
+    }
+
+
+def enum(title, values):
+    return {"title": title, "type": "string", "enum": values}
+
+
+INT = {"type": "integer"}
+STR = {"type": "string"}
+BOOL = {"type": "boolean"}
+TIME = {"type": "string", "format": "date-time"}
+
+S = {}
+S["StateCategory"] = enum("StateCategory", ["Proposed", "InProgress", "Resolved", "Completed", "Removed", "Unknown"])
+S["CodeState"] = enum("CodeState", ["none", "branch", "draft", "open", "approved", "merged", "failing"])
+S["Row"] = obj("Row", {
+    "id": INT, "rev": INT, "type": STR, "title": STR, "state": STR, "category": ref("StateCategory"),
+    "assignee": nullable("string"), "priority": nullable("integer"), "area": STR, "iteration": STR,
+    "tags": array(STR), "createdAt": TIME, "changedAt": TIME, "parent": nullable("integer"),
+    "childrenDone": INT, "childrenTotal": INT, "code": ref("CodeState"), "pullRequests": array(INT),
+    "url": STR, "detailsRev": INT,
+})
+S["StateOption"] = obj("StateOption", {"name": STR, "category": ref("StateCategory")})
+S["TypeStates"] = obj("TypeStates", {"type": STR, "states": array(ref("StateOption"))})
+S["SprintBucket"] = enum("SprintBucket", ["past", "current", "future", "backlog"])
+S["Iteration"] = obj("Iteration", {
+    "path": STR, "name": STR, "start": nullable("string"), "finish": nullable("string"),
+    "bucket": {"anyOf": [ref("SprintBucket"), {"type": "null"}]},
+})
+S["SyncState"] = enum("SyncState", ["offline", "idle", "syncing", "failed", "paused", "follower"])
+S["SyncStatus"] = obj("SyncStatus", {"state": ref("SyncState"), "lastSyncedAt": nullable("string"), "message": nullable("string")})
+S["Landing"] = enum("Landing", ["today", "team", "items"])
+S["Settings"] = obj("Settings", {"landing": ref("Landing"), "wipLimit": INT, "blockedTag": STR, "staleDays": INT})
+S["Snapshot"] = obj("Snapshot", {
+    "seq": INT, "me": nullable("string"), "organization": STR, "project": STR, "rows": array(ref("Row")),
+    "states": array(ref("TypeStates")), "people": array(STR), "areas": array(STR),
+    "iterations": array(ref("Iteration")), "tags": array(STR), "sync": ref("SyncStatus"), "settings": ref("Settings"),
+})
+S["NoticeKind"] = enum("NoticeKind", ["info", "success", "error"])
+S["Notice"] = obj("Notice", {"seq": INT, "kind": ref("NoticeKind"), "text": STR, "item": nullable("integer")})
+S["Changes"] = obj("Changes", {
+    "seq": INT, "reset": BOOL, "rows": array(ref("Row")), "removed": array(INT), "sync": ref("SyncStatus"),
+    "notices": array(ref("Notice")),
+})
+S["QueryRequest"] = obj("QueryRequest", {"query": STR, "showFinished": BOOL})
+S["FacetValue"] = obj("FacetValue", {"value": STR, "count": INT, "selected": BOOL})
+S["Facet"] = obj("Facet", {"field": STR, "label": STR, "values": array(ref("FacetValue"))})
+S["QueryResult"] = obj("QueryResult", {
+    "ids": array(INT), "ranked": BOOL, "hiddenFinished": INT, "facets": array(ref("Facet")), "unknown": array(STR),
+})
+S["Comment"] = obj("Comment", {"id": INT, "author": nullable("string"), "createdAt": TIME, "text": STR})
+S["Change"] = obj("Change", {
+    "revision": INT, "changedAt": TIME, "changedBy": nullable("string"), "field": STR,
+    "oldValue": nullable("string"), "newValue": nullable("string"),
+})
+S["ItemRef"] = obj("ItemRef", {"id": INT, "title": STR, "type": STR, "state": STR, "category": ref("StateCategory")})
+S["Vote"] = obj("Vote", {"name": STR, "vote": INT, "required": BOOL})
+S["PullRequestStatus"] = enum("PullRequestStatus", ["active", "completed", "abandoned"])
+S["PullRequestRef"] = obj("PullRequestRef", {
+    "id": INT, "repo": STR, "title": STR, "status": ref("PullRequestStatus"), "draft": BOOL, "url": STR,
+    "createdBy": STR, "votes": array(ref("Vote")), "build": nullable("string"),
+})
+S["BranchRef"] = obj("BranchRef", {"repo": STR, "name": STR})
+S["ItemDetail"] = obj("ItemDetail", {
+    "row": ref("Row"), "description": STR, "acceptanceCriteria": STR, "detailsLoading": BOOL,
+    "comments": array(ref("Comment")), "history": array(ref("Change")), "ancestors": array(ref("ItemRef")),
+    "children": array(ref("ItemRef")), "pullRequests": array(ref("PullRequestRef")), "branches": array(ref("BranchRef")),
+})
+S["Problem"] = {
+    "title": "Problem", "type": "object",
+    "properties": {"type": STR, "title": STR, "status": INT, "detail": STR},
+    "required": ["type", "title", "status"],
+}
+
+PROBLEM = {"description": "A problem", "content": {"application/problem+json": {"schema": ref("Problem")}}}
+
+
+def ok(schema, status_text="Successful Response"):
+    return {"description": status_text, "content": {"application/json": {"schema": schema}}}
+
+
+def body(schema):
+    return {"required": True, "content": {"application/json": {"schema": schema}}}
+
+
+P = {
+    "/snapshot": {"get": {
+        "operationId": "get_snapshot", "summary": "Every in-scope row with what the page needs to draw it",
+        "responses": {"200": ok(ref("Snapshot")), "401": PROBLEM},
+    }},
+    "/changes": {"get": {
+        "operationId": "get_changes", "summary": "Rows changed and removed since a sequence number",
+        "parameters": [{"name": "since", "in": "query", "required": True, "schema": {"type": "integer", "minimum": 0}}],
+        "responses": {"200": ok(ref("Changes")), "401": PROBLEM, "422": PROBLEM},
+    }},
+    "/query": {"post": {
+        "operationId": "query_items", "summary": "The ids a query matches, and its facet counts",
+        "requestBody": body(ref("QueryRequest")),
+        "responses": {"200": ok(ref("QueryResult")), "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
+    }},
+    "/items/{id}": {"get": {
+        "operationId": "get_item", "summary": "One work item's details",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": INT}],
+        "responses": {"200": ok(ref("ItemDetail")), "401": PROBLEM, "404": PROBLEM},
+    }},
+    "/sync": {"post": {
+        "operationId": "sync_now", "summary": "Pull from Azure DevOps now",
+        "responses": {"204": {"description": "Asked for"}, "401": PROBLEM, "403": PROBLEM},
+    }},
+}
+
+DOCUMENT = {"openapi": "3.1.0", "info": {"title": "ticket-tui serve", "version": "1"}, "paths": P,
+            "components": {"schemas": S}}
+
+if __name__ == "__main__":
+    text = json.dumps(DOCUMENT, indent=2) + "\n"
+    for path in (ROOT / "src" / "serve" / "openapi.json", ROOT / "ui" / "openapi.json"):
+        path.write_text(text)
+        print(f"wrote {path.relative_to(ROOT)}")

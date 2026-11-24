@@ -40,7 +40,7 @@ else it does is local.
 
 ## Run it
 
-You need Rust 1.88 or newer, a macOS or Linux terminal, and access to an Azure
+You need Rust 1.89 or newer, a macOS or Linux terminal, and access to an Azure
 DevOps project. One edited file is the whole setup:
 
 ```console
@@ -61,6 +61,15 @@ pulls in the background. The Work items tab opens on **Mine** — the rows
 assigned to you — until a session remembers something else; `v` picks another
 view. Without a configured organization the TUI runs
 offline, browsing whatever the database already holds.
+
+## A web board beside it
+
+`ticket-tui serve` opens a board over the same database in the browser, at
+`http://127.0.0.1:8796/`: lists grouped any way, a board by workflow stage
+with a lane per person, and a detail panel, all on the TUI's query language.
+It pulls as the TUI does, or follows a TUI already pulling, and only its own
+page may use it. The page is built from `ui/` and embedded in a release
+build. [DESIGN.md](DESIGN.md#the-web-board) has the flags, routes and checks.
 
 ## The keys worth knowing
 

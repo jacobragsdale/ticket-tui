@@ -1,0 +1,28 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_changes",
+  "recorded_at": "2026-11-24T15:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/changes",
+    "query": {
+      "since": ["1"]
+    }
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "notices": [],
+      "removed": [],
+      "reset": false,
+      "rows": [],
+      "seq": 1,
+      "sync": {
+        "lastSyncedAt": null,
+        "message": null,
+        "state": "offline"
+      }
+    }
+  }
+}

@@ -1,8 +1,8 @@
-use std::cell::OnceCell;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::ops::{Deref, Range};
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -1195,7 +1195,7 @@ pub struct TicketGraph {
     /// The vectors are for construction only. Once a graph has been queried,
     /// change it through the methods on it — every one of them drops this — or
     /// the answers go stale.
-    pub(crate) index: OnceCell<GraphIndex>,
+    pub(crate) index: OnceLock<GraphIndex>,
 }
 
 /// Two graphs are the same when they hold the same rows; whether either has

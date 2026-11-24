@@ -1,0 +1,146 @@
+/* What the page does with rows the server has drawn: the workflow columns a board shows, the fields a list or board
+ * groups by, the order rows are listed in, and the TUI's built-in views. Nothing here decides what a row means: the
+ * server sends each row's category and code chip, and which rows a query matches. */
+
+import type { RowOutput } from "#api/client.ts";
+
+/** A board's columns, by state category, the same in every area whatever its process calls its states. In review is
+ * work in progress with an open pull request linked. */
+const workflow = [
+  { id: "todo", title: "To do" },
+  { id: "doing", title: "Doing" },
+  { id: "review", title: "In review" },
+  { id: "done", title: "Done" },
+] as const;
+
+type WorkflowColumn = (typeof workflow)[number]["id"];
+
+const inReview: ReadonlySet<string> = new Set(["approved", "draft", "failing", "open"]);
+
+/** The column each category goes to; work in progress splits between Doing and In review. */
+const columnsByCategory: Readonly<Record<RowOutput["category"], WorkflowColumn | undefined>> = {
+  Completed: "done",
+  InProgress: "doing",
+  Proposed: "todo",
+  Removed: undefined,
+  Resolved: "doing",
+  Unknown: "todo",
+};
+
+/** The workflow column a row sits in, or `undefined` for removed work. */
+function columnOf(row: RowOutput): WorkflowColumn | undefined {
+  const column = columnsByCategory[row.category];
+  return column === "doing" && inReview.has(row.code) ? "review" : column;
+}
+
+const groupings = ["none", "state", "assignee", "area", "iteration", "type", "priority"] as const;
+type Grouping = (typeof groupings)[number];
+
+const groupingLabels: Readonly<Record<Grouping, string>> = {
+  area: "Area",
+  assignee: "Assignee",
+  iteration: "Sprint",
+  none: "No grouping",
+  priority: "Priority",
+  state: "State",
+  type: "Type",
+};
+
+/** The last segment of an area or iteration path. */
+function leaf(path: string): string {
+  return path.split(/[\\/]/u).at(-1) ?? path;
+}
+
+/** The group a row falls in under each grouping, as its name. */
+const groupNames: Readonly<Record<Grouping, (row: RowOutput) => string>> = {
+  area: (row) => leaf(row.area),
+  assignee: (row) => row.assignee ?? "Unassigned",
+  iteration: (row) => leaf(row.iteration),
+  none: () => "",
+  priority: (row) => (row.priority === null ? "No priority" : `P${String(row.priority)}`),
+  state: (row) => row.state,
+  type: (row) => row.type,
+};
+
+function groupOf(row: RowOutput, grouping: Grouping): string {
+  return groupNames[grouping](row);
+}
+
+const categoryOrder: Readonly<Record<RowOutput["category"], number>> = {
+  Completed: 3,
+  InProgress: 1,
+  Proposed: 0,
+  Removed: 4,
+  Resolved: 2,
+  Unknown: 5,
+};
+
+/** Whether a group is the one of rows with no value, which reads last. */
+function last(name: string): number {
+  return name === "Unassigned" || name === "No priority" || name === "" ? 1 : 0;
+}
+
+/** Rows grouped, groups in a reading order: states by workflow, priorities by number, the rest by name with the
+ * empty group last. Rows keep the order they came in. */
+function grouped(
+  rows: readonly RowOutput[],
+  grouping: Grouping,
+): readonly { readonly name: string; readonly rows: readonly RowOutput[] }[] {
+  const groups = new Map<string, RowOutput[]>();
+  for (const row of rows) {
+    const name = groupOf(row, grouping);
+    groups.set(name, [...(groups.get(name) ?? []), row]);
+  }
+  const rank = (name: string, sample: RowOutput | undefined): string =>
+    grouping === "state" && sample !== undefined
+      ? `${String(categoryOrder[sample.category])}${name}`
+      : name;
+  return [...groups]
+    .map(([name, members]) => ({
+      last: last(name),
+      name,
+      rank: rank(name, members[0]),
+      rows: members,
+    }))
+    .toSorted((left, right) => left.last - right.last || left.rank.localeCompare(right.rank, "en"));
+}
+
+/** The newest change first, as the CLI lists rows when nothing ranks them. */
+function byRecency(rows: readonly RowOutput[]): readonly RowOutput[] {
+  return rows.toSorted((left, right) => right.changedAt.localeCompare(left.changedAt));
+}
+
+/** The TUI's built-in views, by name: each is a query in the grammar the TUI reads. */
+const builtInViews = [
+  { name: "Mine", query: "assignee:@me" },
+  { name: "Unassigned", query: "assignee:@none" },
+  { name: "Doing", query: "state:doing" },
+  { name: "Stale", query: "changed:>14d state:@open" },
+  { name: "Current sprint", query: "iteration:@current" },
+  { name: "Leftovers", query: "iteration:@past state:@open" },
+  { name: "Backlog", query: "iteration:@backlog" },
+] as const;
+
+/** A person's initials, for a card that has no room for the name. */
+function initials(name: string): string {
+  return name
+    .split(/[\s.@]+/u)
+    .filter((part) => part !== "")
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+export {
+  builtInViews,
+  byRecency,
+  columnOf,
+  grouped,
+  groupingLabels,
+  groupings,
+  initials,
+  leaf,
+  workflow,
+  type Grouping,
+  type WorkflowColumn,
+};

@@ -1,0 +1,1066 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ticket-tui serve",
+    "version": "1"
+  },
+  "paths": {
+    "/snapshot": {
+      "get": {
+        "operationId": "get_snapshot",
+        "summary": "Every in-scope row with what the page needs to draw it",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes": {
+      "get": {
+        "operationId": "get_changes",
+        "summary": "Rows changed and removed since a sequence number",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/query": {
+      "post": {
+        "operationId": "query_items",
+        "summary": "The ids a query matches, and its facet counts",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/{id}": {
+      "get": {
+        "operationId": "get_item",
+        "summary": "One work item's details",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync": {
+      "post": {
+        "operationId": "sync_now",
+        "summary": "Pull from Azure DevOps now",
+        "responses": {
+          "204": {
+            "description": "Asked for"
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StateCategory": {
+        "title": "StateCategory",
+        "type": "string",
+        "enum": [
+          "Proposed",
+          "InProgress",
+          "Resolved",
+          "Completed",
+          "Removed",
+          "Unknown"
+        ]
+      },
+      "CodeState": {
+        "title": "CodeState",
+        "type": "string",
+        "enum": [
+          "none",
+          "branch",
+          "draft",
+          "open",
+          "approved",
+          "merged",
+          "failing"
+        ]
+      },
+      "Row": {
+        "title": "Row",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "rev": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/StateCategory"
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "area": {
+            "type": "string"
+          },
+          "iteration": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "childrenDone": {
+            "type": "integer"
+          },
+          "childrenTotal": {
+            "type": "integer"
+          },
+          "code": {
+            "$ref": "#/components/schemas/CodeState"
+          },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "url": {
+            "type": "string"
+          },
+          "detailsRev": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rev",
+          "type",
+          "title",
+          "state",
+          "category",
+          "assignee",
+          "priority",
+          "area",
+          "iteration",
+          "tags",
+          "createdAt",
+          "changedAt",
+          "parent",
+          "childrenDone",
+          "childrenTotal",
+          "code",
+          "pullRequests",
+          "url",
+          "detailsRev"
+        ]
+      },
+      "StateOption": {
+        "title": "StateOption",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/StateCategory"
+          }
+        },
+        "required": [
+          "name",
+          "category"
+        ]
+      },
+      "TypeStates": {
+        "title": "TypeStates",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StateOption"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "states"
+        ]
+      },
+      "SprintBucket": {
+        "title": "SprintBucket",
+        "type": "string",
+        "enum": [
+          "past",
+          "current",
+          "future",
+          "backlog"
+        ]
+      },
+      "Iteration": {
+        "title": "Iteration",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finish": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bucket": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SprintBucket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "start",
+          "finish",
+          "bucket"
+        ]
+      },
+      "SyncState": {
+        "title": "SyncState",
+        "type": "string",
+        "enum": [
+          "offline",
+          "idle",
+          "syncing",
+          "failed",
+          "paused",
+          "follower"
+        ]
+      },
+      "SyncStatus": {
+        "title": "SyncStatus",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SyncState"
+          },
+          "lastSyncedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "lastSyncedAt",
+          "message"
+        ]
+      },
+      "Landing": {
+        "title": "Landing",
+        "type": "string",
+        "enum": [
+          "today",
+          "team",
+          "items"
+        ]
+      },
+      "Settings": {
+        "title": "Settings",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "landing": {
+            "$ref": "#/components/schemas/Landing"
+          },
+          "wipLimit": {
+            "type": "integer"
+          },
+          "blockedTag": {
+            "type": "string"
+          },
+          "staleDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "landing",
+          "wipLimit",
+          "blockedTag",
+          "staleDays"
+        ]
+      },
+      "Snapshot": {
+        "title": "Snapshot",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "me": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organization": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStates"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "iterations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Iteration"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/SyncStatus"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        },
+        "required": [
+          "seq",
+          "me",
+          "organization",
+          "project",
+          "rows",
+          "states",
+          "people",
+          "areas",
+          "iterations",
+          "tags",
+          "sync",
+          "settings"
+        ]
+      },
+      "NoticeKind": {
+        "title": "NoticeKind",
+        "type": "string",
+        "enum": [
+          "info",
+          "success",
+          "error"
+        ]
+      },
+      "Notice": {
+        "title": "Notice",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoticeKind"
+          },
+          "text": {
+            "type": "string"
+          },
+          "item": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "text",
+          "item"
+        ]
+      },
+      "Changes": {
+        "title": "Changes",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/SyncStatus"
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            }
+          }
+        },
+        "required": [
+          "seq",
+          "reset",
+          "rows",
+          "removed",
+          "sync",
+          "notices"
+        ]
+      },
+      "QueryRequest": {
+        "title": "QueryRequest",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "showFinished": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "query",
+          "showFinished"
+        ]
+      },
+      "FacetValue": {
+        "title": "FacetValue",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "count",
+          "selected"
+        ]
+      },
+      "Facet": {
+        "title": "Facet",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetValue"
+            }
+          }
+        },
+        "required": [
+          "field",
+          "label",
+          "values"
+        ]
+      },
+      "QueryResult": {
+        "title": "QueryResult",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "ranked": {
+            "type": "boolean"
+          },
+          "hiddenFinished": {
+            "type": "integer"
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids",
+          "ranked",
+          "hiddenFinished",
+          "facets",
+          "unknown"
+        ]
+      },
+      "Comment": {
+        "title": "Comment",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "createdAt",
+          "text"
+        ]
+      },
+      "Change": {
+        "title": "Change",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "oldValue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "newValue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "changedAt",
+          "changedBy",
+          "field",
+          "oldValue",
+          "newValue"
+        ]
+      },
+      "ItemRef": {
+        "title": "ItemRef",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/StateCategory"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "state",
+          "category"
+        ]
+      },
+      "Vote": {
+        "title": "Vote",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "vote": {
+            "type": "integer"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "vote",
+          "required"
+        ]
+      },
+      "PullRequestStatus": {
+        "title": "PullRequestStatus",
+        "type": "string",
+        "enum": [
+          "active",
+          "completed",
+          "abandoned"
+        ]
+      },
+      "PullRequestRef": {
+        "title": "PullRequestRef",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PullRequestStatus"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vote"
+            }
+          },
+          "build": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "repo",
+          "title",
+          "status",
+          "draft",
+          "url",
+          "createdBy",
+          "votes",
+          "build"
+        ]
+      },
+      "BranchRef": {
+        "title": "BranchRef",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo",
+          "name"
+        ]
+      },
+      "ItemDetail": {
+        "title": "ItemDetail",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/Row"
+          },
+          "description": {
+            "type": "string"
+          },
+          "acceptanceCriteria": {
+            "type": "string"
+          },
+          "detailsLoading": {
+            "type": "boolean"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "ancestors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemRef"
+            }
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemRef"
+            }
+          },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PullRequestRef"
+            }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BranchRef"
+            }
+          }
+        },
+        "required": [
+          "row",
+          "description",
+          "acceptanceCriteria",
+          "detailsLoading",
+          "comments",
+          "history",
+          "ancestors",
+          "children",
+          "pullRequests",
+          "branches"
+        ]
+      },
+      "Problem": {
+        "title": "Problem",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ]
+      }
+    }
+  }
+}

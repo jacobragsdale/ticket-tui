@@ -240,7 +240,14 @@ pub(super) fn run() -> Result<()> {
     {
         let _ = worker.send(AgentRequest::Refresh);
     }
+    // Held for the whole run, so a `ticket-tui serve` started beside this TUI
+    // follows its pulls rather than pulling too. A lock another process holds
+    // changes nothing here: the TUI pulls as it always has.
+    let mut _sync_lock = None;
     if let Some(config) = config.filter(|_| wrong_project.is_none()) {
+        _sync_lock = ticket_tui::serve::lock::SyncLock::take(&database_path)
+            .ok()
+            .flatten();
         runtime.worker = Some(SyncHandle::spawn(
             database_path.clone(),
             Box::new(AzureConnector::new(config.clone())),

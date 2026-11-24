@@ -25,7 +25,7 @@ struct SearchDocument {
     text: Utf32String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct SearchDocuments {
     documents: Arc<Vec<SearchDocument>>,
 }
@@ -244,6 +244,25 @@ fn score(documents: &[SearchDocument], query: &str, matcher: &mut Matcher) -> Ve
         })
         .collect();
     matches.sort_by_key(|entry| std::cmp::Reverse(entry.score));
+    matches
+}
+
+/// Ranks documents prepared once against a query on the calling thread, best
+/// first, keeping only the work items `keep` passes. `serve` answers every
+/// query this way, over documents it prepares when the rows change rather
+/// than for each request.
+#[must_use]
+pub fn rank_prepared(
+    documents: &SearchDocuments,
+    query: &str,
+    keep: impl Fn(usize) -> bool,
+) -> Vec<SearchMatch> {
+    let mut matches = score(
+        &documents.documents,
+        query,
+        &mut Matcher::new(Config::DEFAULT),
+    );
+    matches.retain(|found| keep(found.ticket_index));
     matches
 }
 

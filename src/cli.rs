@@ -226,6 +226,8 @@ pub enum Command {
     },
     /// Print the project's teams, one name a line, to copy into config.toml
     Teams,
+    /// Open a web board over the database, at http://127.0.0.1:PORT/
+    Serve(ServeArgs),
     /// Launch a coding agent on a work item in Herdr, print the prompt for
     /// one, or list the agents on file
     #[command(subcommand)]
@@ -543,6 +545,29 @@ pub struct EditArgs {
 }
 
 #[derive(Args, Clone, Debug)]
+pub struct ServeArgs {
+    /// The address to listen on. Left at 127.0.0.1, only this machine can
+    /// reach the board; another address, such as a Tailscale one, is for
+    /// looking at it from another machine while it is being worked on
+    #[arg(long, value_name = "ADDRESS", default_value = "127.0.0.1")]
+    pub bind: std::net::IpAddr,
+    /// The port to listen on; 0 lets the system choose a free one
+    #[arg(long, value_name = "PORT", default_value_t = 8796)]
+    pub port: u16,
+    /// An origin besides the board's own that may write, such as
+    /// `http://localhost:5173` for `vp dev`; repeatable
+    #[arg(long, value_name = "ORIGIN")]
+    pub allow_origin: Vec<String>,
+    /// Serve the database as it is, pulling nothing from Azure DevOps
+    #[arg(long)]
+    pub no_sync: bool,
+    /// Print the OpenAPI document the page's client is generated from, and
+    /// exit
+    #[arg(long)]
+    pub openapi: bool,
+}
+
+#[derive(Args, Clone, Debug)]
 pub struct CreateArgs {
     /// Work item type, such as `Issue`, `Task`, or `User Story`
     #[arg(long = "type", value_name = "TYPE")]
@@ -592,6 +617,41 @@ pub fn run(cli: &Cli, command: &Command) -> Result<()> {
         Command::Approvals(command) => run_approvals(cli, command),
         Command::Status { json } => run_status(cli, &database, *json),
         Command::Teams => run_teams(cli),
+        Command::Serve(args) => run_serve(cli, args),
+    }
+}
+
+/// `serve`: the web board, until the process is stopped.
+fn run_serve(cli: &Cli, args: &ServeArgs) -> Result<()> {
+    if args.openapi {
+        emit(crate::serve::openapi::DOCUMENT.trim_end());
+        return Ok(());
+    }
+    let refresh = resolve_refresh_seconds(cli.refresh, std::env::var("TICKET_TUI_REFRESH").ok())?;
+    crate::serve::run(
+        cli,
+        &crate::serve::ServeOptions {
+            bind: args.bind,
+            port: args.port,
+            allow_origins: args.allow_origin.clone(),
+            no_sync: args.no_sync,
+            refresh: (refresh > 0).then(|| std::time::Duration::from_secs(refresh)),
+        },
+    )
+}
+
+/// The pull interval `--refresh` or `TICKET_TUI_REFRESH` names, as the TUI
+/// reads it.
+fn resolve_refresh_seconds(flag: Option<u64>, env: Option<String>) -> Result<u64> {
+    if let Some(seconds) = flag {
+        return Ok(seconds);
+    }
+    match env {
+        Some(raw) => raw
+            .trim()
+            .parse()
+            .with_context(|| format!("TICKET_TUI_REFRESH is {raw:?}, not a number of seconds")),
+        None => Ok(DEFAULT_REFRESH_SECONDS),
     }
 }
 

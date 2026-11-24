@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Fill a ticket-tui database with one small team's work, for the web board.
+
+    python3 scripts/seed_team_db.py team.sqlite3
+    target/release/ticket-tui --database team.sqlite3 serve --no-sync
+
+A manager and four developers in three area paths of one project, two-week
+sprints around today, work in every state, some of it stuck, quiet, carried
+over or never touched, pull requests with votes and builds, and comments.
+Every name and title is made up. The schema is read out of src/db.rs, so the
+file is whatever the build expects, and every row belongs to the organization
+`team`, which a running ticket-tui refuses to sync over. `--today` fixes the
+calendar, so the fixtures recorded from it do not move. Stdlib only.
+"""
+
+import argparse
+import datetime as dt
+import random
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+ORG = "team"
+PROJECT = "Ledger"
+ME = "Jordan Lee"
+DEVELOPERS = ["Avery Chen", "Blake Okoro", "Casey Nguyen", "Dana Ruiz"]
+PEOPLE = [ME, *DEVELOPERS]
+AREAS = [f"{PROJECT}\\Payments", f"{PROJECT}\\Pricing", f"{PROJECT}\\Platform"]
+STATES = {
+    "Epic": [("To Do", "Proposed"), ("Doing", "InProgress"), ("Done", "Completed"), ("Removed", "Removed")],
+    "Issue": [("To Do", "Proposed"), ("Doing", "InProgress"), ("Done", "Completed"), ("Removed", "Removed")],
+    "Task": [("To Do", "Proposed"), ("Doing", "InProgress"), ("Done", "Completed"), ("Removed", "Removed")],
+    "Bug": [("To Do", "Proposed"), ("Doing", "InProgress"), ("Done", "Completed"), ("Removed", "Removed")],
+}
+VERBS = "Add Fix Rework Migrate Retry Index Split Reconcile Export Cache Audit Validate".split()
+NOUNS = ("settlement job, position loader, pricing cache, vendor feed, ladder report, curve export, "
+         "duplicate imports, audit columns, rounding, batch window, fee schedule, rate limiter, "
+         "reconciliation report, holiday calendar, ledger snapshot, FX rates, payment retries").split(", ")
+REPOS = [("r-ledger", "ledger"), ("r-pricing", "pricing"), ("r-platform", "platform")]
+
+
+def schema() -> tuple[str, int]:
+    source = (Path(__file__).resolve().parents[1] / "src" / "db.rs").read_text()
+    ddl = re.search(r'const RESET_SCHEMA: &str = r"(.*?)";', source, re.S).group(1)
+    version = int(re.search(r"SCHEMA_VERSION: i64 = (\d+)", source).group(1))
+    return ddl, version
+
+
+def stamp(when: dt.datetime) -> str:
+    return when.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def sprints(today: dt.date) -> list[tuple[str, dt.date, dt.date]]:
+    """Two-week sprints starting on Mondays, eight back and two ahead of the one holding today."""
+    monday = today - dt.timedelta(days=today.weekday())
+    epoch = dt.date(2026, 1, 5)
+    current_start = monday - dt.timedelta(days=((monday - epoch).days // 7 % 2) * 7)
+    out = []
+    for offset in range(-8, 3):
+        start = current_start + dt.timedelta(days=14 * offset)
+        number = (start - epoch).days // 14 + 1
+        out.append((f"{PROJECT}\\Sprint {number}", start, start + dt.timedelta(days=11)))
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("database", type=Path)
+    parser.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
+    parser.add_argument("--seed", type=int, default=4)
+    parser.add_argument("--force", action="store_true", help="overwrite an existing file")
+    args = parser.parse_args()
+    if args.database.exists():
+        if not args.force:
+            print(f"{args.database} exists; pass --force to rebuild it", file=sys.stderr)
+            return 2
+        args.database.unlink()
+
+    rng = random.Random(args.seed)
+    now = dt.datetime.combine(args.today, dt.time(15, 0), dt.timezone.utc)
+    ddl, version = schema()
+    db = sqlite3.connect(args.database)
+    db.executescript(ddl)
+    db.execute(f"PRAGMA user_version = {version}")
+    calendar = sprints(args.today)
+    current = next(path for path, start, finish in calendar if start <= args.today <= finish + dt.timedelta(days=2))
+    past = [path for path, start, _ in calendar if start < args.today and path != current]
+
+    rows, relations, comments, history, links, prs, reviewers, pr_items = [], [], [], [], [], [], [], []
+    next_id = [73000]
+
+    def add(kind, title, *, state, assignee, area, iteration, parent=None, priority=None, tags="",
+            created_days=30, changed_days=2):
+        next_id[0] += 1
+        item = next_id[0]
+        created = now - dt.timedelta(days=created_days, hours=rng.randint(0, 8))
+        changed = now - dt.timedelta(days=changed_days, hours=rng.randint(0, 5))
+        changed = max(changed, created)
+        reason = {"Done": "Completed", "Removed": "Cut"}.get(state)
+        description = f"{title}.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches."
+        html = f"<div><p>{title}.</p><p>Why: the desk asked for it in the last review.</p>" \
+               "<ul><li>Done when the report matches.</li></ul></div>"
+        rows.append((ORG, PROJECT, item, rng.randint(2, 9), kind, title, state, reason, assignee,
+                     priority or rng.choice([1, 2, 2, 3, 3, 4]), area, iteration, tags, description, html,
+                     stamp(created), stamp(changed),
+                     f"https://dev.azure.com/{ORG}/{PROJECT}/_workitems/edit/{item}", 0))
+        if parent is not None:
+            relations.append((ORG, item, parent, "parent"))
+            relations.append((ORG, parent, item, "child"))
+        return item
+
+    def title():
+        return f"{rng.choice(VERBS)} {rng.choice(NOUNS)}"
+
+    epics = [add("Epic", name, state="Doing", assignee=ME, area=area, iteration=PROJECT, created_days=120,
+                 changed_days=10)
+             for name, area in [("Settlement rework", AREAS[0]), ("Pricing service", AREAS[1]),
+                                ("Platform upkeep", AREAS[2])]]
+
+    # Each developer: two or three in progress (one person over the limit, one with none), some to do this
+    # sprint, done work, and a few that slipped.
+    plans = {
+        "Avery Chen": dict(doing=2, todo=3, done=5, review=1),
+        "Blake Okoro": dict(doing=4, todo=2, done=3, review=1, blocked=1, carried=1, quiet=2),
+        "Casey Nguyen": dict(doing=0, todo=2, done=2, untouched=1),
+        "Dana Ruiz": dict(doing=1, todo=2, done=4, review=1, quiet=1),
+        ME: dict(doing=2, todo=1, done=2, untouched=1, new=2, nosprint=3),
+    }
+    in_review = []
+    for person, plan in plans.items():
+        for index in range(plan.get("doing", 0)):
+            quiet = index < plan.get("quiet", 0)
+            item = add(rng.choice(["Issue", "Bug", "Task"]), title(), state="Doing", assignee=person,
+                       area=rng.choice(AREAS), iteration=current, parent=rng.choice(epics),
+                       created_days=rng.randint(8, 30), changed_days=rng.choice([8, 9]) if quiet else rng.randint(0, 2))
+            if index == 0 and plan.get("carried"):
+                rows[-1] = rows[-1][:11] + (current,) + rows[-1][12:]
+                for path in past[-2:]:
+                    history.append((ORG, item, 3, stamp(now - dt.timedelta(days=20)), ME, "System.IterationPath",
+                                    path, current))
+        for _ in range(plan.get("review", 0)):
+            in_review.append((person, add("Issue", title(), state="Doing", assignee=person, area=rng.choice(AREAS),
+                                          iteration=current, parent=rng.choice(epics),
+                                          created_days=rng.randint(5, 20), changed_days=rng.randint(1, 4))))
+        for _ in range(plan.get("blocked", 0)):
+            add("Issue", "Vendor feed schema change", state="Doing", assignee=person, area=AREAS[0],
+                iteration=current, tags="Blocked", created_days=15, changed_days=4, parent=epics[0])
+        for _ in range(plan.get("todo", 0)):
+            add(rng.choice(["Issue", "Task"]), title(), state="To Do", assignee=person, area=rng.choice(AREAS),
+                iteration=current, parent=rng.choice(epics), created_days=rng.randint(3, 14),
+                changed_days=rng.randint(1, 5))
+        for _ in range(plan.get("done", 0)):
+            add(rng.choice(["Issue", "Bug", "Task"]), title(), state="Done", assignee=person,
+                area=rng.choice(AREAS), iteration=rng.choice([current, *past[-3:]]), parent=rng.choice(epics),
+                created_days=rng.randint(10, 60), changed_days=rng.randint(0, 20))
+        for _ in range(plan.get("untouched", 0)):
+            add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=current,
+                created_days=12, changed_days=9)
+        for _ in range(plan.get("new", 0)):
+            add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=current,
+                created_days=1, changed_days=0, priority=1)
+        for _ in range(plan.get("nosprint", 0)):
+            add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=PROJECT,
+                created_days=rng.randint(20, 50), changed_days=rng.randint(10, 30))
+
+    # Unowned work: in the sprint with nobody on it, a backlog, and leftovers in past sprints.
+    for _ in range(2):
+        add("Issue", title(), state="To Do", assignee=None, area=rng.choice(AREAS), iteration=current)
+    for _ in range(12):
+        add(rng.choice(["Issue", "Bug"]), title(), state="To Do", assignee=None, area=rng.choice(AREAS),
+            iteration=PROJECT, created_days=rng.randint(10, 200), changed_days=rng.randint(5, 90))
+    for path in past[-3:]:
+        add("Issue", title(), state="To Do", assignee=rng.choice(DEVELOPERS), area=rng.choice(AREAS),
+            iteration=path, created_days=40, changed_days=25)
+    # History behind the sprint: a few months of finished work for the age percentiles.
+    for _ in range(60):
+        add(rng.choice(["Issue", "Bug", "Task"]), title(), state="Done", assignee=rng.choice(DEVELOPERS),
+            area=rng.choice(AREAS), iteration=rng.choice(past), created_days=rng.randint(30, 170),
+            changed_days=rng.randint(20, 160))
+    for _ in range(3):
+        add("Issue", title(), state="Removed", assignee=None, area=rng.choice(AREAS), iteration=rng.choice(past),
+            created_days=80, changed_days=60)
+
+    # Pull requests: one per item in review, and a few elsewhere, with votes and builds.
+    pr_id = [800]
+
+    def pull_request(author, item, *, status="active", draft=False, votes=(), build=None, days=2):
+        pr_id[0] += 1
+        repo_id, repo = rng.choice(REPOS)
+        prs.append((pr_id[0], repo_id, f"{item} {title()}", "", status, int(draft), author, None,
+                    stamp(now - dt.timedelta(days=days)), None if status == "active" else stamp(now),
+                    f"refs/heads/{item}-work", "refs/heads/main", "succeeded", "abc123", None,
+                    f"https://dev.azure.com/{ORG}/{PROJECT}/_git/{repo}/pullrequest/{pr_id[0]}",
+                    build, None))
+        for position, (name, vote, required) in enumerate(votes):
+            reviewers.append((pr_id[0], f"id-{name}", name, None, vote, int(required), position))
+        pr_items.append((pr_id[0], item))
+        links.append((ORG, item, "pull_request", repo_id, str(pr_id[0]), ""))
+        return pr_id[0]
+
+    shapes = [
+        dict(votes=[(ME, 10, True), ("Dana Ruiz", 10, False)], build="approved", days=1),
+        dict(votes=[(ME, 0, True), ("Avery Chen", -10, False)], build="rejected", days=5),
+        dict(votes=[(ME, 0, True), ("Casey Nguyen", 0, False)], build="approved", days=3),
+    ]
+    for (person, item), shape in zip(in_review, shapes):
+        pull_request(person, item, **shape)
+    # Reviews the manager owes, and one of the manager's own with changes asked for.
+    reviews = [(person, item) for person, item in in_review]
+    if reviews:
+        pull_request("Blake Okoro", reviews[-1][1], votes=[(ME, 0, True)], build="approved", days=2)
+    mine = [row[2] for row in rows if row[8] == ME and row[6] == "Doing"]
+    if mine:
+        pull_request(ME, mine[0], votes=[("Avery Chen", -5, True)], build="approved", days=1)
+        links.append((ORG, mine[-1], "branch", "r-ledger", f"refs/heads/{mine[-1]}-work", ""))
+
+    # Comments on a few of the active items.
+    for index, row in enumerate(r for r in rows if r[6] == "Doing"):
+        if index % 3 == 0:
+            comments.append((ORG, row[2], 1000 + index, stamp(now - dt.timedelta(days=2)), row[8] or ME,
+                             "Picked this up; the fixture data needs a refresh first.",
+                             "<p>Picked this up; the fixture data needs a refresh first.</p>"))
+
+    with db:
+        db.executemany("INSERT INTO work_items (organization, project, work_item_id, revision, work_item_type,"
+                       " title, state, reason, assigned_to, priority, area_path, iteration_path, tags, description,"
+                       " description_html, created_at, changed_at, web_url, details_rev)"
+                       " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        db.executemany("INSERT INTO work_item_relations VALUES (?,?,?,?)", relations)
+        db.executemany("INSERT INTO work_item_comments VALUES (?,?,?,?,?,?,?)", comments)
+        db.executemany("INSERT OR IGNORE INTO work_item_history VALUES (?,?,?,?,?,?,?,?)", history)
+        db.executemany("INSERT INTO work_item_artifact_links VALUES (?,?,?,?,?,?)", links)
+        db.executemany("INSERT INTO pull_requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", prs)
+        db.executemany("INSERT INTO pr_reviewers VALUES (?,?,?,?,?,?,?)", reviewers)
+        db.executemany("INSERT INTO pr_work_items VALUES (?,?)", pr_items)
+        db.executemany("INSERT INTO repos VALUES (?,?,?,?,?,?,?,?,?)",
+                       [(rid, name, PROJECT, "refs/heads/main", f"https://dev.azure.com/{ORG}/{PROJECT}/_git/{name}",
+                         "", f"https://dev.azure.com/{ORG}/{PROJECT}/_git/{name}", 0, 1000) for rid, name in REPOS])
+        db.executemany("INSERT INTO work_item_type_states VALUES (?,?,?,?)",
+                       [(kind, name, category, position) for kind, states in STATES.items()
+                        for position, (name, category) in enumerate(states)])
+        db.executemany("INSERT INTO identities VALUES (?,?)",
+                       [(name, name.lower().replace(" ", ".") + "@example.com") for name in PEOPLE])
+        nodes = [("area", PROJECT, 0, None, None, 0)] + [("area", area, 1, None, None, i + 1)
+                                                         for i, area in enumerate(AREAS)]
+        nodes += [("iteration", PROJECT, 0, None, None, 100)]
+        nodes += [("iteration", path, 1, stamp(dt.datetime.combine(start, dt.time(0), dt.timezone.utc)),
+                   stamp(dt.datetime.combine(finish, dt.time(0), dt.timezone.utc)), 101 + i)
+                  for i, (path, start, finish) in enumerate(calendar)]
+        db.executemany("INSERT INTO classification_nodes VALUES (?,?,?,?,?,?)", nodes)
+        db.executemany("INSERT INTO sync_meta (key, value) VALUES (?, ?)",
+                       [("organization", ORG), ("project", PROJECT), ("me_display_name", ME),
+                        ("watermark_changed_at", max(row[16] for row in rows)),
+                        ("classification_nodes_fetched_at", stamp(now)),
+                        ("team_current_iteration", current)])
+    print(f"{len(rows)} work items, {len(prs)} pull requests, current sprint {current} -> {args.database}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

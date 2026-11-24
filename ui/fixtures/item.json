@@ -1,0 +1,177 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_item",
+  "recorded_at": "2026-11-24T15:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/items/73001"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "row": {
+        "id": 73001,
+        "rev": 3,
+        "type": "Epic",
+        "title": "Settlement rework",
+        "state": "Doing",
+        "category": "InProgress",
+        "assignee": "Jordan Lee",
+        "priority": 4,
+        "area": "Ledger\\Payments",
+        "iteration": "Ledger",
+        "tags": [],
+        "createdAt": "2026-07-27T12:00:00Z",
+        "changedAt": "2026-11-14T13:00:00Z",
+        "parent": null,
+        "childrenDone": 8,
+        "childrenTotal": 15,
+        "code": "open",
+        "pullRequests": [805],
+        "url": "https://dev.azure.com/team/Ledger/_workitems/edit/73001",
+        "detailsRev": 0
+      },
+      "description": "Settlement rework.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
+      "acceptanceCriteria": "",
+      "detailsLoading": false,
+      "comments": [
+        {
+          "id": 1000,
+          "author": "Jordan Lee",
+          "createdAt": "2026-11-22T15:00:00Z",
+          "text": "Picked this up; the fixture data needs a refresh first."
+        }
+      ],
+      "history": [],
+      "ancestors": [],
+      "children": [
+        {
+          "id": 73005,
+          "title": "Audit rounding",
+          "type": "Issue",
+          "state": "Doing",
+          "category": "InProgress"
+        },
+        {
+          "id": 73008,
+          "title": "Split ledger snapshot",
+          "type": "Task",
+          "state": "To Do",
+          "category": "Proposed"
+        },
+        {
+          "id": 73011,
+          "title": "Add audit columns",
+          "type": "Issue",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73012,
+          "title": "Validate pricing cache",
+          "type": "Bug",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73014,
+          "title": "Add rate limiter",
+          "type": "Task",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73015,
+          "title": "Split duplicate imports",
+          "type": "Issue",
+          "state": "Doing",
+          "category": "InProgress"
+        },
+        {
+          "id": 73016,
+          "title": "Export FX rates",
+          "type": "Issue",
+          "state": "Doing",
+          "category": "InProgress"
+        },
+        {
+          "id": 73017,
+          "title": "Migrate FX rates",
+          "type": "Task",
+          "state": "Doing",
+          "category": "InProgress"
+        },
+        {
+          "id": 73020,
+          "title": "Vendor feed schema change",
+          "type": "Issue",
+          "state": "Doing",
+          "category": "InProgress"
+        },
+        {
+          "id": 73024,
+          "title": "Validate reconciliation report",
+          "type": "Bug",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73025,
+          "title": "Split audit columns",
+          "type": "Bug",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73028,
+          "title": "Split duplicate imports",
+          "type": "Bug",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73033,
+          "title": "Split batch window",
+          "type": "Issue",
+          "state": "To Do",
+          "category": "Proposed"
+        },
+        {
+          "id": 73035,
+          "title": "Index fee schedule",
+          "type": "Task",
+          "state": "Done",
+          "category": "Completed"
+        },
+        {
+          "id": 73043,
+          "title": "Fix batch window",
+          "type": "Issue",
+          "state": "Done",
+          "category": "Completed"
+        }
+      ],
+      "pullRequests": [
+        {
+          "id": 805,
+          "repo": "platform",
+          "title": "73001 Cache FX rates",
+          "status": "active",
+          "draft": false,
+          "url": "https://dev.azure.com/team/Ledger/_git/platform/pullrequest/805",
+          "createdBy": "Jordan Lee",
+          "votes": [
+            {
+              "name": "Avery Chen",
+              "vote": -5,
+              "required": true
+            }
+          ],
+          "build": "approved"
+        }
+      ],
+      "branches": []
+    }
+  }
+}

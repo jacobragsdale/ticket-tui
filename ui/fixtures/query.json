@@ -1,0 +1,239 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "query_items",
+  "recorded_at": "2026-11-24T15:00:00Z",
+  "request": {
+    "method": "POST",
+    "path": "/query",
+    "body": {
+      "query": "assignee:@me",
+      "showFinished": false
+    }
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "ids": [73001, 73002, 73003, 73039, 73040, 73041, 73044, 73045, 73046, 73047, 73048, 73049],
+      "ranked": false,
+      "hiddenFinished": 2,
+      "facets": [
+        {
+          "field": "state",
+          "label": "State",
+          "values": [
+            {
+              "value": "To Do",
+              "count": 7,
+              "selected": false
+            },
+            {
+              "value": "Doing",
+              "count": 5,
+              "selected": false
+            },
+            {
+              "value": "Done",
+              "count": 2,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "assignee",
+          "label": "Assignee",
+          "values": [
+            {
+              "value": "Unassigned",
+              "count": 14,
+              "selected": false
+            },
+            {
+              "value": "Jordan Lee",
+              "count": 12,
+              "selected": false
+            },
+            {
+              "value": "Avery Chen",
+              "count": 8,
+              "selected": false
+            },
+            {
+              "value": "Blake Okoro",
+              "count": 8,
+              "selected": false
+            },
+            {
+              "value": "Dana Ruiz",
+              "count": 5,
+              "selected": false
+            },
+            {
+              "value": "Casey Nguyen",
+              "count": 3,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "iteration",
+          "label": "Iteration",
+          "values": [
+            {
+              "value": "Ledger",
+              "count": 6,
+              "selected": false
+            },
+            {
+              "value": "Ledger\\Sprint 24",
+              "count": 6,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "type",
+          "label": "Type",
+          "values": [
+            {
+              "value": "Issue",
+              "count": 7,
+              "selected": false
+            },
+            {
+              "value": "Epic",
+              "count": 3,
+              "selected": false
+            },
+            {
+              "value": "Task",
+              "count": 2,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "priority",
+          "label": "Priority",
+          "values": [
+            {
+              "value": "3",
+              "count": 5,
+              "selected": false
+            },
+            {
+              "value": "1",
+              "count": 3,
+              "selected": false
+            },
+            {
+              "value": "2",
+              "count": 3,
+              "selected": false
+            },
+            {
+              "value": "4",
+              "count": 1,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "tag",
+          "label": "Tags",
+          "values": []
+        },
+        {
+          "field": "repo",
+          "label": "Repo",
+          "values": [
+            {
+              "value": "ledger",
+              "count": 1,
+              "selected": false
+            },
+            {
+              "value": "platform",
+              "count": 1,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "area",
+          "label": "Area",
+          "values": [
+            {
+              "value": "Ledger\\Pricing",
+              "count": 6,
+              "selected": false
+            },
+            {
+              "value": "Ledger\\Platform",
+              "count": 4,
+              "selected": false
+            },
+            {
+              "value": "Ledger\\Payments",
+              "count": 2,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "changed",
+          "label": "Changed",
+          "values": [
+            {
+              "value": "<24h",
+              "count": 2,
+              "selected": false
+            },
+            {
+              "value": "<7d",
+              "count": 5,
+              "selected": false
+            },
+            {
+              "value": "<14d",
+              "count": 11,
+              "selected": false
+            },
+            {
+              "value": "<30d",
+              "count": 12,
+              "selected": false
+            }
+          ]
+        },
+        {
+          "field": "created",
+          "label": "Created",
+          "values": [
+            {
+              "value": "<24h",
+              "count": 0,
+              "selected": false
+            },
+            {
+              "value": "<7d",
+              "count": 2,
+              "selected": false
+            },
+            {
+              "value": "<14d",
+              "count": 4,
+              "selected": false
+            },
+            {
+              "value": "<30d",
+              "count": 6,
+              "selected": false
+            }
+          ]
+        }
+      ],
+      "unknown": []
+    }
+  }
+}

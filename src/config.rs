@@ -81,6 +81,29 @@ pub struct Config {
     /// Where in Herdr a repository's agent goes.
     #[serde(default)]
     pub herdr: Herdr,
+    /// What `ticket-tui serve`'s board opens on and counts by.
+    #[serde(default)]
+    pub serve: Serve,
+}
+
+/// The `[serve]` table: the web board's choices, each with the default the
+/// plan took.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
+pub struct Serve {
+    /// `today` (the default), `team` or `items`.
+    #[serde(default)]
+    pub landing: Option<String>,
+    /// The people the Team screen has a row for, by display name. Left out,
+    /// the configured team's members, or whoever holds open work.
+    #[serde(default)]
+    pub people: Vec<String>,
+    /// The tag that marks a work item blocked; `Blocked` when left out.
+    #[serde(default)]
+    pub blocked_tag: Option<String>,
+    /// How many items a person may have in progress before their row is
+    /// coloured; 2 when left out. Never enforced.
+    #[serde(default)]
+    pub wip_limit: Option<u32>,
 }
 
 /// The `[agents]` table: the provider `w` launches unless asked otherwise,

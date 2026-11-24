@@ -18,6 +18,7 @@ pub mod model;
 pub mod notify;
 pub mod pointer;
 pub mod search;
+pub mod serve;
 pub mod session;
 pub mod sprint;
 pub mod status;
