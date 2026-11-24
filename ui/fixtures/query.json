@@ -178,12 +178,12 @@
             },
             {
               "value": "Ledger\\Platform",
-              "count": 5,
+              "count": 6,
               "selected": false
             },
             {
               "value": "Ledger\\Pricing",
-              "count": 5,
+              "count": 4,
               "selected": false
             }
           ]

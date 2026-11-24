@@ -351,7 +351,13 @@ fn api_route(
         (Method::Post, ["items", id, "edit"]) => {
             let id = id.parse::<i64>().unwrap_or_default();
             match serde_json::from_slice::<writes::EditBody>(body) {
-                Ok(edit) => written(writes::edit_one(shared, id, &edit)),
+                Ok(edit) => {
+                    let reply = written(writes::edit_one(shared, id, &edit));
+                    if reply.status == 200 {
+                        super::marks::acted(shared, id);
+                    }
+                    reply
+                }
                 Err(error) => Reply::problem(
                     422,
                     "invalid-request",
@@ -361,7 +367,15 @@ fn api_route(
             }
         }
         (Method::Post, ["bulk"]) => match serde_json::from_slice::<writes::BulkBody>(body) {
-            Ok(edit) => written(writes::edit_many(shared, &edit)),
+            Ok(edit) => {
+                let reply = written(writes::edit_many(shared, &edit));
+                if reply.status == 200 {
+                    for id in &edit.ids {
+                        super::marks::acted(shared, *id);
+                    }
+                }
+                reply
+            }
             Err(error) => Reply::problem(
                 422,
                 "invalid-request",
@@ -372,7 +386,13 @@ fn api_route(
         (Method::Post, ["items", id, "comment"]) => {
             let id = id.parse::<i64>().unwrap_or_default();
             match serde_json::from_slice::<writes::CommentBody>(body) {
-                Ok(comment) => queued(writes::comment(shared, id, &comment)),
+                Ok(comment) => {
+                    let reply = queued(writes::comment(shared, id, &comment));
+                    if reply.status == 204 {
+                        super::marks::acted(shared, id);
+                    }
+                    reply
+                }
                 Err(error) => Reply::problem(
                     422,
                     "invalid-request",
@@ -387,6 +407,28 @@ fn api_route(
                 422,
                 "invalid-request",
                 "The work item is not valid",
+                error.to_string(),
+            ),
+        },
+        (Method::Get, ["attention"]) => Reply::json(200, &attention_answer(shared)),
+        (Method::Get, ["today"]) => Reply::json(200, &today_answer(shared)),
+        (Method::Post, ["marks"]) => match serde_json::from_slice::<super::marks::MarkBody>(body) {
+            Ok(mark) => match super::marks::apply(shared, &mark) {
+                Ok(()) => Reply {
+                    status: 204,
+                    content_type: "application/json",
+                    body: Vec::new(),
+                    encoding: None,
+                    cache: "no-store",
+                },
+                Err((status, title, detail)) => {
+                    Reply::problem(status, "invalid-request", title, detail)
+                }
+            },
+            Err(error) => Reply::problem(
+                422,
+                "invalid-request",
+                "The mark is not valid",
                 error.to_string(),
             ),
         },
@@ -408,6 +450,33 @@ fn api_route(
             cache: "no-store",
         },
         _ => Reply::problem(404, "not-found", "No such route", format!("/api/{path}")),
+    })
+}
+
+fn attention_answer(shared: &Shared) -> Value {
+    let board = shared.board.read().expect("board");
+    let roster = roster(shared, &board.data);
+    let entries = super::attention::attention(
+        &board.data,
+        &board.signals,
+        &super::attention::Rules {
+            wip_limit: shared.settings.wip_limit,
+            roster: &roster,
+            now: crate::timestamp::Timestamp::now(),
+        },
+    );
+    let open = entries
+        .iter()
+        .filter(|entry| entry.status == "open")
+        .count();
+    json!({"entries": entries, "open": open})
+}
+
+fn today_answer(shared: &Shared) -> Value {
+    let board = shared.board.read().expect("board");
+    json!({
+        "newToMe": super::attention::new_to_me(&board.data, board.data.new_baseline),
+        "needsMe": super::attention::needs_me(&board.data),
     })
 }
 
@@ -468,7 +537,7 @@ fn snapshot(shared: &Shared) -> Value {
     tags.sort_by_key(|tag| tag.to_lowercase());
     tags.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
     let states: Vec<Value> = state_lists(data);
-    let roster = roster_of(shared, data);
+    let roster = roster(shared, data);
     let history = json!({
         "percentiles": board.signals.percentiles,
         "finished": board.signals.history,
@@ -493,7 +562,7 @@ fn snapshot(shared: &Shared) -> Value {
 
 /// The Team screen's people, as `[serve]`, the team or the open work names
 /// them, with the manager among them and no one twice.
-fn roster_of(shared: &Shared, data: &super::board::Loaded) -> Vec<String> {
+pub fn roster(shared: &Shared, data: &super::board::Loaded) -> Vec<String> {
     let mut people: Vec<String> = match &shared.roster {
         super::Roster::Named(names) => names.clone(),
         super::Roster::Team if !data.identities.is_empty() => data.identities.clone(),

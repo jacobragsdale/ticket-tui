@@ -1,11 +1,24 @@
-/* The landing page. Today, the landing page the plan settles on, is phase 4's; until it is built the board opens on
- * Items, on Mine, as the TUI's first run does. */
+/* The landing page: where `[serve] landing` says, Today unless set. */
 
 import { Navigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-function HomePage(): ReactElement {
-  return <Navigate replace to="/items" search={{ query: "assignee:@me" }} />;
+import { useBoard } from "#board/store.ts";
+
+function HomePage(): ReactElement | null {
+  const board = useBoard();
+  const landing = board.snapshot?.settings.landing;
+  if (landing === undefined) {
+    return null;
+  }
+  if (landing === "team") {
+    return <Navigate replace to="/team" />;
+  }
+  return landing === "items" ? (
+    <Navigate replace to="/items" search={{ query: "assignee:@me" }} />
+  ) : (
+    <Navigate replace to="/today" />
+  );
 }
 
 export { HomePage };

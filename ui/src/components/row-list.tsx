@@ -144,4 +144,32 @@ function RowList(props: ListProps): ReactElement {
   );
 }
 
-export { RowList };
+/** Rows without groups, as a page's section lists them. */
+function RowLines({
+  rows,
+  selected,
+  choose,
+  open,
+}: {
+  readonly rows: readonly RowOutput[];
+  readonly selected: number | undefined;
+  readonly choose: (id: number) => void;
+  readonly open: (id: number) => void;
+}): ReactElement {
+  return (
+    <ul className="flex flex-col">
+      {rows.map((row) => (
+        <Line
+          key={row.id}
+          row={row}
+          chosen={row.id === selected}
+          picked={false}
+          choose={choose}
+          open={open}
+        />
+      ))}
+    </ul>
+  );
+}
+
+export { RowLines, RowList };

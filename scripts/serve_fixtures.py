@@ -77,6 +77,10 @@ def main() -> int:
         body = {"query": "assignee:@me", "showFinished": False}
         status, matched = call(args.port, "POST", "/query", body)
         record("query", "query_items", "POST", "/query", status, matched, body=body)
+        status, attention = call(args.port, "GET", "/attention")
+        record("attention", "get_attention", "GET", "/attention", status, attention)
+        status, today = call(args.port, "GET", "/today")
+        record("today", "get_today", "GET", "/today", status, today)
         doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"])
         status, item = call(args.port, "GET", f"/items/{doing['id']}")
         record("item", "get_item", "GET", f"/items/{doing['id']}", status, item)

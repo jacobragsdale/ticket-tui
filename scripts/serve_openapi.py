@@ -121,6 +121,26 @@ S["CreateBody"] = obj("CreateBody", {
     "area": nullable("string"), "priority": nullable("integer"), "tags": nullable("string"),
     "parent": nullable("integer"),
 }, required=["type", "title"])
+S["AttentionReason"] = enum("AttentionReason", ["stuck", "quiet", "untouched", "carried", "unplanned", "unowned",
+                                                "blocked", "review", "overLimit", "idle"])
+S["AttentionStatus"] = enum("AttentionStatus", ["open", "acked", "snoozed"])
+S["AttentionEntry"] = obj("AttentionEntry", {
+    "subject": STR, "item": nullable("integer"), "person": STR, "reason": ref("AttentionReason"), "label": STR,
+    "rule": STR, "status": ref("AttentionStatus"), "until": nullable("string"),
+})
+S["Attention"] = obj("Attention", {"entries": array(ref("AttentionEntry")), "open": INT})
+S["NewToMe"] = obj("NewToMe", {"id": INT, "assignedAt": TIME, "assignedBy": nullable("string")})
+S["NeedsMeKind"] = enum("NeedsMeKind", ["review", "changes", "failing"])
+S["NeedsMe"] = obj("NeedsMe", {
+    "kind": ref("NeedsMeKind"), "pullRequest": INT, "title": STR, "url": STR, "since": nullable("string"),
+    "items": array(INT),
+})
+S["Today"] = obj("Today", {"newToMe": array(ref("NewToMe")), "needsMe": array(ref("NeedsMe"))})
+S["MarkKind"] = enum("MarkKind", ["ack", "snooze", "seen", "mute"])
+S["MarkBody"] = obj("MarkBody", {
+    "subject": STR, "kind": ref("MarkKind"), "reason": nullable("string"), "until": nullable("string"),
+    "clear": BOOL,
+}, required=["subject", "kind"])
 S["Problem"] = {
     "title": "Problem", "type": "object",
     "properties": {"type": STR, "title": STR, "status": INT, "detail": STR},
@@ -183,6 +203,19 @@ P = {
         "requestBody": body(ref("CreateBody")),
         "responses": {"204": {"description": "Queued"}, "401": PROBLEM, "403": PROBLEM, "409": PROBLEM,
                       "422": PROBLEM},
+    }},
+    "/attention": {"get": {
+        "operationId": "get_attention", "summary": "What needs a conversation, each with its reason and status",
+        "responses": {"200": ok(ref("Attention")), "401": PROBLEM},
+    }},
+    "/today": {"get": {
+        "operationId": "get_today", "summary": "What is new to me, and the pull requests waiting on me",
+        "responses": {"200": ok(ref("Today")), "401": PROBLEM},
+    }},
+    "/marks": {"post": {
+        "operationId": "set_mark", "summary": "Acknowledge, snooze, mark seen or mute, or take one off",
+        "requestBody": body(ref("MarkBody")),
+        "responses": {"204": {"description": "Kept"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
     }},
     "/sync": {"post": {
         "operationId": "sync_now", "summary": "Pull from Azure DevOps now",

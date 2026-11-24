@@ -19,11 +19,13 @@
 //! reloads whatever the other process writes and sends its own edits, but
 //! never pulls.
 
+pub mod attention;
 pub mod board;
 pub mod demo;
 pub mod detail;
 pub mod http;
 pub mod lock;
+pub mod marks;
 pub mod openapi;
 pub mod query;
 pub mod writes;
@@ -150,6 +152,8 @@ pub struct Shared {
     pub hosts: Vec<String>,
     /// The `Origin` values a write may come from.
     pub origins: Vec<String>,
+    /// The database, for the marks the page sets.
+    pub database: PathBuf,
     /// Who the Team screen has a row for: `[serve] people`, else the
     /// configured team's members when `[devops] team` names one, else whoever
     /// holds open work. The manager, `@me`, is always among them.
@@ -201,7 +205,10 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         .unwrap_or_else(db::default_database_path);
     let file = crate::config::load(&crate::config::default_path())?;
     let settings = settings_of(&file.serve)?;
-    let repository = SqliteTicketRepository::open(&database)?;
+    let mut repository = SqliteTicketRepository::open(&database)?;
+    if repository.local_state(NEW_BASELINE_KEY)?.is_none() {
+        repository.set_local_state(NEW_BASELINE_KEY, &Timestamp::now().to_rfc3339())?;
+    }
     let mut loaded = load(&repository, None)?;
     loaded.blocked_tag.clone_from(&settings.blocked_tag);
     let stored = repository
@@ -275,6 +282,7 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         commands: Mutex::new(sender),
         settings,
         token,
+        database: database.clone(),
         roster: if !file.serve.people.is_empty() {
             Roster::Named(file.serve.people.clone())
         } else if cli.team.is_empty() {
@@ -381,8 +389,16 @@ pub fn load(repository: &SqliteTicketRepository, me: Option<String>) -> Result<L
         project: repository.meta(db::PROJECT_KEY)?.unwrap_or_default(),
         revisions: repository.load_revisions()?,
         blocked_tag: String::new(),
+        marks: repository.load_marks()?,
+        new_baseline: repository
+            .local_state(NEW_BASELINE_KEY)?
+            .and_then(|raw| Timestamp::parse(&raw).ok()),
     })
 }
+
+/// `local_state`'s key for when the board first ran: work assigned before it is
+/// not new to me, or the first run would list everything I hold.
+pub const NEW_BASELINE_KEY: &str = "new_baseline";
 
 /// How often the clock-dependent parts of the rows are drawn again.
 const REDRAW_EVERY: Duration = Duration::from_secs(600);

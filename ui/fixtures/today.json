@@ -1,0 +1,61 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_today",
+  "recorded_at": "2026-11-24T15:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/today"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "needsMe": [
+        {
+          "items": [73001],
+          "kind": "changes",
+          "pullRequest": 805,
+          "since": "2026-11-23T15:00:00Z",
+          "title": "73001 Add curve export",
+          "url": "https://dev.azure.com/team/Ledger/_git/pricing/pullrequest/805"
+        },
+        {
+          "items": [73058],
+          "kind": "review",
+          "pullRequest": 804,
+          "since": "2026-11-22T15:00:00Z",
+          "title": "73058 Cache curve export",
+          "url": "https://dev.azure.com/team/Ledger/_git/pricing/pullrequest/804"
+        },
+        {
+          "items": [73058],
+          "kind": "review",
+          "pullRequest": 803,
+          "since": "2026-11-21T15:00:00Z",
+          "title": "73058 Export fee schedule",
+          "url": "https://dev.azure.com/team/Ledger/_git/platform/pullrequest/803"
+        },
+        {
+          "items": [73031],
+          "kind": "review",
+          "pullRequest": 802,
+          "since": "2026-11-19T15:00:00Z",
+          "title": "73031 Fix reconciliation report",
+          "url": "https://dev.azure.com/team/Ledger/_git/pricing/pullrequest/802"
+        }
+      ],
+      "newToMe": [
+        {
+          "assignedAt": "2026-11-23T16:12:00Z",
+          "assignedBy": "Avery Chen",
+          "id": 73083
+        },
+        {
+          "assignedAt": "2026-11-23T12:30:00Z",
+          "assignedBy": "Casey Nguyen",
+          "id": 73082
+        }
+      ]
+    }
+  }
+}

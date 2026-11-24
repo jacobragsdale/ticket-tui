@@ -496,6 +496,113 @@
         }
       }
     },
+    "/attention": {
+      "get": {
+        "operationId": "get_attention",
+        "summary": "What needs a conversation, each with its reason and status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attention"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/today": {
+      "get": {
+        "operationId": "get_today",
+        "summary": "What is new to me, and the pull requests waiting on me",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Today"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marks": {
+      "post": {
+        "operationId": "set_mark",
+        "summary": "Acknowledge, snooze, mark seen or mute, or take one off",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Kept"
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sync": {
       "post": {
         "operationId": "sync_now",
@@ -1618,6 +1725,236 @@
         "required": [
           "type",
           "title"
+        ]
+      },
+      "AttentionReason": {
+        "title": "AttentionReason",
+        "type": "string",
+        "enum": [
+          "stuck",
+          "quiet",
+          "untouched",
+          "carried",
+          "unplanned",
+          "unowned",
+          "blocked",
+          "review",
+          "overLimit",
+          "idle"
+        ]
+      },
+      "AttentionStatus": {
+        "title": "AttentionStatus",
+        "type": "string",
+        "enum": [
+          "open",
+          "acked",
+          "snoozed"
+        ]
+      },
+      "AttentionEntry": {
+        "title": "AttentionEntry",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "item": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "person": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/AttentionReason"
+          },
+          "label": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttentionStatus"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "subject",
+          "item",
+          "person",
+          "reason",
+          "label",
+          "rule",
+          "status",
+          "until"
+        ]
+      },
+      "Attention": {
+        "title": "Attention",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttentionEntry"
+            }
+          },
+          "open": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "open"
+        ]
+      },
+      "NewToMe": {
+        "title": "NewToMe",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "assignedAt",
+          "assignedBy"
+        ]
+      },
+      "NeedsMeKind": {
+        "title": "NeedsMeKind",
+        "type": "string",
+        "enum": [
+          "review",
+          "changes",
+          "failing"
+        ]
+      },
+      "NeedsMe": {
+        "title": "NeedsMe",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/NeedsMeKind"
+          },
+          "pullRequest": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "pullRequest",
+          "title",
+          "url",
+          "since",
+          "items"
+        ]
+      },
+      "Today": {
+        "title": "Today",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "newToMe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewToMe"
+            }
+          },
+          "needsMe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NeedsMe"
+            }
+          }
+        },
+        "required": [
+          "newToMe",
+          "needsMe"
+        ]
+      },
+      "MarkKind": {
+        "title": "MarkKind",
+        "type": "string",
+        "enum": [
+          "ack",
+          "snooze",
+          "seen",
+          "mute"
+        ]
+      },
+      "MarkBody": {
+        "title": "MarkBody",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MarkKind"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clear": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subject",
+          "kind"
         ]
       },
       "Problem": {

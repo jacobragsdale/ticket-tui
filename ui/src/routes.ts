@@ -3,15 +3,25 @@
  * chosen item in its search parameters, read by validateItemsSearch, so a view is a link and a stale link opens as
  * the default rather than failing. */
 
-import { AppShell, TableIcon, UserIcon } from "@basis/ui";
+import { AppShell, CircleExclamationPointIcon, SunIcon, TableIcon, UsersIcon } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { createElement } from "react";
 
+import { useBadges } from "#board/badges.ts";
 import { usePageCommands } from "#board/commands.ts";
-import { validateItemsSearch, validateTeamSearch } from "#board/search.ts";
+import {
+  validateAttentionSearch,
+  validateItemsSearch,
+  validateTeamSearch,
+  validateTodaySearch,
+} from "#board/search.ts";
 
 function Shell(): ReturnType<typeof AppShell> {
-  return createElement(AppShell, { appName: "ticket-tui", commands: usePageCommands() });
+  return createElement(AppShell, {
+    appName: "ticket-tui",
+    badges: useBadges(),
+    commands: usePageCommands(),
+  });
 }
 
 const rootRoute = createRootRoute({ component: Shell });
@@ -30,11 +40,27 @@ const itemsRoute = createRoute({
   validateSearch: validateItemsSearch,
 });
 
+const todayRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/today.tsx"), "TodayPage"),
+  getParentRoute: () => rootRoute,
+  path: "/today",
+  staticData: { icon: SunIcon, title: "Today" },
+  validateSearch: validateTodaySearch,
+});
+
+const attentionRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/attention.tsx"), "AttentionPage"),
+  getParentRoute: () => rootRoute,
+  path: "/attention",
+  staticData: { icon: CircleExclamationPointIcon, title: "Attention" },
+  validateSearch: validateAttentionSearch,
+});
+
 const teamRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/team.tsx"), "TeamPage"),
   getParentRoute: () => rootRoute,
   path: "/team",
-  staticData: { icon: UserIcon, title: "Team" },
+  staticData: { icon: UsersIcon, title: "Team" },
   validateSearch: validateTeamSearch,
 });
 
@@ -45,6 +71,13 @@ const itemRoute = createRoute({
   staticData: { title: "Item" },
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, teamRoute, itemsRoute, itemRoute]);
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  todayRoute,
+  teamRoute,
+  attentionRoute,
+  itemsRoute,
+  itemRoute,
+]);
 
 export { routeTree };

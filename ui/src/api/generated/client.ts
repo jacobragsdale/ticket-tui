@@ -24,11 +24,13 @@ import type {
 } from '@tanstack/react-query';
 
 import {
+  Attention,
   Changes,
   EditResult,
   ItemDetail,
   QueryResult,
-  Snapshot
+  Snapshot,
+  Today
 } from './model';
 import type {
   BulkBody,
@@ -36,6 +38,7 @@ import type {
   CreateBody,
   EditBody,
   GetChangesParams,
+  MarkBody,
   Problem,
   QueryRequest
 } from './model';
@@ -1050,6 +1053,359 @@ export const useCreateItem = <TError = ErrorType<Problem>,
         TContext
       > => {
       return useMutation(getCreateItemMutationOptions(options), queryClient);
+    }
+
+export type getAttentionResponse200 = {
+  data: Attention
+  status: 200
+}
+
+export type getAttentionResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getAttentionResponseSuccess = (getAttentionResponse200) & {
+  headers: Headers;
+};
+export type getAttentionResponseError = (getAttentionResponse401) & {
+  headers: Headers;
+};
+
+export const getGetAttentionUrl = () => {
+
+
+
+
+  return `/attention`
+}
+
+/**
+ * @summary What needs a conversation, each with its reason and status
+ */
+export const getAttention = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getAttentionResponseSuccess> => {
+
+  return apiFetch<getAttentionResponseSuccess>(getGetAttentionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Attention
+  }
+);}
+
+
+
+
+
+export const getGetAttentionQueryKey = () => {
+    return [
+    `/attention`
+    ] as const;
+    }
+
+
+export const getGetAttentionQueryOptions = <TData = Awaited<ReturnType<typeof getAttention>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttention>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttentionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttention>>> = ({ signal }) => getAttention({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAttention>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAttentionQueryResult = NonNullable<Awaited<ReturnType<typeof getAttention>>>
+export type GetAttentionQueryError = ErrorType<Problem>
+
+
+export function useGetAttention<TData = Awaited<ReturnType<typeof getAttention>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttention>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttention>>,
+          TError,
+          Awaited<ReturnType<typeof getAttention>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttention<TData = Awaited<ReturnType<typeof getAttention>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttention>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttention>>,
+          TError,
+          Awaited<ReturnType<typeof getAttention>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttention<TData = Awaited<ReturnType<typeof getAttention>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttention>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What needs a conversation, each with its reason and status
+ */
+
+export function useGetAttention<TData = Awaited<ReturnType<typeof getAttention>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttention>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAttentionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getTodayResponse200 = {
+  data: Today
+  status: 200
+}
+
+export type getTodayResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getTodayResponseSuccess = (getTodayResponse200) & {
+  headers: Headers;
+};
+export type getTodayResponseError = (getTodayResponse401) & {
+  headers: Headers;
+};
+
+export const getGetTodayUrl = () => {
+
+
+
+
+  return `/today`
+}
+
+/**
+ * @summary What is new to me, and the pull requests waiting on me
+ */
+export const getToday = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getTodayResponseSuccess> => {
+
+  return apiFetch<getTodayResponseSuccess>(getGetTodayUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Today
+  }
+);}
+
+
+
+
+
+export const getGetTodayQueryKey = () => {
+    return [
+    `/today`
+    ] as const;
+    }
+
+
+export const getGetTodayQueryOptions = <TData = Awaited<ReturnType<typeof getToday>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getToday>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTodayQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getToday>>> = ({ signal }) => getToday({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getToday>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTodayQueryResult = NonNullable<Awaited<ReturnType<typeof getToday>>>
+export type GetTodayQueryError = ErrorType<Problem>
+
+
+export function useGetToday<TData = Awaited<ReturnType<typeof getToday>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getToday>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getToday>>,
+          TError,
+          Awaited<ReturnType<typeof getToday>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetToday<TData = Awaited<ReturnType<typeof getToday>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getToday>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getToday>>,
+          TError,
+          Awaited<ReturnType<typeof getToday>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetToday<TData = Awaited<ReturnType<typeof getToday>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getToday>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What is new to me, and the pull requests waiting on me
+ */
+
+export function useGetToday<TData = Awaited<ReturnType<typeof getToday>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getToday>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTodayQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type setMarkResponse204 = {
+  data: void
+  status: 204
+}
+
+export type setMarkResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type setMarkResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type setMarkResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type setMarkResponseSuccess = (setMarkResponse204) & {
+  headers: Headers;
+};
+export type setMarkResponseError = (setMarkResponse401 | setMarkResponse403 | setMarkResponse422) & {
+  headers: Headers;
+};
+
+export const getSetMarkUrl = () => {
+
+
+
+
+  return `/marks`
+}
+
+/**
+ * @summary Acknowledge, snooze, mark seen or mute, or take one off
+ */
+export const setMark = async (markBody: MarkBody, options?: Parameters<typeof apiFetch>[1]): Promise<setMarkResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<setMarkResponseSuccess>(getSetMarkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(markBody)
+  }
+);}
+
+
+
+
+
+export const getSetMarkMutationKey = () => ['setMark'] as const;
+
+export const getSetMarkMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMark>>, TError,SetMarkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMark>>, TError,SetMarkMutationVariables, TContext> => {
+
+const mutationKey = getSetMarkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMark>>, SetMarkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMark(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMarkMutationResult = NonNullable<Awaited<ReturnType<typeof setMark>>>
+    export type SetMarkMutationBody = MarkBody
+    export type SetMarkMutationError = ErrorType<Problem>
+    export type SetMarkMutationVariables = {data: MarkBody}
+
+    /**
+ * @summary Acknowledge, snooze, mark seen or mute, or take one off
+ */
+export const useSetMark = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMark>>, TError,SetMarkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMark>>,
+        TError,
+        SetMarkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMarkMutationOptions(options), queryClient);
     }
 
 export type syncNowResponse204 = {

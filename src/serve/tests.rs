@@ -50,6 +50,7 @@ fn start(tickets: Vec<Ticket>) -> Server {
         hosts: http::host_names(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
         origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
         roster: super::Roster::Holders,
+        database: std::path::PathBuf::new(),
         online: false,
     });
     thread::spawn(move || http::serve(bound, &shared));
@@ -156,6 +157,13 @@ fn every_answer_is_the_shape_the_document_gives_it() {
         json!(false),
         "offline, nothing is coming"
     );
+
+    let (status, attention) = send(&server, "GET", "/api/attention", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&attention, "Attention");
+    let (status, today) = send(&server, "GET", "/api/today", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&today, "Today");
 
     let (status, missing) = send(&server, "GET", "/api/items/99", None, &[]);
     assert_eq!(status, 404);
@@ -283,6 +291,7 @@ fn start_demo(dir: &std::path::Path) -> Server {
         hosts: http::host_names(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
         origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
         roster: super::Roster::Holders,
+        database: database.clone(),
         online: true,
     });
     let worker = crate::sync::SyncHandle::spawn(
@@ -434,6 +443,53 @@ fn a_bulk_edit_changes_every_item_and_a_comment_and_a_creation_land_as_notices()
         .find(|row| row["id"] == 3)
         .unwrap();
     assert_eq!(created["assignee"], json!("Avery"));
+}
+
+#[test]
+fn an_acknowledgement_hides_a_reason_and_acting_on_an_item_acknowledges_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    // Tagging an item Blocked from the board is acting on it: the reason it
+    // now has is acknowledged with the edit.
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/items/1/edit",
+        Some(json!({"field": "tags", "value": "Blocked", "rev": 1})),
+        &[],
+    );
+    assert_eq!(status, 200);
+    let (_, attention) = send(&server, "GET", "/api/attention", None, &[]);
+    let blocked = |attention: &Value| {
+        attention["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["item"] == 1 && entry["reason"] == "blocked")
+            .map(|entry| entry["status"].clone())
+    };
+    assert_eq!(blocked(&attention), Some(json!("acked")));
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/marks",
+        Some(json!({"subject": "1", "kind": "ack", "reason": "blocked", "clear": true})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let (_, attention) = send(&server, "GET", "/api/attention", None, &[]);
+    assert_eq!(blocked(&attention), Some(json!("open")));
+    // A comment is acting on it too.
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/items/1/comment",
+        Some(json!({"text": "Talked to the vendor"})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let (_, attention) = send(&server, "GET", "/api/attention", None, &[]);
+    assert_eq!(blocked(&attention), Some(json!("acked")));
 }
 
 #[test]

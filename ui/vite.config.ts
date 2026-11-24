@@ -8,6 +8,8 @@ export default defineConfig({
       "/": { css: 30, js: 300 },
       "/items": { css: 30, js: 300 },
       "/team": { css: 30, js: 300 },
+      "/today": { css: 30, js: 300 },
+      "/attention": { css: 30, js: 300 },
       "/items/73001": { css: 30, js: 285 },
     },
   }),

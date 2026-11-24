@@ -69,7 +69,7 @@ def parse(stamp_text: str) -> dt.datetime:
     return dt.datetime.strptime(stamp_text, "%Y-%m-%dT%H:%M:%S.000Z").replace(tzinfo=dt.timezone.utc)
 
 
-def revisions_of(rows, rng, now, calendar, current, comments, never_touched):
+def revisions_of(rows, rng, now, calendar, current, comments, never_touched, assigned_by):
     """Each work item's revisions, as the reporting-revisions feed would hold them, and its planning dates.
 
     Filed by the manager into the backlog or a sprint; assigned; started by its assignee; commented on while it is
@@ -99,7 +99,7 @@ def revisions_of(rows, rng, now, calendar, current, comments, never_touched):
         assigned_at = created + dt.timedelta(seconds=span * 0.1)
         untouched = item in never_touched
         if assignee is not None:
-            events.append((assigned_at, ME, start_state, assignee, first_sprint, 0))
+            events.append((assigned_at, assigned_by.get(item, ME), start_state, assignee, first_sprint, 0))
         for index, path in enumerate(carried_through[1:] + ([sprint] if carried_through else [])):
             events.append((assigned_at + dt.timedelta(days=14 * (index + 1)), ME, start_state, assignee, path, 0))
         if state in ("Doing", "Done") and not untouched:
@@ -161,6 +161,7 @@ def main() -> int:
     rows, relations, comments, history, links, prs, reviewers, pr_items = [], [], [], [], [], [], [], []
     next_id = [73000]
     never_touched = set()
+    assigned_by = {}
 
     def add(kind, title, *, state, assignee, area, iteration, parent=None, priority=None, tags="",
             created_days=30, changed_days=2):
@@ -233,8 +234,8 @@ def main() -> int:
             never_touched.add(add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS),
                                   iteration=current, created_days=12, changed_days=9))
         for _ in range(plan.get("new", 0)):
-            add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=current,
-                created_days=1, changed_days=0, priority=1)
+            assigned_by[add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS),
+                            iteration=current, created_days=1, changed_days=0, priority=1)] = rng.choice(DEVELOPERS)
         for _ in range(plan.get("nosprint", 0)):
             add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=PROJECT,
                 created_days=rng.randint(20, 50), changed_days=rng.randint(10, 30))
@@ -332,7 +333,7 @@ def main() -> int:
                              "Picked this up; the fixture data needs a refresh first.",
                              "<p>Picked this up; the fixture data needs a refresh first.</p>"))
 
-    revisions, plans = revisions_of(rows, rng, now, calendar, current, comments, never_touched)
+    revisions, plans = revisions_of(rows, rng, now, calendar, current, comments, never_touched, assigned_by)
     rows = [row + (json.dumps(plans.get(row[2], {})),) for row in rows]
 
     with db:
@@ -363,6 +364,9 @@ def main() -> int:
                    stamp(dt.datetime.combine(finish, dt.time(0), dt.timezone.utc)), 101 + i)
                   for i, (path, start, finish) in enumerate(calendar)]
         db.executemany("INSERT INTO classification_nodes VALUES (?,?,?,?,?,?)", nodes)
+        # The board's first run: work assigned before it is not new to me.
+        db.execute("CREATE TABLE IF NOT EXISTS local_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        db.execute("INSERT OR REPLACE INTO local_state VALUES ('new_baseline', ?)", (stamp(now - dt.timedelta(days=3)),))
         db.executemany("INSERT INTO sync_meta (key, value) VALUES (?, ?)",
                        [("organization", ORG), ("project", PROJECT), ("me_display_name", ME),
                         ("watermark_changed_at", max(row[16] for row in rows)),

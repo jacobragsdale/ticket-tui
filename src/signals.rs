@@ -28,6 +28,9 @@ const FIXED_RED: u32 = 5;
 /// Quiet, in working days, from which a card fades and the attention list
 /// asks about it.
 pub const QUIET_DAYS: u32 = 5;
+/// The work item types that hold other work rather than being worked, which
+/// have no age or quiet of their own.
+const PORTFOLIO_TYPES: [&str; 3] = ["Epic", "Feature", "Initiative"];
 /// How far back finished work counts toward the percentiles, in days.
 const HISTORY_DAYS: i64 = 183;
 
@@ -355,6 +358,11 @@ pub fn compute(inputs: &Inputs<'_>) -> SignalSet {
             .unwrap_or_default();
         let history = read_history(ticket, revisions, inputs);
         let class = category(inputs.states, &ticket.work_item_type, &ticket.state);
+        // An Epic or a Feature is a container: it is "in progress" for as long
+        // as anything under it is, which says nothing about whether it moves.
+        let portfolio = PORTFOLIO_TYPES
+            .iter()
+            .any(|kind| kind.eq_ignore_ascii_case(&ticket.work_item_type));
         let planning = &ticket.planning;
         let started_at = history
             .started_at
@@ -371,6 +379,7 @@ pub fn compute(inputs: &Inputs<'_>) -> SignalSet {
                 .unwrap_or(ticket.changed_at)
         });
         if class == StateCategory::Completed
+            && !portfolio
             && let (Some(start), Some(end)) = (started_at, finished_at)
             && end >= horizon
         {
@@ -408,11 +417,12 @@ pub fn compute(inputs: &Inputs<'_>) -> SignalSet {
             Signals {
                 parent: parents.get(&ticket.key.id).copied(),
                 children: children.get(&ticket.key.id).copied().unwrap_or_default(),
-                age: (open && started(class))
+                age: (open && started(class) && !portfolio)
                     .then(|| started_at.map_or(0, |start| days_between(start, inputs.now))),
                 age_band: 0,
                 moved: moved_at.map(|at| days_between(at, inputs.now)),
-                quiet: open.then(|| meaningful.map_or(0, |at| days_between(at, inputs.now))),
+                quiet: (open && !portfolio)
+                    .then(|| meaningful.map_or(0, |at| days_between(at, inputs.now))),
                 untouched,
                 assigned_days: history.assigned_at.map(|at| days_between(at, inputs.now)),
                 carried: u32::try_from(carried).unwrap_or(u32::MAX),

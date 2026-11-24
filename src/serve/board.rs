@@ -46,6 +46,10 @@ pub struct Loaded {
     pub revisions: Vec<crate::model::Revision>,
     /// The tag that marks a work item blocked, from `[serve]`.
     pub blocked_tag: String,
+    /// This machine's marks: acknowledged, snoozed, seen.
+    pub marks: Vec<crate::model::Mark>,
+    /// When the board first ran here: nothing assigned before it is new.
+    pub new_baseline: Option<Timestamp>,
 }
 
 /// One work item as the page draws it.
@@ -116,6 +120,8 @@ pub struct Board {
     pub documents: Arc<SearchDocuments>,
     /// Every row's signals, computed when the rows change or the clock moves.
     pub signals: Arc<SignalSet>,
+    /// The work items new to me, which `is:new` reads.
+    pub new_to_me: Arc<std::collections::HashSet<i64>>,
 }
 
 impl Board {
@@ -139,6 +145,12 @@ impl Board {
         let signals = Arc::new(signals_of(&data, Timestamp::now()));
         let rows = rows_of(&data, &signals);
         self.signals = signals;
+        self.new_to_me = Arc::new(
+            super::attention::new_to_me(&data, data.new_baseline)
+                .into_iter()
+                .map(|entry| entry.id)
+                .collect(),
+        );
         self.data = Arc::new(data);
         self.index = self
             .data
@@ -264,6 +276,7 @@ impl Board {
             .with_sprints(calendar_of(data))
             .with_repos(filter::repos_by_item(&data.graph.artifacts, name_of))
             .with_signals(Arc::clone(&self.signals))
+            .with_new_to_me(Arc::clone(&self.new_to_me))
     }
 }
 
@@ -285,6 +298,8 @@ fn clone_loaded(data: &Loaded) -> Loaded {
         project: data.project.clone(),
         revisions: data.revisions.clone(),
         blocked_tag: data.blocked_tag.clone(),
+        marks: data.marks.clone(),
+        new_baseline: data.new_baseline,
     }
 }
 

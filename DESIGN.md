@@ -2073,6 +2073,9 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `POST /api/bulk` | `{ids, field, value}`: the same field on many work items, each against the revision the board holds |
 | `POST /api/items/{id}/comment` | `{text}`, Markdown: a comment, queued (`204`); it lands as a notice and in the details |
 | `POST /api/items` | `{type, title, assignee?, iteration?, area?, priority?, tags?, parent?}`: a new work item, queued (`204`) |
+| `GET /api/attention` | Every Attention entry, with its reason in words, its rule, and whether it is open, acknowledged or snoozed |
+| `GET /api/today` | What is new to me (with who assigned it, when) and the pull requests waiting on me |
+| `POST /api/marks` | `{subject, kind, reason?, until?, clear?}`: acknowledge, snooze, mark seen or mute a work item (its id) or a person (`person:NAME`), or take the mark off |
 | `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
 | `GET /api/openapi.json` | The OpenAPI document |
 
@@ -2156,6 +2159,49 @@ progress keeps their row. The sprint picker narrows to a sprint (the current
 one by default; work in progress shows whatever its sprint), and two toggles
 hide Done and the people with nothing on the board. Dragging a card across
 columns changes its state, across rows its assignee.
+
+### Today and Attention
+
+**Today** (`/today`) is the landing page unless `[serve] landing` says
+otherwise. *New to me* lists every open item assigned to me since I last
+marked it seen, with who assigned it and when, read from the revisions feed;
+nothing assigned before the board first ran here (`local_state`'s
+`new_baseline`) counts, so the first run does not list everything I hold.
+`Seen`, or any edit or comment on the item from the board, takes it out.
+*Needs me* lists the reviews I owe, and my pull requests with changes asked
+for or a failed build. Under them is my open work: blocked, in progress (the
+longest-running first), this sprint not started, leftovers in past sprints,
+work in no sprint, and later sprints.
+
+**Attention** (`/attention`) is one list, grouped by person, of what has
+slipped, each with its reason:
+
+| Reason | When |
+|---|---|
+| Stuck | `is:stuck` |
+| Quiet | In progress, quiet 5 working days or more |
+| Never touched | `is:untouched`, assigned more than 3 working days ago |
+| Carried | Open, carried through 2 sprints or more |
+| Unplanned | Assigned to someone on the roster, open, in no sprint (Epics aside) |
+| In sprint, unowned | In the current sprint, nobody on it |
+| Blocked | `is:blocked` |
+| Review waiting | A linked pull request open over 2 working days without its votes, or failing |
+| Over limit | A person with more in progress than `wip_limit` |
+| Idle | A person with nothing in progress |
+
+An Epic, a Feature or an Initiative holds other work and has no age or quiet
+of its own. `Ack` (`Shift-A`) acknowledges every reason on the line: it is
+hidden for 3 working days and comes back if the reason still holds.
+`Snooze` (`Shift-H` for 3 working days) hides it until a date, or until
+something happens on the item, whichever comes first. An edit or a comment on
+an item from anywhere on the board acknowledges every reason it is open for
+and marks it seen: acting is acknowledging. The sidebar counts what is new on
+Today and what is open on Attention.
+
+The marks live in `local_marks`, beside `local_state` and `local_views`, in
+tables no pull and no schema rebuild clears: every open creates them when they
+are missing and leaves them alone otherwise. Nothing in them is sent to Azure
+DevOps.
 
 ### Working on the page
 
@@ -2313,6 +2359,12 @@ to match — the letters have to sit together, in order.
 
 The application uses WAL mode and a busy timeout so external SQLite readers can
 query the cache while the TUI is running.
+
+`local_marks` (`subject`, `kind`, `reason`, `until`, `created_at`),
+`local_state` (`key`, `value`) and `local_views` (`name`, `body`, `position`,
+`updated_at`) are this machine's own: the web board's marks, its first run and
+its saved views. The schema rebuild above drops every other table and leaves
+these, which every open creates when they are missing.
 
 `<database>.sync.lock` beside the file is held by whichever process pulls into
 it; see [One process pulls](#one-process-pulls).

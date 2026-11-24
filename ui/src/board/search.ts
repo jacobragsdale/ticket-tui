@@ -77,11 +77,33 @@ function validateTeamSearch(raw: Readonly<Record<string, unknown>>): TeamSearch 
   };
 }
 
+/** Today's search parameters: the chosen item. */
+interface TodaySearch {
+  readonly sel?: number | undefined;
+}
+
+function validateTodaySearch(raw: Readonly<Record<string, unknown>>): TodaySearch {
+  return { sel: selection(raw["sel"]) };
+}
+
+/** Attention's search parameters: the chosen entry, by its subject and reason. */
+interface AttentionSearch {
+  readonly entry?: string | undefined;
+}
+
+function validateAttentionSearch(raw: Readonly<Record<string, unknown>>): AttentionSearch {
+  return { entry: typeof raw["entry"] === "string" ? raw["entry"] : undefined };
+}
+
 export {
   itemsView,
+  validateAttentionSearch,
   validateItemsSearch,
   validateTeamSearch,
+  validateTodaySearch,
+  type AttentionSearch,
   type ItemsSearch,
   type ItemsView,
   type TeamSearch,
+  type TodaySearch,
 };

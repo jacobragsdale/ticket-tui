@@ -53,6 +53,19 @@ pub struct Ticket {
     pub planning: Planning,
 }
 
+/// A mark only this machine keeps, on a work item (`subject` its id) or a
+/// person (`person:NAME`): `ack` with the attention `reason` it acknowledges,
+/// `snooze` until a date or new activity, `seen` for work new to me, `mute`.
+/// Times are RFC 3339.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Mark {
+    pub subject: String,
+    pub kind: String,
+    pub reason: String,
+    pub until: Option<String>,
+    pub created_at: String,
+}
+
 /// One revision of a work item as the reporting-revisions feed reads it: the
 /// fields the web board's signals follow, as they stood after that revision.
 /// A field the revision left empty is `None`.

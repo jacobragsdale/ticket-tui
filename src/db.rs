@@ -298,6 +298,31 @@ CREATE TABLE work_item_revisions (
 );
 ";
 
+/// What is only this machine's: the web board's marks on work items and
+/// people, its saved views, and its read lines. Azure DevOps holds none of it,
+/// so no pull clears it and no schema rebuild drops it: every open creates
+/// what is missing and leaves the rest alone.
+const LOCAL_SCHEMA: &str = r"
+CREATE TABLE IF NOT EXISTS local_marks (
+    subject    TEXT NOT NULL,
+    kind       TEXT NOT NULL,
+    reason     TEXT NOT NULL DEFAULT '',
+    until      TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (subject, kind, reason)
+);
+CREATE TABLE IF NOT EXISTS local_state (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS local_views (
+    name       TEXT PRIMARY KEY,
+    body       TEXT NOT NULL,
+    position   INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+";
+
 /// `sync_meta`, `work_item_type_states`, `work_item_types`, `identities`, and
 /// `classification_nodes` are deliberately absent: they describe the sync, the
 /// project's process, the people in it, and the trees its work is planned into,
@@ -326,6 +351,9 @@ impl SqliteTicketRepository {
         }
         let connection = connect(&path)?;
         let schema_rebuilt = ensure_current_schema(&connection)?;
+        connection
+            .execute_batch(LOCAL_SCHEMA)
+            .context("failed to create the local tables")?;
         Ok(Self {
             connection,
             path,
@@ -346,6 +374,10 @@ impl SqliteTicketRepository {
             schema_rebuilt: false,
         };
         repository.assert_current_schema()?;
+        repository
+            .connection
+            .execute_batch(LOCAL_SCHEMA)
+            .context("failed to create the local tables")?;
         Ok(repository)
     }
 
@@ -1349,6 +1381,75 @@ impl SqliteTicketRepository {
             out.push(revision);
         }
         Ok(out)
+    }
+
+    /// Every local mark: acknowledged, snoozed, seen, muted, reminded.
+    pub fn load_marks(&self) -> Result<Vec<crate::model::Mark>> {
+        let mut statement = self
+            .connection
+            .prepare("SELECT subject, kind, reason, until, created_at FROM local_marks")?;
+        let rows = statement.query_map([], |row| {
+            Ok(crate::model::Mark {
+                subject: row.get(0)?,
+                kind: row.get(1)?,
+                reason: row.get(2)?,
+                until: row.get(3)?,
+                created_at: row.get(4)?,
+            })
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+            .context("failed to load local marks")
+    }
+
+    /// Sets one mark, replacing one of the same subject, kind and reason.
+    pub fn set_mark(&mut self, mark: &crate::model::Mark) -> Result<()> {
+        self.connection.execute(
+            "INSERT OR REPLACE INTO local_marks (subject, kind, reason, until, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                mark.subject,
+                mark.kind,
+                mark.reason,
+                mark.until,
+                mark.created_at
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Takes marks off: of one kind on a subject, and with a reason only that
+    /// reason's.
+    pub fn clear_marks(&mut self, subject: &str, kind: &str, reason: Option<&str>) -> Result<()> {
+        match reason {
+            Some(reason) => self.connection.execute(
+                "DELETE FROM local_marks WHERE subject = ?1 AND kind = ?2 AND reason = ?3",
+                params![subject, kind, reason],
+            )?,
+            None => self.connection.execute(
+                "DELETE FROM local_marks WHERE subject = ?1 AND kind = ?2",
+                params![subject, kind],
+            )?,
+        };
+        Ok(())
+    }
+
+    pub fn local_state(&self, key: &str) -> Result<Option<String>> {
+        self.connection
+            .query_row(
+                "SELECT value FROM local_state WHERE key = ?1",
+                [key],
+                |row| row.get(0),
+            )
+            .optional()
+            .context("failed to read local state")
+    }
+
+    pub fn set_local_state(&mut self, key: &str, value: &str) -> Result<()> {
+        self.connection.execute(
+            "INSERT OR REPLACE INTO local_state (key, value) VALUES (?1, ?2)",
+            params![key, value],
+        )?;
+        Ok(())
     }
 
     pub fn stored_ids(&self) -> Result<HashSet<i64>> {
