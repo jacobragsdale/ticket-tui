@@ -63,7 +63,7 @@ S["Iteration"] = obj("Iteration", {
     "path": STR, "name": STR, "start": nullable("string"), "finish": nullable("string"),
     "bucket": {"anyOf": [ref("SprintBucket"), {"type": "null"}]},
 })
-S["SyncState"] = enum("SyncState", ["offline", "idle", "syncing", "failed", "paused", "follower"])
+S["SyncState"] = enum("SyncState", ["offline", "idle", "syncing", "failed", "paused", "follower", "demo"])
 S["SyncStatus"] = obj("SyncStatus", {"state": ref("SyncState"), "lastSyncedAt": nullable("string"), "message": nullable("string")})
 S["Landing"] = enum("Landing", ["today", "team", "items"])
 S["Settings"] = obj("Settings", {"landing": ref("Landing"), "wipLimit": INT, "blockedTag": STR, "staleDays": INT})
@@ -98,10 +98,23 @@ S["PullRequestRef"] = obj("PullRequestRef", {
 })
 S["BranchRef"] = obj("BranchRef", {"repo": STR, "name": STR})
 S["ItemDetail"] = obj("ItemDetail", {
-    "row": ref("Row"), "description": STR, "acceptanceCriteria": STR, "detailsLoading": BOOL,
+    "row": ref("Row"), "description": STR, "acceptanceCriteria": STR, "descriptionMarkdown": STR,
+    "acceptanceCriteriaMarkdown": STR, "detailsLoading": BOOL,
     "comments": array(ref("Comment")), "history": array(ref("Change")), "ancestors": array(ref("ItemRef")),
     "children": array(ref("ItemRef")), "pullRequests": array(ref("PullRequestRef")), "branches": array(ref("BranchRef")),
 })
+S["Field"] = enum("Field", ["state", "title", "assignee", "priority", "tags", "iteration", "area", "description",
+                           "acceptanceCriteria"])
+S["EditBody"] = obj("EditBody", {"field": ref("Field"), "value": nullable("string"), "rev": INT})
+S["BulkBody"] = obj("BulkBody", {"ids": array(INT), "field": ref("Field"), "value": nullable("string")})
+S["Undo"] = obj("Undo", {"id": INT, "field": ref("Field"), "value": nullable("string")})
+S["EditResult"] = obj("EditResult", {"rows": array(ref("Row")), "undo": array(ref("Undo"))})
+S["CommentBody"] = obj("CommentBody", {"text": STR})
+S["CreateBody"] = obj("CreateBody", {
+    "type": STR, "title": STR, "assignee": nullable("string"), "iteration": nullable("string"),
+    "area": nullable("string"), "priority": nullable("integer"), "tags": nullable("string"),
+    "parent": nullable("integer"),
+}, required=["type", "title"])
 S["Problem"] = {
     "title": "Problem", "type": "object",
     "properties": {"type": STR, "title": STR, "status": INT, "detail": STR},
@@ -138,6 +151,32 @@ P = {
         "operationId": "get_item", "summary": "One work item's details",
         "parameters": [{"name": "id", "in": "path", "required": True, "schema": INT}],
         "responses": {"200": ok(ref("ItemDetail")), "401": PROBLEM, "404": PROBLEM},
+    }},
+    "/items/{id}/edit": {"post": {
+        "operationId": "edit_item", "summary": "Change one field; on the board at once, to Azure DevOps behind it",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": INT}],
+        "requestBody": body(ref("EditBody")),
+        "responses": {"200": ok(ref("EditResult")), "401": PROBLEM, "403": PROBLEM, "404": PROBLEM,
+                      "409": PROBLEM, "422": PROBLEM},
+    }},
+    "/bulk": {"post": {
+        "operationId": "edit_items", "summary": "Change one field on many work items",
+        "requestBody": body(ref("BulkBody")),
+        "responses": {"200": ok(ref("EditResult")), "401": PROBLEM, "403": PROBLEM, "404": PROBLEM,
+                      "409": PROBLEM, "422": PROBLEM},
+    }},
+    "/items/{id}/comment": {"post": {
+        "operationId": "comment_on_item", "summary": "Post a comment; it lands as a notice and in the details",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": INT}],
+        "requestBody": body(ref("CommentBody")),
+        "responses": {"204": {"description": "Queued"}, "401": PROBLEM, "403": PROBLEM, "404": PROBLEM,
+                      "409": PROBLEM, "422": PROBLEM},
+    }},
+    "/items": {"post": {
+        "operationId": "create_item", "summary": "Create a work item; it lands as a notice and a new row",
+        "requestBody": body(ref("CreateBody")),
+        "responses": {"204": {"description": "Queued"}, "401": PROBLEM, "403": PROBLEM, "409": PROBLEM,
+                      "422": PROBLEM},
     }},
     "/sync": {"post": {
         "operationId": "sync_now", "summary": "Pull from Azure DevOps now",

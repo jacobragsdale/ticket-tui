@@ -6,12 +6,18 @@
  */
 
 export * from './branchRef.zod.ts';
+export * from './bulkBody.zod.ts';
 export * from './change.zod.ts';
 export * from './changes.zod.ts';
 export * from './codeState.zod.ts';
 export * from './comment.zod.ts';
+export * from './commentBody.zod.ts';
+export * from './createBody.zod.ts';
+export * from './editBody.zod.ts';
+export * from './editResult.zod.ts';
 export * from './facet.zod.ts';
 export * from './facetValue.zod.ts';
+export * from './field.zod.ts';
 export * from './getChangesParams.zod.ts';
 export * from './itemDetail.zod.ts';
 export * from './itemRef.zod.ts';
@@ -33,4 +39,5 @@ export * from './stateOption.zod.ts';
 export * from './syncState.zod.ts';
 export * from './syncStatus.zod.ts';
 export * from './typeStates.zod.ts';
+export * from './undo.zod.ts';
 export * from './vote.zod.ts';

@@ -16,6 +16,8 @@ export const ItemDetail = zod.object({
   "row": Row,
   "description": zod.string(),
   "acceptanceCriteria": zod.string(),
+  "descriptionMarkdown": zod.string(),
+  "acceptanceCriteriaMarkdown": zod.string(),
   "detailsLoading": zod.boolean(),
   "comments": zod.array(Comment),
   "history": zod.array(Change),

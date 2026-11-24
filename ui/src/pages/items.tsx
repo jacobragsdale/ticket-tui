@@ -6,7 +6,7 @@
 
 import { ErrorAlert, Input, Page, Skeleton, useShortcut } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { useSyncNow } from "#api/client.ts";
@@ -16,6 +16,8 @@ import { byRecency } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
 import { useBoard } from "#board/store.ts";
 import { Detail } from "#components/detail.tsx";
+import { useItemActions } from "#board/item-actions.ts";
+import type { ItemActions } from "#board/item-actions.ts";
 import { ItemBoard } from "#components/item-board.tsx";
 import { ItemsToolbar } from "#components/items-toolbar.tsx";
 import { RowList } from "#components/row-list.tsx";
@@ -25,6 +27,20 @@ const route = getRouteApi("/items");
 /** The query the server is asked: what was typed, narrowed to the chosen area. */
 function effectiveQuery(query: string, area: string): string {
   return area === "" ? query : `${query} area:"${area.replaceAll('"', String.raw`\"`)}"`;
+}
+
+/** How long finished work stays on a board, in days. */
+const doneShownFor = 3;
+const dayMs = 86_400_000;
+
+/** Whether a row is open, or finished within the last few days, which a board's Done column shows. */
+function recentOrOpen(row: RowOutput): boolean {
+  if (row.category !== "Completed" && row.category !== "Removed") {
+    return true;
+  }
+  return (
+    row.category === "Completed" && Date.now() - Date.parse(row.changedAt) < doneShownFor * dayMs
+  );
 }
 
 /** The rows the query matched, in the server's order when it ranked them and newest change first when not. */
@@ -99,12 +115,15 @@ function useItems(): {
 } {
   const view = itemsView(route.useSearch());
   const board = useBoard();
+  // A board keeps a Done column, so it asks for finished work too and shows what finished recently.
+  const onBoard = view.layout === "board" && !view.finished;
   const matches = useMatches(
     effectiveQuery(view.query, view.area),
-    view.finished,
+    view.finished || onBoard,
     board.snapshot?.seq,
   );
-  return { board, matches, rows: matchedRows(matches.result, board.byId), view };
+  const rows = matchedRows(matches.result, board.byId);
+  return { board, matches, rows: onBoard ? rows.filter((row) => recentOrOpen(row)) : rows, view };
 }
 
 /** Choosing an item puts it in the panel; opening it goes to its page. */
@@ -123,12 +142,90 @@ function useItemNavigation(): {
   };
 }
 
+/** The panel beside a list: the chosen item's details, editable in place. */
+function ItemPanel({
+  id,
+  row,
+  actions,
+}: {
+  readonly id: number;
+  readonly row: RowOutput | undefined;
+  readonly actions: ItemActions;
+}): ReactElement {
+  return (
+    <aside aria-label="Item" className="w-96 shrink-0 overflow-auto border-l border-border pl-3">
+      <Detail
+        id={id}
+        row={row}
+        onEditField={actions.handleEditField}
+        onComment={(text) => {
+          actions.comment(id, text);
+        }}
+        onSaveText={(field, text) => {
+          actions.edit([id], field, text);
+        }}
+      />
+    </aside>
+  );
+}
+
+/** The work items an action acts on: the selection, or the chosen item when nothing is selected. */
+function targetsOf(
+  selection: ReadonlySet<number>,
+  chosen: number | undefined,
+  byId: ReadonlyMap<number, RowOutput>,
+): readonly RowOutput[] {
+  const chosenOnly = chosen === undefined ? [] : [chosen];
+  const ids = selection.size > 0 ? [...selection] : chosenOnly;
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row === undefined ? [] : [row];
+  });
+}
+
+/** The selection `x` builds, for an action on many items at once. */
+function useSelection(chosen: number | undefined): {
+  readonly selection: ReadonlySet<number>;
+  readonly toggle: (id: number) => void;
+} {
+  const [selection, setSelection] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (id: number): void => {
+    setSelection((before) => {
+      const next = new Set(before);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+  useShortcut("x", "Select the item", () => {
+    if (chosen !== undefined) {
+      toggle(chosen);
+    }
+  });
+  useShortcut("mod+a", "Clear the selection", () => {
+    setSelection(new Set());
+  });
+  return { selection, toggle };
+}
+
 function ItemsPage(): ReactElement {
   const { view, board, matches, rows } = useItems();
   const navigate = useNavigate({ from: "/items" });
   const input = useRef<HTMLInputElement>(null);
   useItemKeys(rows, view.sel, input);
-  const layout = { ...useItemNavigation(), grouping: view.group, rows, selected: view.sel };
+  const { selection, toggle } = useSelection(view.sel);
+  const actions = useItemActions(board.snapshot, targetsOf(selection, view.sel, board.byId));
+  const layout = {
+    ...useItemNavigation(),
+    grouping: view.group,
+    rows,
+    selected: view.sel,
+    selection,
+    toggle,
+  };
   return (
     <Page
       title="Items"
@@ -154,20 +251,23 @@ function ItemsPage(): ReactElement {
           }
         }}
       />
-      <p className="text-xs text-muted-foreground">{summary(rows.length, matches.result)}</p>
+      {actions.dialog}
+      <p className="text-xs text-muted-foreground">
+        {summary(rows.length, matches.result)}
+        {selection.size > 0 ? ` · ${String(selection.size)} selected (x toggles, ⌃A clears)` : ""}
+      </p>
       <ErrorAlert error={board.error ?? matches.error} />
       {board.snapshot === undefined ? (
         <Skeleton className="h-40 w-full" />
       ) : (
         <div className="flex min-h-0 flex-1 gap-3">
-          {view.layout === "board" ? <ItemBoard {...layout} /> : <RowList {...layout} />}
+          {view.layout === "board" ? (
+            <ItemBoard {...layout} snapshot={board.snapshot} edit={actions.edit} />
+          ) : (
+            <RowList {...layout} />
+          )}
           {view.sel === undefined ? null : (
-            <aside
-              aria-label="Item"
-              className="w-96 shrink-0 overflow-auto border-l border-border pl-3"
-            >
-              <Detail id={view.sel} row={board.byId.get(view.sel)} />
-            </aside>
+            <ItemPanel id={view.sel} row={board.byId.get(view.sel)} actions={actions} />
           )}
         </div>
       )}

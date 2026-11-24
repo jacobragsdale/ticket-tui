@@ -20,6 +20,7 @@ import type {
 
 import {
   CodeState,
+  Field,
   Landing,
   NoticeKind,
   PullRequestStatus,
@@ -28,7 +29,12 @@ import {
   SyncState
 } from './model';
 import type {
+  BulkBody,
   Changes,
+  CommentBody,
+  CreateBody,
+  EditBody,
+  EditResult,
   ItemDetail,
   Problem,
   QueryRequest,
@@ -70,16 +76,85 @@ export const getQueryItemsResponseMock403 = (overrideResponse: Partial<Extract<P
 
 export const getQueryItemsResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
-export const getGetItemResponseMock = (overrideResponse: Partial<Extract<ItemDetail, object>> = {}): ItemDetail => ({row: {id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()}, description: faker.string.alpha({length: {min: 10, max: 20}}), acceptanceCriteria: faker.string.alpha({length: {min: 10, max: 20}}), detailsLoading: faker.datatype.boolean(), comments: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), author: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', text: faker.string.alpha({length: {min: 10, max: 20}})})), history: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({revision: faker.number.int(), changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedBy: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), field: faker.string.alpha({length: {min: 10, max: 20}}), oldValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), newValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ancestors: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), children: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), repo: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(PullRequestStatus.options), draft: faker.datatype.boolean(), url: faker.string.alpha({length: {min: 10, max: 20}}), createdBy: faker.string.alpha({length: {min: 10, max: 20}}), votes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), vote: faker.number.int(), required: faker.datatype.boolean()})), build: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), branches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({repo: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+export const getGetItemResponseMock = (overrideResponse: Partial<Extract<ItemDetail, object>> = {}): ItemDetail => ({row: {id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()}, description: faker.string.alpha({length: {min: 10, max: 20}}), acceptanceCriteria: faker.string.alpha({length: {min: 10, max: 20}}), descriptionMarkdown: faker.string.alpha({length: {min: 10, max: 20}}), acceptanceCriteriaMarkdown: faker.string.alpha({length: {min: 10, max: 20}}), detailsLoading: faker.datatype.boolean(), comments: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), author: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', text: faker.string.alpha({length: {min: 10, max: 20}})})), history: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({revision: faker.number.int(), changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedBy: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), field: faker.string.alpha({length: {min: 10, max: 20}}), oldValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), newValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ancestors: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), children: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), repo: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(PullRequestStatus.options), draft: faker.datatype.boolean(), url: faker.string.alpha({length: {min: 10, max: 20}}), createdBy: faker.string.alpha({length: {min: 10, max: 20}}), votes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), vote: faker.number.int(), required: faker.datatype.boolean()})), build: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), branches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({repo: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
 
 
-export const getGetItemResponseMock200 = (overrideResponse: Partial<Extract<ItemDetail, object>> = {}): ItemDetail => ({row: {id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()}, description: faker.string.alpha({length: {min: 10, max: 20}}), acceptanceCriteria: faker.string.alpha({length: {min: 10, max: 20}}), detailsLoading: faker.datatype.boolean(), comments: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), author: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', text: faker.string.alpha({length: {min: 10, max: 20}})})), history: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({revision: faker.number.int(), changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedBy: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), field: faker.string.alpha({length: {min: 10, max: 20}}), oldValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), newValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ancestors: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), children: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), repo: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(PullRequestStatus.options), draft: faker.datatype.boolean(), url: faker.string.alpha({length: {min: 10, max: 20}}), createdBy: faker.string.alpha({length: {min: 10, max: 20}}), votes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), vote: faker.number.int(), required: faker.datatype.boolean()})), build: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), branches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({repo: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+export const getGetItemResponseMock200 = (overrideResponse: Partial<Extract<ItemDetail, object>> = {}): ItemDetail => ({row: {id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()}, description: faker.string.alpha({length: {min: 10, max: 20}}), acceptanceCriteria: faker.string.alpha({length: {min: 10, max: 20}}), descriptionMarkdown: faker.string.alpha({length: {min: 10, max: 20}}), acceptanceCriteriaMarkdown: faker.string.alpha({length: {min: 10, max: 20}}), detailsLoading: faker.datatype.boolean(), comments: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), author: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', text: faker.string.alpha({length: {min: 10, max: 20}})})), history: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({revision: faker.number.int(), changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedBy: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), field: faker.string.alpha({length: {min: 10, max: 20}}), oldValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), newValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ancestors: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), children: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options)})), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), repo: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(PullRequestStatus.options), draft: faker.datatype.boolean(), url: faker.string.alpha({length: {min: 10, max: 20}}), createdBy: faker.string.alpha({length: {min: 10, max: 20}}), votes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), vote: faker.number.int(), required: faker.datatype.boolean()})), build: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), branches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({repo: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
 
 
 export const getGetItemResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
 
 export const getGetItemResponseMock404 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getEditItemResponseMock = (overrideResponse: Partial<Extract<EditResult, object>> = {}): EditResult => ({rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()})), undo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), field: faker.helpers.arrayElement(Field.options), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ...overrideResponse})
+
+
+export const getEditItemResponseMock200 = (overrideResponse: Partial<Extract<EditResult, object>> = {}): EditResult => ({rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()})), undo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), field: faker.helpers.arrayElement(Field.options), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ...overrideResponse})
+
+
+export const getEditItemResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemResponseMock404 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemResponseMock409 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getEditItemsResponseMock = (overrideResponse: Partial<Extract<EditResult, object>> = {}): EditResult => ({rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()})), undo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), field: faker.helpers.arrayElement(Field.options), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ...overrideResponse})
+
+
+export const getEditItemsResponseMock200 = (overrideResponse: Partial<Extract<EditResult, object>> = {}): EditResult => ({rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int()})), undo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), field: faker.helpers.arrayElement(Field.options), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ...overrideResponse})
+
+
+export const getEditItemsResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemsResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemsResponseMock404 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemsResponseMock409 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getEditItemsResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+
+export const getCommentOnItemResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCommentOnItemResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCommentOnItemResponseMock404 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCommentOnItemResponseMock409 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCommentOnItemResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+
+export const getCreateItemResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCreateItemResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCreateItemResponseMock409 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getCreateItemResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
 
 
@@ -293,6 +368,345 @@ export const getGetItemMockHandler404 = (overrideResponse?: Problem | ((info: Pa
   }, options)
 }
 
+export const getEditItemMockHandler = (overrideResponse?: EditResult | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<EditResult> | EditResult), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditItemMockHandler200 = (overrideResponse?: EditResult | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<EditResult> | EditResult), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditItemMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemMockHandler404 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemMockHandler409 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemMockHandler422 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, EditBody>('*/items/:id/edit', async (info: Parameters<HttpResponseResolver<{ id: string }, EditBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemResponseMock422(),
+      { status: 422, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getEditItemsMockHandler = (overrideResponse?: EditResult | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<EditResult> | EditResult), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditItemsMockHandler200 = (overrideResponse?: EditResult | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<EditResult> | EditResult), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditItemsMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemsMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemsMockHandler404 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemsMockHandler409 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditItemsMockHandler422 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkBody>('*/bulk', async (info: Parameters<HttpResponseResolver<PathParams, BulkBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditItemsResponseMock422(),
+      { status: 422, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getCommentOnItemMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getCommentOnItemMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getCommentOnItemMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommentOnItemResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCommentOnItemMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommentOnItemResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCommentOnItemMockHandler404 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommentOnItemResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCommentOnItemMockHandler409 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommentOnItemResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCommentOnItemMockHandler422 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CommentBody>('*/items/:id/comment', async (info: Parameters<HttpResponseResolver<{ id: string }, CommentBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommentOnItemResponseMock422(),
+      { status: 422, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getCreateItemMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateBody>('*/items', async (info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getCreateItemMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateBody>('*/items', async (info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getCreateItemMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateBody>('*/items', async (info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateItemResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCreateItemMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateBody>('*/items', async (info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateItemResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCreateItemMockHandler409 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateBody>('*/items', async (info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateItemResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCreateItemMockHandler422 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateBody>('*/items', async (info: Parameters<HttpResponseResolver<PathParams, CreateBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateItemResponseMock422(),
+      { status: 422, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getSyncNowMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.post('*/sync', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -344,5 +758,9 @@ export const getTicketTuiServeMock = () => [
   getGetChangesMockHandler(),
   getQueryItemsMockHandler(),
   getGetItemMockHandler(),
+  getEditItemMockHandler(),
+  getEditItemsMockHandler(),
+  getCommentOnItemMockHandler(),
+  getCreateItemMockHandler(),
   getSyncNowMockHandler()
 ]

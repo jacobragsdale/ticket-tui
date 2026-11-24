@@ -25,11 +25,16 @@ import type {
 
 import {
   Changes,
+  EditResult,
   ItemDetail,
   QueryResult,
   Snapshot
 } from './model';
 import type {
+  BulkBody,
+  CommentBody,
+  CreateBody,
+  EditBody,
   GetChangesParams,
   Problem,
   QueryRequest
@@ -547,6 +552,505 @@ export function useGetItem<TData = Awaited<ReturnType<typeof getItem>>, TError =
 
 
 
+
+export type editItemResponse200 = {
+  data: EditResult
+  status: 200
+}
+
+export type editItemResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type editItemResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type editItemResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type editItemResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type editItemResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type editItemResponseSuccess = (editItemResponse200) & {
+  headers: Headers;
+};
+export type editItemResponseError = (editItemResponse401 | editItemResponse403 | editItemResponse404 | editItemResponse409 | editItemResponse422) & {
+  headers: Headers;
+};
+
+export const getEditItemUrl = (id: number,) => {
+
+
+
+
+  return `/items/${id}/edit`
+}
+
+/**
+ * @summary Change one field; on the board at once, to Azure DevOps behind it
+ */
+export const editItem = async (id: number,
+    editBody: EditBody, options?: Parameters<typeof apiFetch>[1]): Promise<editItemResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<editItemResponseSuccess>(getEditItemUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(editBody),
+    schema: EditResult
+  }
+);}
+
+
+
+
+
+export const getEditItemMutationKey = () => ['editItem'] as const;
+
+export const getEditItemMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editItem>>, TError,EditItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editItem>>, TError,EditItemMutationVariables, TContext> => {
+
+const mutationKey = getEditItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editItem>>, EditItemMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editItem(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditItemMutationResult = NonNullable<Awaited<ReturnType<typeof editItem>>>
+    export type EditItemMutationBody = EditBody
+    export type EditItemMutationError = ErrorType<Problem>
+    export type EditItemMutationVariables = {id: number;data: EditBody}
+
+    /**
+ * @summary Change one field; on the board at once, to Azure DevOps behind it
+ */
+export const useEditItem = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editItem>>, TError,EditItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editItem>>,
+        TError,
+        EditItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditItemMutationOptions(options), queryClient);
+    }
+
+export type editItemsResponse200 = {
+  data: EditResult
+  status: 200
+}
+
+export type editItemsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type editItemsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type editItemsResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type editItemsResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type editItemsResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type editItemsResponseSuccess = (editItemsResponse200) & {
+  headers: Headers;
+};
+export type editItemsResponseError = (editItemsResponse401 | editItemsResponse403 | editItemsResponse404 | editItemsResponse409 | editItemsResponse422) & {
+  headers: Headers;
+};
+
+export const getEditItemsUrl = () => {
+
+
+
+
+  return `/bulk`
+}
+
+/**
+ * @summary Change one field on many work items
+ */
+export const editItems = async (bulkBody: BulkBody, options?: Parameters<typeof apiFetch>[1]): Promise<editItemsResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<editItemsResponseSuccess>(getEditItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bulkBody),
+    schema: EditResult
+  }
+);}
+
+
+
+
+
+export const getEditItemsMutationKey = () => ['editItems'] as const;
+
+export const getEditItemsMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editItems>>, TError,EditItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editItems>>, TError,EditItemsMutationVariables, TContext> => {
+
+const mutationKey = getEditItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editItems>>, EditItemsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  editItems(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditItemsMutationResult = NonNullable<Awaited<ReturnType<typeof editItems>>>
+    export type EditItemsMutationBody = BulkBody
+    export type EditItemsMutationError = ErrorType<Problem>
+    export type EditItemsMutationVariables = {data: BulkBody}
+
+    /**
+ * @summary Change one field on many work items
+ */
+export const useEditItems = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editItems>>, TError,EditItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editItems>>,
+        TError,
+        EditItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditItemsMutationOptions(options), queryClient);
+    }
+
+export type commentOnItemResponse204 = {
+  data: void
+  status: 204
+}
+
+export type commentOnItemResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type commentOnItemResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type commentOnItemResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type commentOnItemResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type commentOnItemResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type commentOnItemResponseSuccess = (commentOnItemResponse204) & {
+  headers: Headers;
+};
+export type commentOnItemResponseError = (commentOnItemResponse401 | commentOnItemResponse403 | commentOnItemResponse404 | commentOnItemResponse409 | commentOnItemResponse422) & {
+  headers: Headers;
+};
+
+export const getCommentOnItemUrl = (id: number,) => {
+
+
+
+
+  return `/items/${id}/comment`
+}
+
+/**
+ * @summary Post a comment; it lands as a notice and in the details
+ */
+export const commentOnItem = async (id: number,
+    commentBody: CommentBody, options?: Parameters<typeof apiFetch>[1]): Promise<commentOnItemResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<commentOnItemResponseSuccess>(getCommentOnItemUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(commentBody)
+  }
+);}
+
+
+
+
+
+export const getCommentOnItemMutationKey = () => ['commentOnItem'] as const;
+
+export const getCommentOnItemMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commentOnItem>>, TError,CommentOnItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof commentOnItem>>, TError,CommentOnItemMutationVariables, TContext> => {
+
+const mutationKey = getCommentOnItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commentOnItem>>, CommentOnItemMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  commentOnItem(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommentOnItemMutationResult = NonNullable<Awaited<ReturnType<typeof commentOnItem>>>
+    export type CommentOnItemMutationBody = CommentBody
+    export type CommentOnItemMutationError = ErrorType<Problem>
+    export type CommentOnItemMutationVariables = {id: number;data: CommentBody}
+
+    /**
+ * @summary Post a comment; it lands as a notice and in the details
+ */
+export const useCommentOnItem = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commentOnItem>>, TError,CommentOnItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commentOnItem>>,
+        TError,
+        CommentOnItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCommentOnItemMutationOptions(options), queryClient);
+    }
+
+export type createItemResponse204 = {
+  data: void
+  status: 204
+}
+
+export type createItemResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createItemResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createItemResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createItemResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type createItemResponseSuccess = (createItemResponse204) & {
+  headers: Headers;
+};
+export type createItemResponseError = (createItemResponse401 | createItemResponse403 | createItemResponse409 | createItemResponse422) & {
+  headers: Headers;
+};
+
+export const getCreateItemUrl = () => {
+
+
+
+
+  return `/items`
+}
+
+/**
+ * @summary Create a work item; it lands as a notice and a new row
+ */
+export const createItem = async (createBody: CreateBody, options?: Parameters<typeof apiFetch>[1]): Promise<createItemResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<createItemResponseSuccess>(getCreateItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createBody)
+  }
+);}
+
+
+
+
+
+export const getCreateItemMutationKey = () => ['createItem'] as const;
+
+export const getCreateItemMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createItem>>, TError,CreateItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createItem>>, TError,CreateItemMutationVariables, TContext> => {
+
+const mutationKey = getCreateItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createItem>>, CreateItemMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateItemMutationResult = NonNullable<Awaited<ReturnType<typeof createItem>>>
+    export type CreateItemMutationBody = CreateBody
+    export type CreateItemMutationError = ErrorType<Problem>
+    export type CreateItemMutationVariables = {data: CreateBody}
+
+    /**
+ * @summary Create a work item; it lands as a notice and a new row
+ */
+export const useCreateItem = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createItem>>, TError,CreateItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createItem>>,
+        TError,
+        CreateItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateItemMutationOptions(options), queryClient);
+    }
 
 export type syncNowResponse204 = {
   data: void

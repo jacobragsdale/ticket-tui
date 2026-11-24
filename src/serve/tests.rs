@@ -236,3 +236,214 @@ fn the_page_carries_the_token_and_no_other_secret() {
         assert!(text.contains("built without its page"));
     }
 }
+
+/// A server over a real database whose writes the demo connector takes, with
+/// the coordinator running as `serve --demo` runs it.
+fn start_demo(dir: &std::path::Path) -> Server {
+    use crate::db::SqliteTicketRepository;
+    use crate::model::TicketGraph;
+    let database = dir.join("tickets.sqlite3");
+    let mut repository = SqliteTicketRepository::open(&database).unwrap();
+    repository
+        .replace_all(
+            &tickets(),
+            &TicketGraph::default(),
+            Some("2026-01-01T00:00:00Z"),
+        )
+        .unwrap();
+    repository
+        .set_meta(crate::db::ORGANIZATION_KEY, "demo")
+        .unwrap();
+    repository
+        .set_meta(crate::db::ME_DISPLAY_NAME_KEY, "Avery")
+        .unwrap();
+    let loaded = super::load(&repository, None).unwrap();
+    drop(repository);
+    let bound = http::bind(IpAddr::V4(Ipv4Addr::LOCALHOST), 0).unwrap();
+    let port = bound.port();
+    let (sender, receiver) = mpsc::channel();
+    let shared = Arc::new(Shared {
+        board: RwLock::new(Board::new(loaded)),
+        sync: Mutex::new(SyncStatusJson {
+            state: "demo",
+            last_synced_at: None,
+            message: None,
+        }),
+        notices: Mutex::new(VecDeque::new()),
+        notice_seq: Mutex::new(0),
+        commands: Mutex::new(sender),
+        settings: SettingsJson {
+            landing: "today",
+            wip_limit: 2,
+            blocked_tag: "Blocked".into(),
+            stale_days: 14,
+        },
+        token: TOKEN.into(),
+        hosts: http::host_names(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
+        origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
+        online: true,
+    });
+    let worker = crate::sync::SyncHandle::spawn(
+        database.clone(),
+        Box::new(super::demo::DemoConnector::new(database.clone())),
+    )
+    .unwrap();
+    let coordinator = Arc::clone(&shared);
+    thread::spawn(move || {
+        super::coordinate(
+            &coordinator,
+            &database,
+            Some(worker),
+            false,
+            None,
+            &receiver,
+        )
+    });
+    thread::spawn(move || http::serve(bound, &shared));
+    let (_, never) = mpsc::channel();
+    Server {
+        port,
+        commands: never,
+    }
+}
+
+/// Asks for what changed until `done` holds, or fails after a few seconds.
+fn wait_for(server: &Server, done: impl Fn(&Value) -> bool) -> Value {
+    for _ in 0..100 {
+        let (_, changes) = send(server, "GET", "/api/changes?since=1", None, &[]);
+        if done(&changes) {
+            return changes;
+        }
+        thread::sleep(std::time::Duration::from_millis(30));
+    }
+    panic!("the change never arrived");
+}
+
+#[test]
+fn an_edit_lands_on_the_board_at_once_and_answers_with_its_undo() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    let (status, result) = send(
+        &server,
+        "POST",
+        "/api/items/1/edit",
+        Some(json!({"field": "state", "value": "Done", "rev": 1})),
+        &[],
+    );
+    assert_eq!(status, 200, "{result}");
+    openapi::tests::check(&result, "EditResult");
+    assert_eq!(result["rows"][0]["state"], json!("Done"));
+    assert_eq!(
+        result["undo"][0],
+        json!({"id": 1, "field": "state", "value": "Active"})
+    );
+    // The demo source takes it and moves the revision on.
+    wait_for(&server, |changes| {
+        changes["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["id"] == 1 && row["rev"] == 2)
+    });
+}
+
+#[test]
+fn a_refused_edit_puts_the_field_back_and_says_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    let (status, result) = send(
+        &server,
+        "POST",
+        "/api/items/1/edit",
+        Some(json!({"field": "title", "value": "Renamed", "rev": 7})),
+        &[],
+    );
+    assert_eq!(status, 200);
+    assert_eq!(result["rows"][0]["title"], json!("Renamed"));
+    let changes = wait_for(&server, |changes| {
+        !changes["notices"].as_array().unwrap().is_empty()
+    });
+    let notice = &changes["notices"][0];
+    assert_eq!(notice["kind"], json!("error"));
+    assert!(
+        notice["text"].as_str().unwrap().contains("Title not saved"),
+        "{notice}"
+    );
+    let row = changes["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == 1)
+        .unwrap();
+    assert_eq!(row["title"], json!("Fix the loader"));
+}
+
+#[test]
+fn a_bulk_edit_changes_every_item_and_a_comment_and_a_creation_land_as_notices() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    let (status, result) = send(
+        &server,
+        "POST",
+        "/api/bulk",
+        Some(json!({"ids": [1, 2], "field": "priority", "value": "1"})),
+        &[],
+    );
+    assert_eq!(status, 200);
+    assert_eq!(result["undo"].as_array().unwrap().len(), 2);
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/items/1/comment",
+        Some(json!({"text": "On it"})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/items",
+        Some(json!({"type": "Issue", "title": "Captured", "assignee": "Avery"})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let changes = wait_for(&server, |changes| {
+        changes["notices"].as_array().unwrap().len() >= 2
+    });
+    let texts: Vec<&str> = changes["notices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["text"].as_str().unwrap())
+        .collect();
+    assert!(
+        texts.iter().any(|t| t.starts_with("Commented on #1")),
+        "{texts:?}"
+    );
+    assert!(
+        texts.iter().any(|t| t.starts_with("Created #3 Captured")),
+        "{texts:?}"
+    );
+    let (_, snapshot) = send(&server, "GET", "/api/snapshot", None, &[]);
+    let created = snapshot["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == 3)
+        .unwrap();
+    assert_eq!(created["assignee"], json!("Avery"));
+}
+
+#[test]
+fn an_offline_board_refuses_a_write_before_anything_changes() {
+    let server = start(tickets());
+    let (status, problem) = send(
+        &server,
+        "POST",
+        "/api/items/1/edit",
+        Some(json!({"field": "state", "value": "Done", "rev": 1})),
+        &[],
+    );
+    assert_eq!(status, 409);
+    assert_eq!(problem["type"], json!("offline"));
+}

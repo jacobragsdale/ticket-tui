@@ -6,7 +6,7 @@
  */
 import * as zod from 'zod';
 
-export const SyncState = zod.enum(['offline', 'idle', 'syncing', 'failed', 'paused', 'follower']);
+export const SyncState = zod.enum(['offline', 'idle', 'syncing', 'failed', 'paused', 'follower', 'demo']);
 
 export type SyncState = zod.input<typeof SyncState>;
 export type SyncStateOutput = zod.output<typeof SyncState>;

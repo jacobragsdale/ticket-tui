@@ -7,7 +7,12 @@ import { toast } from "@basis/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { getChanges, getGetSnapshotQueryKey, useGetSnapshot } from "#api/client.ts";
+import {
+  getChanges,
+  getGetItemQueryKey,
+  getGetSnapshotQueryKey,
+  useGetSnapshot,
+} from "#api/client.ts";
 import type { ChangesOutput, RowOutput, SnapshotOutput } from "#api/client.ts";
 
 /** How often the page asks what changed, in milliseconds. */
@@ -27,10 +32,14 @@ function merged(snapshot: SnapshotOutput, changes: ChangesOutput): SnapshotOutpu
   return { ...snapshot, rows: [...rows.values()], seq: changes.seq, sync: changes.sync };
 }
 
-function announce(changes: ChangesOutput): void {
+function announce(client: QueryClient, changes: ChangesOutput): void {
   for (const notice of changes.notices) {
     if (notice.seq > shownNotice) {
       shownNotice = notice.seq;
+      // A comment or an edit landed or was refused: what the item's details show may have changed with it.
+      if (notice.item !== null) {
+        client.invalidateQueries({ queryKey: getGetItemQueryKey(notice.item) }).catch(reportError);
+      }
       toast.add({
         title: notice.text,
         type: notice.kind === "error" ? "destructive" : notice.kind,
@@ -59,7 +68,7 @@ async function poll(client: QueryClient): Promise<ChangesOutput | null> {
     return null;
   }
   const answer = await getChanges({ since: current.data.seq });
-  announce(answer.data);
+  announce(client, answer.data);
   await apply(client, current, answer.data);
   return answer.data;
 }

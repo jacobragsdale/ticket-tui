@@ -7,10 +7,11 @@ import { AppShell, TableIcon } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { createElement } from "react";
 
+import { usePageCommands } from "#board/commands.ts";
 import { validateItemsSearch } from "#board/search.ts";
 
 function Shell(): ReturnType<typeof AppShell> {
-  return createElement(AppShell, { appName: "ticket-tui" });
+  return createElement(AppShell, { appName: "ticket-tui", commands: usePageCommands() });
 }
 
 const rootRoute = createRootRoute({ component: Shell });

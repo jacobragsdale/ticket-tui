@@ -7,7 +7,6 @@ import {
   Badge,
   ButtonLink,
   DateTime,
-  DescriptionList,
   ErrorAlert,
   ExternalLinkIcon,
   Skeleton,
@@ -17,19 +16,11 @@ import type { ReactElement, ReactNode } from "react";
 
 import { getGetItemQueryKey, useGetItem } from "#api/client.ts";
 import type { ItemDetailOutput, RowOutput } from "#api/client.ts";
-import { leaf } from "#board/rows.ts";
-import { CodeChip, PriorityBadge, StateBadge } from "#components/chips.tsx";
+import { CommentBox, Fields, LongField } from "#components/detail-parts.tsx";
+import type { DetailEdits } from "#components/detail-parts.tsx";
 
 function Heading({ children }: { readonly children: ReactNode }): ReactElement {
   return <h3 className="pt-2 text-xs font-medium text-muted-foreground uppercase">{children}</h3>;
-}
-
-function Text({ text, empty }: { readonly text: string; readonly empty: string }): ReactElement {
-  return text.trim() === "" ? (
-    <p className="text-sm text-muted-foreground">{empty}</p>
-  ) : (
-    <p className="text-sm whitespace-pre-wrap">{text}</p>
-  );
 }
 
 const voteWords: Readonly<Record<number, string>> = {
@@ -132,26 +123,6 @@ function Discussion({ detail }: { readonly detail: ItemDetailOutput }): ReactEle
   );
 }
 
-function Fields({ row }: { readonly row: RowOutput }): ReactElement {
-  return (
-    <DescriptionList
-      items={[
-        { description: <StateBadge row={row} />, term: "State" },
-        { description: row.assignee ?? "Unassigned", term: "Assignee" },
-        {
-          description: row.priority === null ? "None" : <PriorityBadge priority={row.priority} />,
-          term: "Priority",
-        },
-        { description: leaf(row.iteration), term: "Sprint" },
-        { description: leaf(row.area), term: "Area" },
-        { description: row.tags.length === 0 ? "None" : row.tags.join(", "), term: "Tags" },
-        { description: row.code === "none" ? "None" : <CodeChip code={row.code} />, term: "Code" },
-        { description: <DateTime value={row.changedAt} />, term: "Changed" },
-      ]}
-    />
-  );
-}
-
 /** How often the panel asks again while comments and history are being read, in milliseconds. */
 const detailsPollEvery = 1000;
 
@@ -159,10 +130,11 @@ const detailsPollEvery = 1000;
 function Detail({
   id,
   row,
+  ...edits
 }: {
   readonly id: number;
   readonly row: RowOutput | undefined;
-}): ReactElement {
+} & DetailEdits): ReactElement {
   const item = useGetItem(id, {
     query: {
       queryKey: [...getGetItemQueryKey(id), row?.rev, row?.detailsRev],
@@ -199,13 +171,26 @@ function Detail({
           <ExternalLinkIcon />
         </ButtonLink>
       </div>
-      <Fields row={detail.row} />
+      <Fields row={detail.row} edits={edits} />
       <Family detail={detail} />
       <Development detail={detail} />
-      <Heading>Description</Heading>
-      <Text text={detail.description} empty="No description" />
-      <Heading>Acceptance criteria</Heading>
-      <Text text={detail.acceptanceCriteria} empty="No acceptance criteria" />
+      <LongField
+        title="Description"
+        field="description"
+        text={detail.description}
+        markdown={detail.descriptionMarkdown}
+        empty="No description"
+        edits={edits}
+      />
+      <LongField
+        title="Acceptance criteria"
+        field="acceptanceCriteria"
+        text={detail.acceptanceCriteria}
+        markdown={detail.acceptanceCriteriaMarkdown}
+        empty="No acceptance criteria"
+        edits={edits}
+      />
+      <CommentBox edits={edits} />
       <Discussion detail={detail} />
     </article>
   );

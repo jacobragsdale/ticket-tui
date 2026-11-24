@@ -561,6 +561,10 @@ pub struct ServeArgs {
     /// Serve the database as it is, pulling nothing from Azure DevOps
     #[arg(long)]
     pub no_sync: bool,
+    /// Take every edit, comment and new work item into the database itself,
+    /// with nothing sent anywhere: for the synthetic team database
+    #[arg(long)]
+    pub demo: bool,
     /// Print the OpenAPI document the page's client is generated from, and
     /// exit
     #[arg(long)]
@@ -635,6 +639,7 @@ fn run_serve(cli: &Cli, args: &ServeArgs) -> Result<()> {
             port: args.port,
             allow_origins: args.allow_origin.clone(),
             no_sync: args.no_sync,
+            demo: args.demo,
             refresh: (refresh > 0).then(|| std::time::Duration::from_secs(refresh)),
         },
     )

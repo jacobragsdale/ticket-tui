@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import type { SyncStatusOutput } from "#api/client.ts";
 
 const words = {
+  demo: "Demo: writes stay here",
   failed: "Sync failed",
   follower: "Following another sync",
   idle: "Synced",
@@ -16,6 +17,7 @@ const words = {
 } as const;
 
 const looks = {
+  demo: "warning",
   failed: "destructive",
   follower: "outline",
   idle: "success",

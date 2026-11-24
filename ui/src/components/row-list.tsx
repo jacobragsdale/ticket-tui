@@ -18,6 +18,8 @@ interface ListProps {
   readonly rows: readonly RowOutput[];
   readonly grouping: Grouping;
   readonly selected: number | undefined;
+  readonly selection: ReadonlySet<number>;
+  readonly toggle: (id: number) => void;
   readonly choose: (id: number) => void;
   readonly open: (id: number) => void;
 }
@@ -25,11 +27,13 @@ interface ListProps {
 function Line({
   row,
   chosen,
+  picked,
   choose,
   open,
 }: {
   readonly row: RowOutput;
   readonly chosen: boolean;
+  readonly picked: boolean;
   readonly choose: (id: number) => void;
   readonly open: (id: number) => void;
 }): ReactElement {
@@ -50,6 +54,9 @@ function Line({
           open(row.id);
         }}
       >
+        <span className="w-4 shrink-0 text-xs" aria-label={picked ? "selected" : undefined}>
+          {picked ? "●" : ""}
+        </span>
         <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">{row.id}</span>
         <span className="min-w-0 flex-1 truncate">{row.title}</span>
         <span className="w-24 shrink-0">
@@ -96,6 +103,7 @@ function Group({
             key={row.id}
             row={row}
             chosen={row.id === list.selected}
+            picked={list.selection.has(row.id)}
             choose={list.choose}
             open={list.open}
           />

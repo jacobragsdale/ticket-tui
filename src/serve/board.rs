@@ -35,6 +35,9 @@ pub struct Loaded {
     pub nodes: Vec<ClassificationNode>,
     pub team_iterations: Vec<String>,
     pub identities: Vec<String>,
+    /// Each person's sign-in address, by display name, which an assignment is
+    /// sent as when it is known.
+    pub identity_addresses: Vec<(String, String)>,
     pub me: Option<String>,
     pub organization: String,
     pub project: String,
@@ -265,6 +268,7 @@ fn clone_loaded(data: &Loaded) -> Loaded {
         nodes: data.nodes.clone(),
         team_iterations: data.team_iterations.clone(),
         identities: data.identities.clone(),
+        identity_addresses: data.identity_addresses.clone(),
         me: data.me.clone(),
         organization: data.organization.clone(),
         project: data.project.clone(),

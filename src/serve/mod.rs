@@ -20,11 +20,13 @@
 //! never pulls.
 
 pub mod board;
+pub mod demo;
 pub mod detail;
 pub mod http;
 pub mod lock;
 pub mod openapi;
 pub mod query;
+pub mod writes;
 
 use std::collections::VecDeque;
 use std::net::IpAddr;
@@ -41,7 +43,8 @@ use crate::azure::AzureConfig;
 use crate::cli::{Cli, resolve_me};
 use crate::config::Serve as ServeConfig;
 use crate::db::{self, SqliteTicketRepository};
-use crate::model::TicketKey;
+use crate::edit::{EditRequest, FieldEdit};
+use crate::model::{Ticket, TicketKey};
 use crate::sync::{
     AzureConnector, DetailsOutcome, PullOrigin, SyncEvent, SyncHandle, SyncOutcome, SyncRequest,
     SyncScheduler,
@@ -60,6 +63,8 @@ pub struct ServeOptions {
     pub allow_origins: Vec<String>,
     /// Pull nothing, even with a project configured.
     pub no_sync: bool,
+    /// Take every write into the database itself, as if it were Azure DevOps.
+    pub demo: bool,
     pub refresh: Option<Duration>,
 }
 
@@ -99,6 +104,23 @@ pub enum Command {
     Details(i64),
     /// Pull now.
     Pull,
+    /// Send one field edit, already on the board, to Azure DevOps.
+    Edit {
+        key: TicketKey,
+        expected_revision: i64,
+        edit: FieldEdit,
+        /// The work item as it was before this edit, to go back to if it is
+        /// refused.
+        before: Box<Ticket>,
+    },
+    /// Post one comment.
+    Comment { key: TicketKey, text: String },
+    /// Create one work item.
+    Create {
+        work_item_type: String,
+        patch: Vec<serde_json::Value>,
+        parent: Option<i64>,
+    },
 }
 
 /// What every request thread reads and the coordinator writes.
@@ -170,7 +192,7 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         .zip(repository.meta(db::PROJECT_KEY)?);
     drop(repository);
 
-    let config = if options.no_sync {
+    let config = if options.no_sync || options.demo {
         None
     } else {
         match AzureConfig::resolve(
@@ -201,6 +223,7 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         None => None,
     };
     let follower = config.is_some() && lock.is_none();
+    let online = config.is_some() || options.demo;
     if follower {
         eprintln!(
             "another ticket-tui is syncing {}; serving its rows and sending edits, without pulling",
@@ -218,7 +241,9 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
     let shared = Arc::new(Shared {
         board: RwLock::new(Board::new(loaded)),
         sync: Mutex::new(SyncStatusJson {
-            state: if config.is_none() {
+            state: if options.demo {
+                "demo"
+            } else if config.is_none() {
                 "offline"
             } else if follower {
                 "follower"
@@ -235,7 +260,7 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         token,
         hosts: http::host_names(options.bind, port),
         origins: http::origins(options.bind, port, &options.allow_origins),
-        online: config.is_some(),
+        online,
     });
 
     let worker = match &config {
@@ -243,10 +268,14 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
             database.clone(),
             Box::new(AzureConnector::new(config.clone())),
         )?),
+        None if options.demo => Some(SyncHandle::spawn(
+            database.clone(),
+            Box::new(demo::DemoConnector::new(database.clone())),
+        )?),
         None => None,
     };
     let coordinator_shared = Arc::clone(&shared);
-    let pulls = !follower;
+    let pulls = !follower && !options.demo;
     let refresh = options.refresh;
     let coordinator_database = database.clone();
     thread::Builder::new()
@@ -311,8 +340,17 @@ pub fn load(repository: &SqliteTicketRepository, me: Option<String>) -> Result<L
         team_iterations: db::team_iterations(repository.meta(db::TEAM_ITERATION_KEY)?),
         identities: repository
             .load_identities()?
+            .iter()
+            .map(|identity| identity.display_name.clone())
+            .collect(),
+        identity_addresses: repository
+            .load_identities()?
             .into_iter()
-            .map(|identity| identity.display_name)
+            .filter_map(|identity| {
+                identity
+                    .unique_name
+                    .map(|address| (identity.display_name, address))
+            })
             .collect(),
         me,
         organization: repository.meta(db::ORGANIZATION_KEY)?.unwrap_or_default(),
@@ -345,6 +383,7 @@ fn coordinate(
     let mut last_redraw = Instant::now();
     let mut asked_details: std::collections::HashSet<i64> = std::collections::HashSet::new();
     let mut user_pull = false;
+    let mut pending = Pending::default();
     loop {
         match commands.recv_timeout(Duration::from_millis(50)) {
             Ok(Command::Details(id)) => {
@@ -373,6 +412,39 @@ fn coordinate(
                     }
                 }
             }
+            Ok(Command::Edit {
+                key,
+                expected_revision,
+                edit,
+                before,
+            }) => {
+                if let Some(worker) = &worker {
+                    pending.push(key.id, edit.clone(), *before);
+                    let _ = worker.send(SyncRequest::Edit(EditRequest {
+                        key,
+                        expected_revision,
+                        edit,
+                    }));
+                }
+            }
+            Ok(Command::Comment { key, text }) => {
+                if let Some(worker) = &worker {
+                    let _ = worker.send(SyncRequest::Comment { key, text });
+                }
+            }
+            Ok(Command::Create {
+                work_item_type,
+                patch,
+                parent,
+            }) => {
+                if let Some(worker) = &worker {
+                    let _ = worker.send(SyncRequest::Create {
+                        work_item_type,
+                        patch,
+                        parent,
+                    });
+                }
+            }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
@@ -384,21 +456,30 @@ fn coordinate(
                 let _ = worker.send(SyncRequest::Pull(PullOrigin::Timer));
             }
             while let Some(event) = worker.try_event() {
-                handle_event(
+                if let Some(event) = handle_write(
                     shared,
                     database,
-                    &mut scheduler,
+                    &mut pending,
                     event,
+                    &mut scheduler,
                     &mut signature,
-                    &mut asked_details,
-                    &mut user_pull,
-                );
+                ) {
+                    handle_event(
+                        shared,
+                        database,
+                        &mut scheduler,
+                        event,
+                        &mut signature,
+                        &mut asked_details,
+                        &mut user_pull,
+                    );
+                }
             }
         }
         if now.duration_since(last_watch) >= WATCH_EVERY {
             last_watch = now;
             let current = db::data_signature(database);
-            if current != signature && !scheduler.in_flight() {
+            if current != signature && !scheduler.in_flight() && pending.is_empty() {
                 signature = current;
                 reload(shared, database);
             }
@@ -407,6 +488,123 @@ fn coordinate(
             last_redraw = now;
             shared.board.write().expect("board").redraw();
         }
+    }
+}
+
+/// The edits sent and not yet answered, per work item, oldest first, each with
+/// the work item as it was before it. The worker answers in the order it was
+/// asked, so the oldest is the one an answer is about.
+#[derive(Debug, Default)]
+struct Pending {
+    edits: std::collections::HashMap<i64, VecDeque<(FieldEdit, Ticket)>>,
+}
+
+impl Pending {
+    fn push(&mut self, id: i64, edit: FieldEdit, before: Ticket) {
+        self.edits.entry(id).or_default().push_back((edit, before));
+    }
+
+    fn is_empty(&self) -> bool {
+        self.edits.values().all(VecDeque::is_empty)
+    }
+
+    /// The oldest edit of `id`, now answered, and the edits still out after it.
+    fn answered(&mut self, id: i64) -> (Option<(FieldEdit, Ticket)>, Vec<FieldEdit>) {
+        let queue = self.edits.entry(id).or_default();
+        let first = queue.pop_front();
+        let rest = queue.iter().map(|(edit, _)| edit.clone()).collect();
+        (first, rest)
+    }
+}
+
+/// Folds the answer to a write into the board, or hands any other event back.
+fn handle_write(
+    shared: &Shared,
+    database: &Path,
+    pending: &mut Pending,
+    event: SyncEvent,
+    scheduler: &mut SyncScheduler,
+    signature: &mut u128,
+) -> Option<SyncEvent> {
+    match event {
+        SyncEvent::Edited(result) => {
+            *signature = db::data_signature(database);
+            let (id, settled, relations) = match *result {
+                Ok(applied) => (
+                    applied.ticket.key.id,
+                    Some(applied.ticket),
+                    Some(applied.relations),
+                ),
+                Err(rejection) => {
+                    shared.notify("error", rejection.notification(), Some(rejection.key.id));
+                    if rejection.conflict {
+                        scheduler.schedule_now(Instant::now());
+                    }
+                    (rejection.key.id, None, None)
+                }
+            };
+            let (first, rest) = pending.answered(id);
+            // What Azure DevOps kept, or on a refusal what the work item was
+            // before, with every edit still out laid over it again.
+            let mut base = settled.or_else(|| first.map(|(_, before)| before))?;
+            for edit in &rest {
+                edit.apply(&mut base);
+            }
+            shared.board.write().expect("board").update(|data| {
+                if let Some(relations) = relations {
+                    data.graph.replace_relations_from(&base.key, relations);
+                }
+                if let Some(stored) = data.tickets.iter_mut().find(|t| t.key == base.key) {
+                    *stored = base;
+                }
+            });
+            None
+        }
+        SyncEvent::Commented(result) => {
+            match *result {
+                Ok(comment) => {
+                    shared.notify(
+                        "success",
+                        format!("Commented on #{}", comment.ticket.id),
+                        Some(comment.ticket.id),
+                    );
+                    reload(shared, database);
+                }
+                Err(rejection) => shared.notify(
+                    "error",
+                    format!(
+                        "#{} comment not posted: {}",
+                        rejection.key.id, rejection.message
+                    ),
+                    Some(rejection.key.id),
+                ),
+            }
+            *signature = db::data_signature(database);
+            None
+        }
+        SyncEvent::Created(result) => {
+            match *result {
+                Ok(created) => {
+                    shared.notify(
+                        "success",
+                        format!(
+                            "Created #{} {}",
+                            created.ticket.key.id, created.ticket.title
+                        ),
+                        Some(created.ticket.key.id),
+                    );
+                    reload(shared, database);
+                }
+                Err(rejection) => shared.notify(
+                    "error",
+                    format!("Work item not created: {}", rejection.message),
+                    None,
+                ),
+            }
+            *signature = db::data_signature(database);
+            None
+        }
+        other => Some(other),
     }
 }
 

@@ -605,7 +605,7 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 |---|---|---|---|
 | 0 | Done | See [Spike results](#spike-results) | The revisions feed's size on the work project; a real Citrix session |
 | 1 | Done, 2026-11-24 | `ticket-tui serve`: the snapshot, changes and query routes, item details read lazily from Azure DevOps, pulls through the same `SyncHandle` and scheduler as the TUI, the sync lock and follower mode, the Host, token and Origin checks, the page embedded in a release build. The page: the shell, Items as a grouped list and as a board by workflow stage with lanes, the TUI's built-in views, the area switch, the detail panel and the item's page, the TUI's movement keys. Checked: `cargo test` (route tests over a socket hold every answer to the OpenAPI schema and refuse a wrong Host, no token and a foreign Origin), `vp run verify` in `ui/` (ten stages), the Board's browser tests in basis-ui, live against the sandbox organization (pull, lazy history), and spike 5 on winbox | The work project's size and scope; the page in a real Citrix session; Windows outside WSL |
-| 2 | Not started | | |
+| 2 | Done, 2026-11-24 | Edits on the board at once and to Azure DevOps behind them (`/api/items/{id}/edit`, `/api/bulk`), comments, creation, refusals that put the field back with a notice. The page: `Shift-S` and `a` pickers, the `e` actions menu, `Shift-I`, `x` selection for bulk edits, `u` and the toast's Undo, `+`, `n` and `Shift-N`, drag and the Move-to menu on the board (state by column, field by lane), editable fields, description and acceptance criteria in Markdown, a comment composer, palette commands. `serve --demo` takes writes into the database. Checked: route tests through the demo connector (an edit landing, a refusal putting the title back, bulk, comment, create, offline refusal); `vp run verify`; a browser drive of each action on the 522-item team | Writes against the sandbox organization from the page (the TUI's path is unchanged, and the demo connector exercises the coordinator); a refusal from real Azure DevOps through the page |
 | 3 | Not started | | |
 | 4 | Not started | | |
 | 5 | Not started | | |
@@ -627,6 +627,14 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 - **`TicketGraph`'s index** is a `OnceLock` rather than a `OnceCell`, so the
   rows can sit behind an `RwLock` the request threads share. Nothing else in
   the TUI changed.
+- **`serve --demo`** (`src/serve/demo.rs`) takes every write into the
+  database, so the synthetic team (now 522 items in eleven sprints and the
+  backlog, five made-up people, sixty pull requests) can be edited on the
+  board. Jacob chose local synthetic data over seeding the sandbox
+  organization, which can only assign work to its one member.
+- **A board shows finished work from the last three days** in Done, since the
+  TUI's rule of leaving finished work out would leave that column empty. Phase
+  5 makes the three days a display option.
 - **Rust 1.89** is the floor now, for `File::try_lock`, which the sync lock
   uses.
 

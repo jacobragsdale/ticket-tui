@@ -113,19 +113,22 @@ def main() -> int:
     def title():
         return f"{rng.choice(VERBS)} {rng.choice(NOUNS)}"
 
-    epics = [add("Epic", name, state="Doing", assignee=ME, area=area, iteration=PROJECT, created_days=120,
+    epics = [add("Epic", name, state="Doing", assignee=ME, area=area, iteration=PROJECT, created_days=160,
                  changed_days=10)
              for name, area in [("Settlement rework", AREAS[0]), ("Pricing service", AREAS[1]),
-                                ("Platform upkeep", AREAS[2])]]
+                                ("Platform upkeep", AREAS[2]), ("Fee engine", AREAS[0]),
+                                ("Market data feeds", AREAS[1]), ("Observability", AREAS[2])]]
+    epics.append(add("Epic", "Year-end close", state="To Do", assignee=ME, area=AREAS[0], iteration=PROJECT,
+                     created_days=40, changed_days=30))
 
     # Each developer: two or three in progress (one person over the limit, one with none), some to do this
     # sprint, done work, and a few that slipped.
     plans = {
-        "Avery Chen": dict(doing=2, todo=3, done=5, review=1),
-        "Blake Okoro": dict(doing=4, todo=2, done=3, review=1, blocked=1, carried=1, quiet=2),
-        "Casey Nguyen": dict(doing=0, todo=2, done=2, untouched=1),
-        "Dana Ruiz": dict(doing=1, todo=2, done=4, review=1, quiet=1),
-        ME: dict(doing=2, todo=1, done=2, untouched=1, new=2, nosprint=3),
+        "Avery Chen": dict(doing=2, todo=5, done=9, review=1, nosprint=2),
+        "Blake Okoro": dict(doing=4, todo=3, done=6, review=1, blocked=1, carried=1, quiet=2, nosprint=3),
+        "Casey Nguyen": dict(doing=0, todo=4, done=5, untouched=2, nosprint=1),
+        "Dana Ruiz": dict(doing=1, todo=4, done=8, review=1, quiet=1, blocked=1, nosprint=2),
+        ME: dict(doing=2, todo=2, done=3, untouched=1, new=2, nosprint=4),
     }
     in_review = []
     for person, plan in plans.items():
@@ -165,20 +168,37 @@ def main() -> int:
                 created_days=rng.randint(20, 50), changed_days=rng.randint(10, 30))
 
     # Unowned work: in the sprint with nobody on it, a backlog, and leftovers in past sprints.
-    for _ in range(2):
-        add("Issue", title(), state="To Do", assignee=None, area=rng.choice(AREAS), iteration=current)
-    for _ in range(12):
-        add(rng.choice(["Issue", "Bug"]), title(), state="To Do", assignee=None, area=rng.choice(AREAS),
-            iteration=PROJECT, created_days=rng.randint(10, 200), changed_days=rng.randint(5, 90))
-    for path in past[-3:]:
-        add("Issue", title(), state="To Do", assignee=rng.choice(DEVELOPERS), area=rng.choice(AREAS),
-            iteration=path, created_days=40, changed_days=25)
-    # History behind the sprint: a few months of finished work for the age percentiles.
-    for _ in range(60):
-        add(rng.choice(["Issue", "Bug", "Task"]), title(), state="Done", assignee=rng.choice(DEVELOPERS),
-            area=rng.choice(AREAS), iteration=rng.choice(past), created_days=rng.randint(30, 170),
-            changed_days=rng.randint(20, 160))
     for _ in range(3):
+        add("Issue", title(), state="To Do", assignee=None, area=rng.choice(AREAS), iteration=current)
+    # The backlog: unscheduled work, the oldest of it long untouched.
+    for _ in range(70):
+        add(rng.choice(["Issue", "Issue", "Bug", "Task"]), title(), state="To Do", assignee=None,
+            area=rng.choice(AREAS), iteration=PROJECT, parent=rng.choice(epics + [None]),
+            created_days=rng.randint(10, 300), changed_days=rng.randint(5, 120))
+    # Planned ahead: the next two sprints, partly assigned.
+    future = [path for path, start, _ in calendar if start > args.today]
+    for _ in range(45):
+        add(rng.choice(["Issue", "Task", "Bug"]), title(), state="To Do",
+            assignee=rng.choice(DEVELOPERS + [None]), area=rng.choice(AREAS), iteration=rng.choice(future),
+            parent=rng.choice(epics), created_days=rng.randint(2, 30), changed_days=rng.randint(1, 10))
+    # Leftovers: open work still sitting in sprints that have ended.
+    for path in past[-4:]:
+        for _ in range(4):
+            add("Issue", title(), state=rng.choice(["To Do", "To Do", "Doing"]),
+                assignee=rng.choice(DEVELOPERS), area=rng.choice(AREAS), iteration=path, parent=rng.choice(epics),
+                created_days=45, changed_days=rng.randint(15, 30))
+    # Tasks under the in-flight issues, so progress and families have something to show.
+    for row in [r for r in rows if r[4] == "Issue" and r[6] == "Doing"]:
+        for _ in range(rng.randint(2, 4)):
+            add("Task", f"{rng.choice(VERBS)} {rng.choice(NOUNS)}", state=rng.choice(["To Do", "Doing", "Done", "Done"]),
+                assignee=row[8], area=row[10], iteration=row[11], parent=row[2], created_days=10,
+                changed_days=rng.randint(0, 6))
+    # History behind the sprint: half a year of finished work for the age percentiles.
+    for _ in range(250):
+        add(rng.choice(["Issue", "Bug", "Task"]), title(), state="Done", assignee=rng.choice(DEVELOPERS),
+            area=rng.choice(AREAS), iteration=rng.choice(past), parent=rng.choice(epics),
+            created_days=rng.randint(30, 170), changed_days=rng.randint(20, 160))
+    for _ in range(8):
         add("Issue", title(), state="Removed", assignee=None, area=rng.choice(AREAS), iteration=rng.choice(past),
             created_days=80, changed_days=60)
 
@@ -214,6 +234,24 @@ def main() -> int:
     if mine:
         pull_request(ME, mine[0], votes=[("Avery Chen", -5, True)], build="approved", days=1)
         links.append((ORG, mine[-1], "branch", "r-ledger", f"refs/heads/{mine[-1]}-work", ""))
+
+    # More code in flight: about half of the rest of the work in progress has a pull request or a branch.
+    others = [r for r in rows if r[6] == "Doing" and r[8] is not None and r[2] not in {i for _, i in pr_items}]
+    for row in others:
+        roll = rng.random()
+        reviewer = rng.choice([name for name in PEOPLE if name != row[8]])
+        if roll < 0.25:
+            pull_request(row[8], row[2], draft=True, votes=[(reviewer, 0, True)], days=rng.randint(1, 4))
+        elif roll < 0.5:
+            pull_request(row[8], row[2], votes=[(reviewer, rng.choice([0, 0, 5, 10, -5])), (ME, 0, False)][:1]
+                         if False else [(reviewer, rng.choice([0, 0, 5, 10, -5]), True)],
+                         build=rng.choice(["approved", "approved", "rejected", None]), days=rng.randint(1, 7))
+        elif roll < 0.7:
+            links.append((ORG, row[2], "branch", rng.choice(REPOS)[0], f"refs/heads/{row[2]}-work", ""))
+    # Merged work behind the finished items.
+    for row in [r for r in rows if r[6] == "Done"][:40]:
+        pull_request(row[8] or ME, row[2], status="completed", votes=[(ME, 10, True)], build="approved",
+                     days=rng.randint(5, 60))
 
     # Comments on a few of the active items.
     for index, row in enumerate(r for r in rows if r[6] == "Doing"):

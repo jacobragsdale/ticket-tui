@@ -29,6 +29,7 @@ use serde_json::{Value, json};
 use tiny_http::{Header, Method, Request, Response, Server};
 
 use super::query::{self, QueryRequest};
+use super::writes;
 use super::{Command, Shared};
 
 mod assets {
@@ -347,6 +348,48 @@ fn api_route(
                 (*id).to_owned(),
             ),
         },
+        (Method::Post, ["items", id, "edit"]) => {
+            let id = id.parse::<i64>().unwrap_or_default();
+            match serde_json::from_slice::<writes::EditBody>(body) {
+                Ok(edit) => written(writes::edit_one(shared, id, &edit)),
+                Err(error) => Reply::problem(
+                    422,
+                    "invalid-request",
+                    "The edit is not valid",
+                    error.to_string(),
+                ),
+            }
+        }
+        (Method::Post, ["bulk"]) => match serde_json::from_slice::<writes::BulkBody>(body) {
+            Ok(edit) => written(writes::edit_many(shared, &edit)),
+            Err(error) => Reply::problem(
+                422,
+                "invalid-request",
+                "The edit is not valid",
+                error.to_string(),
+            ),
+        },
+        (Method::Post, ["items", id, "comment"]) => {
+            let id = id.parse::<i64>().unwrap_or_default();
+            match serde_json::from_slice::<writes::CommentBody>(body) {
+                Ok(comment) => queued(writes::comment(shared, id, &comment)),
+                Err(error) => Reply::problem(
+                    422,
+                    "invalid-request",
+                    "The comment is not valid",
+                    error.to_string(),
+                ),
+            }
+        }
+        (Method::Post, ["items"]) => match serde_json::from_slice::<writes::CreateBody>(body) {
+            Ok(create) => queued(writes::create(shared, &create)),
+            Err(error) => Reply::problem(
+                422,
+                "invalid-request",
+                "The work item is not valid",
+                error.to_string(),
+            ),
+        },
         (Method::Post, ["sync"]) => {
             shared.send(Command::Pull);
             Reply {
@@ -366,6 +409,27 @@ fn api_route(
         },
         _ => Reply::problem(404, "not-found", "No such route", format!("/api/{path}")),
     })
+}
+
+fn written(result: Result<writes::EditResult, writes::Refused>) -> Reply {
+    match result {
+        Ok(result) => Reply::json(200, &result),
+        Err(refused) => Reply::problem(refused.status, refused.kind, refused.title, refused.detail),
+    }
+}
+
+/// A write the worker will make: `204` once it is queued, its outcome a notice.
+fn queued(result: Result<(), writes::Refused>) -> Reply {
+    match result {
+        Ok(()) => Reply {
+            status: 204,
+            content_type: "application/json",
+            body: Vec::new(),
+            encoding: None,
+            cache: "no-store",
+        },
+        Err(refused) => Reply::problem(refused.status, refused.kind, refused.title, refused.detail),
+    }
 }
 
 fn parameter<'q>(query: &'q str, name: &str) -> Option<&'q str> {

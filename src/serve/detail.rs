@@ -18,6 +18,9 @@ pub struct ItemDetail {
     pub row: RowJson,
     pub description: String,
     pub acceptance_criteria: String,
+    /// Both as the Markdown an edit starts from, which goes back as HTML.
+    pub description_markdown: String,
+    pub acceptance_criteria_markdown: String,
     pub details_loading: bool,
     pub comments: Vec<CommentJson>,
     pub history: Vec<ChangeJson>,
@@ -147,6 +150,10 @@ pub fn item_detail(shared: &Shared, id: i64) -> Option<ItemDetail> {
     let detail = ItemDetail {
         description: ticket.description.clone(),
         acceptance_criteria: ticket.acceptance_criteria.clone(),
+        description_markdown: crate::markdown::html_to_markdown(&ticket.description_html),
+        acceptance_criteria_markdown: crate::markdown::html_to_markdown(
+            &ticket.acceptance_criteria_html,
+        ),
         details_loading,
         comments: data
             .graph

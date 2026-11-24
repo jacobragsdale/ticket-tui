@@ -1939,7 +1939,8 @@ ticket-tui serve --openapi            # print the API's OpenAPI document and exi
 | `--bind ADDRESS` | The address to listen on; `127.0.0.1` unless given. Another address, such as a Tailscale one, is for looking at the board from another machine while it is being worked on |
 | `--port PORT` | The port; `8796` unless given, `0` for one the system picks |
 | `--allow-origin ORIGIN` | An origin besides the board's own that may write, such as `vp dev`'s `http://localhost:23756`; repeatable |
-| `--no-sync` | Serve the database offline, as the TUI does without an organization |
+| `--no-sync` | Serve the database offline, as the TUI does without an organization; every write is refused (`409 offline`) |
+| `--demo` | Take every edit, comment and new work item into the database itself, sending nothing anywhere: for `scripts/seed_team_db.py`'s synthetic team. Nothing is pulled |
 | `--openapi` | Print the OpenAPI document and exit |
 
 The organization, project, teams, scope and `--refresh` resolve exactly as
@@ -2005,6 +2006,22 @@ for it or the query names a state, as in the TUI, and the answer counts what
 that rule kept back. A `word:value` whose word names no field is listed as
 searched for as text.
 
+Writes take the TUI's path. A field edit (`state`, `title`, `assignee`,
+`priority`, `tags`, `iteration`, `area`, `description` and
+`acceptanceCriteria`, the long ones as Markdown) is applied to the row at once,
+answered with the row as it now reads and with the field's value before, and
+handed to the sync worker as a `FieldEdit` with a revision test. The
+coordinator keeps the edits sent and not yet answered per work item, oldest
+first; an answer settles the oldest, and the rest are laid over what Azure
+DevOps kept again, so two quick edits to one item both survive. A refusal puts
+the work item back as it was before that edit, raises a notice that names the
+field (`#613 changed in Azure DevOps since it was loaded; State not saved —
+syncing the latest copy`), and a conflict books a pull. While edits are out,
+the database is not read again behind them. A comment and a new work item are
+not optimistic, as in the TUI: they land as a notice (`Commented on #613`,
+`Created #614 …`) and the board reads the database again. An assignment is sent
+as the person's sign-in address when the identities table knows it.
+
 A work item's comments and history are read as the TUI reads them: lazily.
 `GET /api/items/{id}` answers with what is stored, says `detailsLoading`
 while they are behind the item's revision, and asks the sync worker for them;
@@ -2017,6 +2034,10 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `GET /api/changes?since=SEQ` | The rows changed and the ids removed since `SEQ`, the sync status, and the notices (a refused edit, a failed pull) |
 | `POST /api/query` | `{query, showFinished}` in; the matching ids, whether they are ranked, how many finished rows were left out, and each field's facet counts |
 | `GET /api/items/{id}` | The row, its description and acceptance criteria as text, comments, history, family, pull requests and branches |
+| `POST /api/items/{id}/edit` | `{field, value, rev}`: one field, on the board at once and to Azure DevOps behind it; answers with the row and what undoes it |
+| `POST /api/bulk` | `{ids, field, value}`: the same field on many work items, each against the revision the board holds |
+| `POST /api/items/{id}/comment` | `{text}`, Markdown: a comment, queued (`204`); it lands as a notice and in the details |
+| `POST /api/items` | `{type, title, assignee?, iteration?, area?, priority?, tags?, parent?}`: a new work item, queued (`204`) |
 | `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
 | `GET /api/openapi.json` | The OpenAPI document |
 
@@ -2052,8 +2073,14 @@ to one area, switches between a list and a board, and groups the list (or
 gives the board a lane) by state, assignee, area, sprint, type or priority.
 The board's columns are workflow stages, the same in every area whatever its
 process calls its states: To do, Doing, In review (in progress with an active
-pull request linked), Done. Everything is in the address, so a view is a
-link. Choosing an item opens the panel beside the list; its own page is
+pull request linked), Done. A board lists open work and what finished in the
+last three days. Dragging a card to another column sets the first state of its
+type in that column's category, and to another lane the field the lanes are
+by (assignee, area, sprint or priority); a card's `⋯` menu does the same from
+the keyboard. Everything is in the address, so a view is a
+link. A field of the detail panel is a button that opens its editor; the
+description and acceptance criteria open on their Markdown, and `Add a
+comment…` posts one (`Ctrl-Enter`). Choosing an item opens the panel beside the list; its own page is
 `/items/ID`.
 
 | Key | Does |
@@ -2063,6 +2090,12 @@ link. Choosing an item opens the panel beside the list; its own page is
 | `Esc` | Close the panel |
 | `o` | Open the chosen item in Azure DevOps |
 | `r` | Pull now |
+| `Shift-S`, `a` | Change state, change assignee: a searchable list, the value the item has marked |
+| `e` | The actions menu: state, assignee, title, priority, tags, sprint, area, assign to me, new child |
+| `Shift-I` | Assign to me |
+| `x`, `Ctrl-A` | Select the chosen item, or clear the selection; every edit then acts on the whole selection |
+| `u` | Undo the last edit, as the TUI's `u`: one more edit with its own revision test; the last twenty are kept, and the toast after an edit has an Undo button too |
+| `+`, `n`, `Shift-N` | Quick capture (an Issue on you, in the current sprint, tagged `inbox`), a new work item, a new child of the chosen one |
 | Arrows, `Home`, `End` | On a board, move between cards; `Enter` opens one and `Space` chooses it |
 | `?`, `Ctrl-K` | Every key; the command palette |
 
