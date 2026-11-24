@@ -15,7 +15,7 @@ use crate::model::{
 };
 use crate::timestamp::Timestamp;
 
-const SCHEMA_VERSION: i64 = 19;
+const SCHEMA_VERSION: i64 = 20;
 
 /// `sync_meta` key holding the display name of the signed-in Azure DevOps user.
 pub const ME_DISPLAY_NAME_KEY: &str = "me_display_name";
@@ -79,6 +79,11 @@ pub const PR_REFRESH_PENDING_KEY: &str = "pr_refresh_pending";
 /// read. The iteration and area pickers open from the cached trees and only ask
 /// Azure DevOps again once this is an hour old, so a run that follows another
 /// closely never touches the network for them at all.
+/// The reporting-revisions feed's continuation token, where the next read of
+/// it starts. Kept beside the revisions, which a full pull leaves alone too:
+/// the feed is read on from here whatever the work items do.
+pub const REVISIONS_TOKEN_KEY: &str = "revisions_token";
+
 pub const CLASSIFICATION_FETCHED_KEY: &str = "classification_nodes_fetched_at";
 
 /// Azure DevOps is the source of truth and a full pull rebuilds every row, so a
@@ -103,6 +108,7 @@ DROP TABLE IF EXISTS pr_reviewers;
 DROP TABLE IF EXISTS pr_work_items;
 DROP TABLE IF EXISTS pr_threads;
 DROP TABLE IF EXISTS sync_meta;
+DROP TABLE IF EXISTS work_item_revisions;
 CREATE TABLE work_items (
     organization   TEXT NOT NULL,
     project        TEXT NOT NULL,
@@ -125,6 +131,7 @@ CREATE TABLE work_items (
     details_rev    INTEGER NOT NULL DEFAULT 0,
     acceptance_criteria TEXT NOT NULL DEFAULT '',
     acceptance_criteria_html TEXT NOT NULL DEFAULT '',
+    planning       TEXT NOT NULL DEFAULT '{}',
     PRIMARY KEY (organization, work_item_id)
 );
 CREATE INDEX work_items_changed_idx ON work_items(changed_at);
@@ -277,6 +284,18 @@ CREATE TABLE sync_meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE work_item_revisions (
+    organization  TEXT NOT NULL,
+    work_item_id  INTEGER NOT NULL,
+    revision      INTEGER NOT NULL,
+    changed_at    TEXT NOT NULL,
+    changed_by    TEXT,
+    state         TEXT,
+    assigned_to   TEXT,
+    iteration_path TEXT,
+    comment_count INTEGER,
+    PRIMARY KEY (organization, work_item_id, revision)
+);
 ";
 
 /// `sync_meta`, `work_item_type_states`, `work_item_types`, `identities`, and
@@ -363,7 +382,7 @@ impl SqliteTicketRepository {
                     title, state, reason, assigned_to, priority, area_path,
                     iteration_path, tags, description, created_at, changed_at, web_url,
                     details_rev, description_html, acceptance_criteria,
-                    acceptance_criteria_html
+                    acceptance_criteria_html, planning
              FROM work_items",
         )?;
         let rows = statement.query_map([], |row| {
@@ -401,6 +420,7 @@ impl SqliteTicketRepository {
                 changed_at: parse_row_timestamp(changed_raw, "changed_at", &organization, id)?,
                 web_url: row.get(16)?,
                 details_rev: row.get(17)?,
+                planning: serde_json::from_str(&row.get::<_, String>(21)?).unwrap_or_default(),
             })
         })?;
 
@@ -1261,6 +1281,76 @@ impl SqliteTicketRepository {
 
     /// Every work item id the database holds, for a pull to tell which
     /// parents it already has.
+    /// Writes one page of the revisions feed and the token it ends at, in one
+    /// transaction, so the token never runs ahead of what was stored.
+    pub fn store_revisions(
+        &mut self,
+        organization: &str,
+        revisions: &[crate::model::Revision],
+        token: Option<&str>,
+    ) -> Result<()> {
+        let transaction = self.connection.transaction()?;
+        for revision in revisions {
+            transaction
+                .prepare_cached(
+                    "INSERT OR REPLACE INTO work_item_revisions (organization, work_item_id, revision,
+                     changed_at, changed_by, state, assigned_to, iteration_path, comment_count)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                )?
+                .execute(params![
+                    organization,
+                    revision.work_item,
+                    revision.revision,
+                    revision.changed_at.to_rfc3339(),
+                    revision.changed_by,
+                    revision.state,
+                    revision.assigned_to,
+                    revision.iteration,
+                    revision.comment_count,
+                ])?;
+        }
+        if let Some(token) = token {
+            set_meta(&transaction, REVISIONS_TOKEN_KEY, token)?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Every revision on file, by work item, oldest first.
+    pub fn load_revisions(&self) -> Result<Vec<crate::model::Revision>> {
+        let mut statement = self.connection.prepare(
+            "SELECT work_item_id, revision, changed_at, changed_by, state, assigned_to,
+                    iteration_path, comment_count
+             FROM work_item_revisions ORDER BY work_item_id, revision",
+        )?;
+        let rows = statement.query_map([], |row| {
+            let changed: String = row.get(2)?;
+            Ok((
+                changed,
+                crate::model::Revision {
+                    work_item: row.get(0)?,
+                    revision: row.get(1)?,
+                    changed_at: Timestamp::now(),
+                    changed_by: row.get(3)?,
+                    state: row.get(4)?,
+                    assigned_to: row.get(5)?,
+                    iteration: row.get(6)?,
+                    comment_count: row.get(7)?,
+                },
+            ))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (changed, mut revision) = row?;
+            let Ok(at) = Timestamp::parse(&changed) else {
+                continue;
+            };
+            revision.changed_at = at;
+            out.push(revision);
+        }
+        Ok(out)
+    }
+
     pub fn stored_ids(&self) -> Result<HashSet<i64>> {
         let mut statement = self
             .connection
@@ -1659,9 +1749,9 @@ fn insert_ticket(transaction: &Transaction<'_>, ticket: &Ticket) -> Result<()> {
             organization, project, work_item_id, revision, work_item_type,
             title, state, reason, assigned_to, priority, area_path,
             iteration_path, tags, description, created_at, changed_at, web_url,
-            details_rev, description_html, acceptance_criteria, acceptance_criteria_html
+            details_rev, description_html, acceptance_criteria, acceptance_criteria_html, planning
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                   ?18, ?19, ?20, ?21)",
+                   ?18, ?19, ?20, ?21, ?22)",
         )?
         .execute(params![
             ticket.key.organization,
@@ -1685,6 +1775,7 @@ fn insert_ticket(transaction: &Transaction<'_>, ticket: &Ticket) -> Result<()> {
             ticket.description_html,
             ticket.acceptance_criteria,
             ticket.acceptance_criteria_html,
+            serde_json::to_string(&ticket.planning).unwrap_or_else(|_| "{}".into()),
         ])?;
     Ok(())
 }

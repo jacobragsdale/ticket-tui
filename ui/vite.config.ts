@@ -7,6 +7,7 @@ export default defineConfig({
     budget: {
       "/": { css: 30, js: 300 },
       "/items": { css: 30, js: 300 },
+      "/team": { css: 30, js: 300 },
       "/items/73001": { css: 30, js: 285 },
     },
   }),

@@ -96,6 +96,18 @@ pub struct SettingsJson {
     pub stale_days: u16,
 }
 
+/// Where the Team screen's people come from.
+#[derive(Clone, Debug)]
+pub enum Roster {
+    /// `[serve] people`, as written.
+    Named(Vec<String>),
+    /// The configured Azure DevOps team's members, which the identities table
+    /// holds once the assignee picker or a pull has read them.
+    Team,
+    /// Whoever holds an open work item.
+    Holders,
+}
+
 /// Work for the coordinator from the request threads.
 #[derive(Debug)]
 pub enum Command {
@@ -138,6 +150,10 @@ pub struct Shared {
     pub hosts: Vec<String>,
     /// The `Origin` values a write may come from.
     pub origins: Vec<String>,
+    /// Who the Team screen has a row for: `[serve] people`, else the
+    /// configured team's members when `[devops] team` names one, else whoever
+    /// holds open work. The manager, `@me`, is always among them.
+    pub roster: Roster,
     /// Whether a sync worker is there to read what the database lacks, such
     /// as a work item's comments and history. Without one, the page is told
     /// nothing is coming rather than left waiting.
@@ -186,7 +202,8 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
     let file = crate::config::load(&crate::config::default_path())?;
     let settings = settings_of(&file.serve)?;
     let repository = SqliteTicketRepository::open(&database)?;
-    let loaded = load(&repository, None)?;
+    let mut loaded = load(&repository, None)?;
+    loaded.blocked_tag.clone_from(&settings.blocked_tag);
     let stored = repository
         .meta(db::ORGANIZATION_KEY)?
         .zip(repository.meta(db::PROJECT_KEY)?);
@@ -258,6 +275,13 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         commands: Mutex::new(sender),
         settings,
         token,
+        roster: if !file.serve.people.is_empty() {
+            Roster::Named(file.serve.people.clone())
+        } else if cli.team.is_empty() {
+            Roster::Holders
+        } else {
+            Roster::Team
+        },
         hosts: http::host_names(options.bind, port),
         origins: http::origins(options.bind, port, &options.allow_origins),
         online,
@@ -355,6 +379,8 @@ pub fn load(repository: &SqliteTicketRepository, me: Option<String>) -> Result<L
         me,
         organization: repository.meta(db::ORGANIZATION_KEY)?.unwrap_or_default(),
         project: repository.meta(db::PROJECT_KEY)?.unwrap_or_default(),
+        revisions: repository.load_revisions()?,
+        blocked_tag: String::new(),
     })
 }
 
@@ -622,7 +648,10 @@ fn reload(shared: &Shared, database: &Path) {
     match SqliteTicketRepository::open_existing(database)
         .and_then(|repository| load(&repository, me))
     {
-        Ok(loaded) => shared.board.write().expect("board").replace(loaded),
+        Ok(mut loaded) => {
+            loaded.blocked_tag.clone_from(&shared.settings.blocked_tag);
+            shared.board.write().expect("board").replace(loaded);
+        }
         Err(error) => shared.notify(
             "error",
             format!("Could not read the database: {error:#}"),

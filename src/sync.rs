@@ -425,6 +425,14 @@ impl PulledExtras {
 /// the next one rather than costing a hundred requests now.
 const PR_REFRESH_BUDGET: usize = 30;
 
+/// How far back the revisions feed is first read: half a year, the window the
+/// board's age percentiles are taken over.
+const REVISIONS_WINDOW_SECONDS: i64 = 183 * 24 * 60 * 60;
+
+/// How many pages of the revisions feed one pull reads at most. A page holds
+/// up to a thousand revisions.
+const REVISION_PAGES_PER_PULL: usize = 20;
+
 /// Everything one reload hands the main thread: the rows, what search needs of
 /// them, the links between them, the process states they move through, and the
 /// project's repositories. The tabs that follow add their own slices, so the
@@ -448,6 +456,9 @@ pub struct Snapshot {
     /// The sprints the configured teams are in, as the pull read them. Empty
     /// without a team, and then `@current` is read off the iteration dates.
     pub team_iterations: Vec<String>,
+    /// The web board's signals for every row, which the query language's
+    /// `age:`, `quiet:` and `is:` tokens read.
+    pub signals: std::sync::Arc<crate::signals::SignalSet>,
 }
 
 impl Snapshot {
@@ -463,7 +474,28 @@ impl Snapshot {
         let runs = repository.load_runs()?;
         let pull_requests = repository.load_pull_requests()?;
         let team_iterations = db::team_iterations(repository.meta(db::TEAM_ITERATION_KEY)?);
-        Ok(Self::with_graph(tickets, graph)
+        let nodes = repository.load_classification_nodes()?;
+        let current = if team_iterations.is_empty() {
+            crate::classification::current_iteration(&nodes, Timestamp::now().local_date())
+                .map(|node| node.path.clone())
+                .into_iter()
+                .collect()
+        } else {
+            team_iterations.clone()
+        };
+        let signals = crate::signals::compute(&crate::signals::Inputs {
+            tickets: &tickets,
+            revisions: &repository.load_revisions()?,
+            graph: &graph,
+            pull_requests: &pull_requests,
+            states: &states,
+            sprints: &crate::classification::SprintCalendar::new(&nodes, current),
+            blocked_tag: "Blocked",
+            now: Timestamp::now(),
+        });
+        let mut snapshot = Self::with_graph(tickets, graph);
+        snapshot.signals = std::sync::Arc::new(signals);
+        Ok(snapshot
             .with_states(states)
             .with_repos(repos)
             .with_pipelines(pipelines, runs)
@@ -489,6 +521,7 @@ impl Snapshot {
             runs: Vec::new(),
             pull_requests: Vec::new(),
             team_iterations: Vec::new(),
+            signals: std::sync::Arc::default(),
         }
     }
 
@@ -756,6 +789,15 @@ pub trait WorkItemSource {
         Err(anyhow!("this source cannot delete work items"))
     }
 
+    /// One page of the project's reporting-revisions feed, from `token` or,
+    /// with none, from `start`. A source with no such feed answers `None`.
+    fn revisions(
+        &self,
+        _token: Option<&str>,
+        _start: Option<Timestamp>,
+    ) -> Result<Option<crate::model::RevisionsPage>> {
+        Ok(None)
+    }
     /// The states one work item type allows, which is what the state picker
     /// offers once a pull has cached them.
     fn work_item_type_states(&self, work_item_type: &str) -> Result<Vec<StateOption>>;
@@ -806,6 +848,14 @@ pub trait WorkItemSource {
 }
 
 impl WorkItemSource for AzureClient {
+    fn revisions(
+        &self,
+        token: Option<&str>,
+        start: Option<Timestamp>,
+    ) -> Result<Option<crate::model::RevisionsPage>> {
+        self.reporting_revisions(token, start).map(Some)
+    }
+
     fn pull(&self) -> Result<SyncBatch> {
         self.fetch_all_work_items()
     }
@@ -1343,11 +1393,68 @@ impl Worker {
     /// edit typed in the meantime behind a pull nobody asked for.
     fn pull(&mut self, origin: PullOrigin, events: &Sender<SyncEvent>) -> SyncOutcome {
         match self.try_pull(origin, events) {
-            Ok(outcome) => outcome,
+            Ok(outcome) => {
+                if matches!(outcome, SyncOutcome::Pulled { .. } | SyncOutcome::Unchanged) {
+                    self.read_revisions(events);
+                }
+                outcome
+            }
             Err(error) => azure::throttle_delay(&error).map_or_else(
                 || SyncOutcome::Failed(format!("{error:#}")),
                 |retry_after| SyncOutcome::Throttled { retry_after },
             ),
+        }
+    }
+
+    /// Reads the reporting-revisions feed on from where it stopped: half a year
+    /// back the first time, a page at a time up to a cap a pull, so a large
+    /// project's first read spreads over several pulls rather than holding one
+    /// up. Throttling is noted for the timer; any other failure is a warning,
+    /// never a failed pull, since the work items have landed.
+    fn read_revisions(&mut self, events: &Sender<SyncEvent>) {
+        let Ok(mut token) = self
+            .repository()
+            .and_then(|repository| repository.meta(db::REVISIONS_TOKEN_KEY))
+        else {
+            return;
+        };
+        let start = token
+            .is_none()
+            .then(|| Timestamp::now().plus_seconds(-REVISIONS_WINDOW_SECONDS));
+        let organization = self
+            .repository()
+            .ok()
+            .and_then(|repository| repository.meta(db::ORGANIZATION_KEY).ok().flatten())
+            .unwrap_or_default();
+        for _ in 0..REVISION_PAGES_PER_PULL {
+            let page = match self
+                .source(events)
+                .and_then(|source| source.revisions(token.as_deref(), start))
+            {
+                Ok(Some(page)) => page,
+                Ok(None) => return,
+                Err(error) => {
+                    if !self.note_throttle(&error) {
+                        let _ = events.send(SyncEvent::Warning(format!(
+                            "Could not read the revisions feed: {error:#}"
+                        )));
+                    }
+                    return;
+                }
+            };
+            let stored = self.repository().and_then(|repository| {
+                repository.store_revisions(&organization, &page.revisions, page.token.as_deref())
+            });
+            if let Err(error) = stored {
+                let _ = events.send(SyncEvent::Warning(format!(
+                    "Could not store revisions: {error:#}"
+                )));
+                return;
+            }
+            if page.last || page.token.is_none() || page.token == token {
+                return;
+            }
+            token = page.token;
         }
     }
 

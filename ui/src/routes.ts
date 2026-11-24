@@ -3,12 +3,12 @@
  * chosen item in its search parameters, read by validateItemsSearch, so a view is a link and a stale link opens as
  * the default rather than failing. */
 
-import { AppShell, TableIcon } from "@basis/ui";
+import { AppShell, TableIcon, UserIcon } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { createElement } from "react";
 
 import { usePageCommands } from "#board/commands.ts";
-import { validateItemsSearch } from "#board/search.ts";
+import { validateItemsSearch, validateTeamSearch } from "#board/search.ts";
 
 function Shell(): ReturnType<typeof AppShell> {
   return createElement(AppShell, { appName: "ticket-tui", commands: usePageCommands() });
@@ -30,6 +30,14 @@ const itemsRoute = createRoute({
   validateSearch: validateItemsSearch,
 });
 
+const teamRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/team.tsx"), "TeamPage"),
+  getParentRoute: () => rootRoute,
+  path: "/team",
+  staticData: { icon: UserIcon, title: "Team" },
+  validateSearch: validateTeamSearch,
+});
+
 const itemRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/item.tsx"), "ItemPage"),
   getParentRoute: () => rootRoute,
@@ -37,6 +45,6 @@ const itemRoute = createRoute({
   staticData: { title: "Item" },
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, itemsRoute, itemRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, teamRoute, itemsRoute, itemRoute]);
 
 export { routeTree };

@@ -131,8 +131,18 @@ function initials(name: string): string {
     .join("");
 }
 
+/** Quiet working days from which a card fades, as the server's quiet rule counts them. */
+const quietFrom = 5;
+
+/** Whether a card has gone quiet enough to fade: in progress, and nothing meaningful for five working days. */
+function faded(row: RowOutput): boolean {
+  return row.age !== null && row.quiet !== null && row.quiet >= quietFrom;
+}
+
 export {
   builtInViews,
+  faded,
+  quietFrom,
   byRecency,
   columnOf,
   grouped,

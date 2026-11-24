@@ -98,6 +98,7 @@ impl WorkItemsScreen {
             .with_me(shell.me.clone())
             .with_sprints(self.sprint_calendar())
             .with_repos(self.repos_by_item(shell))
+            .with_signals(Arc::clone(&self.signals))
     }
 
     #[must_use]
@@ -119,8 +120,10 @@ impl WorkItemsScreen {
             .into_iter()
             .enumerate()
             .filter(|(_, token)| match token {
-                FilterToken::Bookmarked => true,
-                FilterToken::Field { field, .. } => !self.facet_bar.shown.contains(field),
+                FilterToken::Bookmarked | FilterToken::Flag(_) => true,
+                FilterToken::Field { field, .. } | FilterToken::Excluded { field, .. } => {
+                    !self.facet_bar.shown.contains(field)
+                }
             })
             .collect()
     }
@@ -745,6 +748,8 @@ impl WorkItemsScreen {
         match token {
             FilterToken::Bookmarked => parsed.filters.bookmarked = false,
             FilterToken::Field { field, value } => parsed.filters.remove(field, &value),
+            FilterToken::Excluded { field, value } => parsed.filters.unexclude(field, &value),
+            FilterToken::Flag(flag) => parsed.filters.remove_flag(&flag),
         }
         self.set_query(shell, format_query(&parsed.filters, &parsed.fuzzy));
     }

@@ -20,6 +20,7 @@ pub mod pointer;
 pub mod search;
 pub mod serve;
 pub mod session;
+pub mod signals;
 pub mod sprint;
 pub mod status;
 pub mod sync;

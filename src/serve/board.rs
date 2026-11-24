@@ -18,10 +18,11 @@ use serde::Serialize;
 use crate::classification::{ClassificationNode, NodeKind, SprintBucket, SprintCalendar};
 use crate::filter::{self, MatchContext};
 use crate::model::{
-    ArtifactKind, PrStatus, PullRequest, RelationKind, Repo, StateCatalog, StateCategory, Ticket,
-    TicketGraph, TicketKey, path_leaf,
+    PullRequest, RelationKind, Repo, StateCatalog, StateCategory, Ticket, TicketGraph, TicketKey,
+    path_leaf,
 };
 use crate::search::SearchDocuments;
+use crate::signals::{self, SignalSet, Signals};
 use crate::timestamp::Timestamp;
 
 /// Everything the database holds that the page reads, loaded in one go.
@@ -41,10 +42,14 @@ pub struct Loaded {
     pub me: Option<String>,
     pub organization: String,
     pub project: String,
+    /// The reporting-revisions feed's history, which the signals read.
+    pub revisions: Vec<crate::model::Revision>,
+    /// The tag that marks a work item blocked, from `[serve]`.
+    pub blocked_tag: String,
 }
 
 /// One work item as the page draws it.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RowJson {
     pub id: i64,
@@ -68,6 +73,15 @@ pub struct RowJson {
     pub pull_requests: Vec<i64>,
     pub url: String,
     pub details_rev: i64,
+    pub age: Option<u32>,
+    pub age_band: u8,
+    pub moved: Option<u32>,
+    pub quiet: Option<u32>,
+    pub untouched: bool,
+    pub carried: u32,
+    pub stuck: bool,
+    pub blocked: bool,
+    pub remaining: Option<f64>,
 }
 
 /// A row and the sequence number of the change that last made it read the
@@ -100,6 +114,8 @@ pub struct Board {
     /// What words are ranked against, prepared from `data.tickets` in the same
     /// order whenever the rows change.
     pub documents: Arc<SearchDocuments>,
+    /// Every row's signals, computed when the rows change or the clock moves.
+    pub signals: Arc<SignalSet>,
 }
 
 impl Board {
@@ -120,7 +136,9 @@ impl Board {
     /// Swaps in newly loaded data, giving a new number to every row that now
     /// reads differently and to every one that is gone.
     pub fn replace(&mut self, data: Loaded) {
-        let rows = rows_of(&data, Timestamp::now());
+        let signals = Arc::new(signals_of(&data, Timestamp::now()));
+        let rows = rows_of(&data, &signals);
+        self.signals = signals;
         self.data = Arc::new(data);
         self.index = self
             .data
@@ -137,7 +155,8 @@ impl Board {
     /// the clock rather than with the data: the sprint a row is in, and its
     /// age. Only rows that now read differently move.
     pub fn redraw(&mut self) {
-        let rows = rows_of(&self.data, Timestamp::now());
+        self.signals = Arc::new(signals_of(&self.data, Timestamp::now()));
+        let rows = rows_of(&self.data, &self.signals);
         self.settle(rows);
     }
 
@@ -234,15 +253,6 @@ impl Board {
     #[must_use]
     pub fn match_context(&self) -> MatchContext {
         let data = &self.data;
-        let today = Timestamp::now().local_date();
-        let current = if data.team_iterations.is_empty() {
-            crate::classification::current_iteration(&data.nodes, today)
-                .map(|node| node.path.clone())
-                .into_iter()
-                .collect()
-        } else {
-            data.team_iterations.clone()
-        };
         let name_of = |id: &str| {
             data.repos
                 .iter()
@@ -251,8 +261,9 @@ impl Board {
         };
         MatchContext::now()
             .with_me(data.me.clone())
-            .with_sprints(SprintCalendar::new(&data.nodes, current))
+            .with_sprints(calendar_of(data))
             .with_repos(filter::repos_by_item(&data.graph.artifacts, name_of))
+            .with_signals(Arc::clone(&self.signals))
     }
 }
 
@@ -272,7 +283,44 @@ fn clone_loaded(data: &Loaded) -> Loaded {
         me: data.me.clone(),
         organization: data.organization.clone(),
         project: data.project.clone(),
+        revisions: data.revisions.clone(),
+        blocked_tag: data.blocked_tag.clone(),
     }
+}
+
+/// The sprint calendar the data's sprints and the team's current one make.
+#[must_use]
+pub fn calendar_of(data: &Loaded) -> SprintCalendar {
+    let today = Timestamp::now().local_date();
+    let current = if data.team_iterations.is_empty() {
+        crate::classification::current_iteration(&data.nodes, today)
+            .map(|node| node.path.clone())
+            .into_iter()
+            .collect()
+    } else {
+        data.team_iterations.clone()
+    };
+    SprintCalendar::new(&data.nodes, current)
+}
+
+/// Every row's signals, against `now`.
+#[must_use]
+pub fn signals_of(data: &Loaded, now: Timestamp) -> SignalSet {
+    let sprints = calendar_of(data);
+    signals::compute(&signals::Inputs {
+        tickets: &data.tickets,
+        revisions: &data.revisions,
+        graph: &data.graph,
+        pull_requests: &data.pull_requests,
+        states: &data.states,
+        sprints: &sprints,
+        blocked_tag: if data.blocked_tag.is_empty() {
+            "Blocked"
+        } else {
+            &data.blocked_tag
+        },
+        now,
+    })
 }
 
 /// The category a work item's state is in: the one Azure DevOps listed for
@@ -286,8 +334,8 @@ pub fn category_of(states: &StateCatalog, work_item_type: &str, state: &str) -> 
         .map_or_else(|| StateCategory::of(state), |option| option.category)
 }
 
-/// Every row of the data, drawn against `now`.
-fn rows_of(data: &Loaded, _now: Timestamp) -> Vec<RowJson> {
+/// Every row of the data, with its signals.
+fn rows_of(data: &Loaded, signals: &SignalSet) -> Vec<RowJson> {
     let categories: HashMap<i64, StateCategory> = data
         .tickets
         .iter()
@@ -312,7 +360,7 @@ fn rows_of(data: &Loaded, _now: Timestamp) -> Vec<RowJson> {
             _ => {}
         }
     }
-    let code = code_states(data);
+    let none = Signals::default();
     data.tickets
         .iter()
         .map(|ticket| {
@@ -334,7 +382,7 @@ fn rows_of(data: &Loaded, _now: Timestamp) -> Vec<RowJson> {
                         .is_some_and(|category| category.is_done())
                 })
                 .count();
-            let (chip, pull_requests) = code.get(&id).cloned().unwrap_or(("none", Vec::new()));
+            let signal = signals.of(id).unwrap_or(&none);
             RowJson {
                 id,
                 rev: ticket.revision,
@@ -352,101 +400,26 @@ fn rows_of(data: &Loaded, _now: Timestamp) -> Vec<RowJson> {
                 parent: parents.get(&id).copied(),
                 children_done: done,
                 children_total: kids.len(),
-                code: chip,
-                pull_requests,
+                code: if signal.code.is_empty() {
+                    "none"
+                } else {
+                    signal.code
+                },
+                pull_requests: signal.pull_requests.clone(),
                 url: ticket.web_url.clone(),
                 details_rev: ticket.details_rev,
+                age: signal.age,
+                age_band: signal.age_band,
+                moved: signal.moved,
+                quiet: signal.quiet,
+                untouched: signal.untouched,
+                carried: signal.carried,
+                stuck: signal.stuck,
+                blocked: signal.blocked,
+                remaining: crate::model::Planning::hours(ticket.planning.remaining_work),
             }
         })
         .collect()
-}
-
-/// Each work item's code chip and the pull requests behind it.
-///
-/// The chip is the furthest along of what the item is linked to, read in the
-/// order a change travels — none, branch, draft, open, approved, merged — with
-/// a failing build or a rejection on an open pull request beating all of
-/// them, since that is the one that needs somebody.
-fn code_states(data: &Loaded) -> HashMap<i64, (&'static str, Vec<i64>)> {
-    let by_pr: HashMap<i64, &PullRequest> = data
-        .pull_requests
-        .iter()
-        .map(|request| (request.id, request))
-        .collect();
-    let mut linked: HashMap<i64, (u8, BTreeSet<i64>)> = HashMap::new();
-    let mut note = |item: i64, rank: u8, pr: Option<i64>| {
-        let entry = linked.entry(item).or_insert((0, BTreeSet::new()));
-        entry.0 = entry.0.max(rank);
-        if let Some(pr) = pr {
-            entry.1.insert(pr);
-        }
-    };
-    for link in &data.graph.artifacts {
-        match &link.kind {
-            ArtifactKind::Branch { .. } => note(link.work_item.id, 1, None),
-            ArtifactKind::PullRequest { id, .. } => {
-                let rank = by_pr.get(id).map_or(3, |request| pr_rank(request));
-                note(link.work_item.id, rank, Some(*id));
-            }
-            ArtifactKind::Commit { .. } | ArtifactKind::Build(_) => {}
-        }
-    }
-    for request in &data.pull_requests {
-        for item in &request.work_items {
-            note(*item, pr_rank(request), Some(request.id));
-        }
-    }
-    linked
-        .into_iter()
-        .map(|(item, (rank, prs))| {
-            (
-                item,
-                (CODE_CHIPS[usize::from(rank)], prs.into_iter().collect()),
-            )
-        })
-        .collect()
-}
-
-const CODE_CHIPS: [&str; 7] = [
-    "none", "branch", "draft", "open", "approved", "merged", "failing",
-];
-
-fn pr_rank(request: &PullRequest) -> u8 {
-    match request.status {
-        PrStatus::Completed => 5,
-        PrStatus::Abandoned => 0,
-        PrStatus::Active if failing(request) => 6,
-        PrStatus::Active if request.is_draft => 2,
-        PrStatus::Active if approved(request) => 4,
-        PrStatus::Active => 3,
-    }
-}
-
-/// An open pull request whose build policy rejected it, or that a reviewer
-/// rejected.
-#[must_use]
-pub fn failing(request: &PullRequest) -> bool {
-    request
-        .build
-        .as_ref()
-        .is_some_and(|build| build.status.eq_ignore_ascii_case("rejected"))
-        || request
-            .reviewers
-            .iter()
-            .any(|reviewer| reviewer.vote == -10)
-}
-
-/// An open pull request every required reviewer approved, with at least one
-/// approval.
-#[must_use]
-pub fn approved(request: &PullRequest) -> bool {
-    let approvals = request.reviewers.iter().filter(|r| r.vote >= 5).count();
-    approvals > 0
-        && request
-            .reviewers
-            .iter()
-            .filter(|reviewer| reviewer.is_required)
-            .all(|reviewer| reviewer.vote >= 5)
 }
 
 /// The iteration nodes as the page lists them, with the bucket each sits in
@@ -515,7 +488,7 @@ pub fn key_of(data: &Loaded, id: i64) -> TicketKey {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Identity, PrReviewer};
+    use crate::model::{Identity, PrReviewer, PrStatus};
 
     fn loaded(tickets: Vec<Ticket>) -> Loaded {
         Loaded {

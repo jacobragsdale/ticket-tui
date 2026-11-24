@@ -30,7 +30,16 @@
         "code": "open",
         "pullRequests": [805],
         "url": "https://dev.azure.com/team/Ledger/_workitems/edit/73001",
-        "detailsRev": 0
+        "detailsRev": 0,
+        "age": 50,
+        "ageBand": 3,
+        "moved": 50,
+        "quiet": 1,
+        "untouched": false,
+        "carried": 0,
+        "stuck": true,
+        "blocked": false,
+        "remaining": 6.0
       },
       "description": "Settlement rework.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
       "acceptanceCriteria": "",

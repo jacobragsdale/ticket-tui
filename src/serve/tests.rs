@@ -49,6 +49,7 @@ fn start(tickets: Vec<Ticket>) -> Server {
         token: TOKEN.into(),
         hosts: http::host_names(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
         origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
+        roster: super::Roster::Holders,
         online: false,
     });
     thread::spawn(move || http::serve(bound, &shared));
@@ -281,6 +282,7 @@ fn start_demo(dir: &std::path::Path) -> Server {
         token: TOKEN.into(),
         hosts: http::host_names(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
         origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
+        roster: super::Roster::Holders,
         online: true,
     });
     let worker = crate::sync::SyncHandle::spawn(

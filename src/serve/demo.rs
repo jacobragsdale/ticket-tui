@@ -228,6 +228,7 @@ impl WorkItemSource for DemoSource {
             changed_at: now,
             web_url: format!("https://dev.azure.com/{organization}/{project}/_workitems/edit/{id}"),
             details_rev: 1,
+            planning: crate::model::Planning::default(),
         };
         for operation in fields {
             if let Some(field) = operation["path"]

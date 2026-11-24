@@ -636,6 +636,45 @@
           },
           "detailsRev": {
             "type": "integer"
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ageBand": {
+            "type": "integer"
+          },
+          "moved": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "quiet": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "untouched": {
+            "type": "boolean"
+          },
+          "carried": {
+            "type": "integer"
+          },
+          "stuck": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": "boolean"
+          },
+          "remaining": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -658,7 +697,16 @@
           "code",
           "pullRequests",
           "url",
-          "detailsRev"
+          "detailsRev",
+          "age",
+          "ageBand",
+          "moved",
+          "quiet",
+          "untouched",
+          "carried",
+          "stuck",
+          "blocked",
+          "remaining"
         ]
       },
       "StateOption": {
@@ -824,6 +872,33 @@
           "staleDays"
         ]
       },
+      "AgeHistory": {
+        "title": "AgeHistory",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "percentiles": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "percentiles",
+          "finished"
+        ]
+      },
       "Snapshot": {
         "title": "Snapshot",
         "type": "object",
@@ -885,6 +960,15 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          },
+          "roster": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ageHistory": {
+            "$ref": "#/components/schemas/AgeHistory"
           }
         },
         "required": [
@@ -899,7 +983,9 @@
           "iterations",
           "tags",
           "sync",
-          "settings"
+          "settings",
+          "roster",
+          "ageHistory"
         ]
       },
       "NoticeKind": {

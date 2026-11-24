@@ -5,6 +5,7 @@ import { Board } from "@basis/ui";
 import type { ReactElement } from "react";
 
 import type { Field, RowOutput, SnapshotOutput } from "#api/client.ts";
+import { stateFor } from "#board/moves.ts";
 import { columnOf, grouped, workflow } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
 import { TicketCard } from "#components/ticket-card.tsx";
@@ -31,20 +32,6 @@ function cardsOf(rows: readonly RowOutput[], lane?: string): readonly Card[] {
     const column = columnOf(row);
     return column === undefined ? [] : [{ column, id: String(row.id), lane, row }];
   });
-}
-
-/** The state a card dropped in a column takes: the first state of its type in that column's category. In review is
- * not a state, so nothing is dropped there. */
-function stateFor(snapshot: SnapshotOutput, row: RowOutput, column: string): string | undefined {
-  const categories: Readonly<Record<string, readonly string[]>> = {
-    doing: ["InProgress"],
-    done: ["Completed"],
-    todo: ["Proposed"],
-  };
-  const wanted = categories[column] ?? [];
-  return snapshot.states
-    .find((entry) => entry.type === row.type)
-    ?.states.find((state) => wanted.includes(state.category))?.name;
 }
 
 type LaneEdit = { readonly field: Field; readonly value: string | null } | undefined;

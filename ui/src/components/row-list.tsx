@@ -10,6 +10,7 @@ import type { RowOutput } from "#api/client.ts";
 import { grouped, leaf } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
 import { CodeChip, PriorityBadge, StateBadge } from "#components/chips.tsx";
+import { AgeBar, Carried, Quiet } from "#components/signals.tsx";
 
 /** How many rows a group shows before its "Show all". */
 const shownFirst = 200;
@@ -67,6 +68,11 @@ function Line({
         </span>
         <span className="w-24 shrink-0">
           <CodeChip code={row.code} />
+        </span>
+        <span className="flex w-28 shrink-0 gap-2 text-xs">
+          <AgeBar row={row} />
+          <Carried row={row} />
+          <Quiet row={row} />
         </span>
         <span className="w-32 shrink-0 truncate text-xs text-muted-foreground">
           {row.assignee ?? "Unassigned"}

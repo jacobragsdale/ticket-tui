@@ -758,6 +758,41 @@ impl AzureClient {
         Ok(parse_updates(&updates, key))
     }
 
+    /// One page of the project's reporting-revisions feed: every work item's
+    /// revisions in the order they were made, the fields the board's signals
+    /// follow, from `token` when there is one and otherwise from `start`.
+    pub fn reporting_revisions(
+        &self,
+        token: Option<&str>,
+        start: Option<Timestamp>,
+    ) -> Result<crate::model::RevisionsPage> {
+        let mut url = self.api_url(&[
+            self.config.project.as_str(),
+            "_apis",
+            "wit",
+            "reporting",
+            "workitemrevisions",
+        ])?;
+        {
+            let mut pairs = url.query_pairs_mut();
+            pairs
+                .append_pair("api-version", API_VERSION)
+                .append_pair("fields", REVISION_FIELDS)
+                .append_pair("maxPageSize", "1000");
+            match (token, start) {
+                (Some(token), _) => {
+                    pairs.append_pair("continuationToken", token);
+                }
+                (None, Some(start)) => {
+                    pairs.append_pair("startDateTime", &start.to_rfc3339());
+                }
+                (None, None) => {}
+            }
+        }
+        let response = self.get(url.as_str())?;
+        Ok(parse_revisions_page(&response))
+    }
+
     /// Comments hang off the project, and a continuation token is opaque, so
     /// both are escaped rather than pasted into a format string.
     fn comments_url(&self, id: i64, continuation: Option<&str>) -> Result<String> {
@@ -2497,6 +2532,100 @@ fn extend_batch(batch: &mut SyncBatch, response: &Value, config: &AzureConfig) -
 }
 
 /// Map one `/_apis/wit/workitems` entry onto a ticket and its relations.
+/// The planning fields of a work item's `fields`, each left empty when the
+/// process template has no such field.
+fn planning_of(fields: &serde_json::Map<String, Value>) -> crate::model::Planning {
+    let date = |name: &str| {
+        fields
+            .get(name)
+            .and_then(Value::as_str)
+            .and_then(|raw| Timestamp::parse(raw).ok())
+            .map(Timestamp::to_rfc3339)
+    };
+    #[allow(clippy::cast_possible_truncation)]
+    let hours = |name: &str| {
+        fields
+            .get(name)
+            .and_then(Value::as_f64)
+            .map(|value| (value * 100.0).round() as i64)
+    };
+    let rank = [
+        "Microsoft.VSTS.Common.StackRank",
+        "Microsoft.VSTS.Common.BacklogPriority",
+    ]
+    .iter()
+    .find_map(|name| {
+        fields
+            .get(*name)
+            .filter(|value| value.is_number())
+            .map(Value::to_string)
+    });
+    crate::model::Planning {
+        state_changed_at: date("Microsoft.VSTS.Common.StateChangeDate"),
+        activated_at: date("Microsoft.VSTS.Common.ActivatedDate"),
+        resolved_at: date("Microsoft.VSTS.Common.ResolvedDate"),
+        closed_at: date("Microsoft.VSTS.Common.ClosedDate"),
+        remaining_work: hours("Microsoft.VSTS.Scheduling.RemainingWork"),
+        completed_work: hours("Microsoft.VSTS.Scheduling.CompletedWork"),
+        original_estimate: hours("Microsoft.VSTS.Scheduling.OriginalEstimate"),
+        stack_rank: rank,
+    }
+}
+
+/// The fields the reporting-revisions feed is asked for.
+const REVISION_FIELDS: &str = "System.Id,System.Rev,System.State,System.AssignedTo,System.IterationPath,System.ChangedDate,System.ChangedBy,System.CommentCount";
+
+/// The name an identity in the feed goes by: `Avery Chen <avery@example.com>`
+/// is `Avery Chen`, as the work items' own assignee reads.
+fn feed_identity(value: &Value) -> Option<String> {
+    let raw = value
+        .as_str()
+        .map(str::to_owned)
+        .or_else(|| identity_name(value))?;
+    let name = raw.split(" <").next().unwrap_or(&raw).trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+/// One page of the reporting-revisions feed.
+#[must_use]
+pub fn parse_revisions_page(response: &Value) -> crate::model::RevisionsPage {
+    let revisions = response
+        .get("values")
+        .and_then(Value::as_array)
+        .map(|values| {
+            values
+                .iter()
+                .filter_map(|value| {
+                    let fields = value.get("fields")?;
+                    let text =
+                        |name: &str| fields.get(name).and_then(Value::as_str).map(str::to_owned);
+                    Some(crate::model::Revision {
+                        work_item: value.get("id").and_then(Value::as_i64)?,
+                        revision: value.get("rev").and_then(Value::as_i64)?,
+                        changed_at: Timestamp::parse(&text("System.ChangedDate")?).ok()?,
+                        changed_by: fields.get("System.ChangedBy").and_then(feed_identity),
+                        state: text("System.State"),
+                        assigned_to: fields.get("System.AssignedTo").and_then(feed_identity),
+                        iteration: text("System.IterationPath"),
+                        comment_count: fields.get("System.CommentCount").and_then(Value::as_i64),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    crate::model::RevisionsPage {
+        revisions,
+        token: response
+            .get("continuationToken")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        last: response
+            .get("isLastBatch")
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
+    }
+}
+
 pub fn parse_work_item(
     item: &Value,
     config: &AzureConfig,
@@ -2565,6 +2694,7 @@ pub fn parse_work_item(
         // is the one being looked at. An edit lands the same way, which is
         // what makes the details pane read a work item again after a write.
         details_rev: 0,
+        planning: planning_of(fields),
     };
     let relations = item
         .get("relations")
@@ -2868,6 +2998,42 @@ fn relation_kind(rel: &str) -> Option<RelationKind> {
         }
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod revision_feed_tests {
+    use super::*;
+
+    #[test]
+    fn a_feed_page_reads_each_revision_and_where_the_next_starts() {
+        let page = parse_revisions_page(&json!({
+            "values": [
+                {"id": 7, "rev": 1, "fields": {
+                    "System.ChangedDate": "2026-05-16T00:30:00.84Z",
+                    "System.ChangedBy": "Avery Chen <avery@example.com>",
+                    "System.State": "To Do",
+                    "System.CommentCount": 2
+                }},
+                {"id": 7, "rev": 2, "fields": {
+                    "System.ChangedDate": "2026-05-17T00:30:00Z",
+                    "System.AssignedTo": "Blake Okoro <blake@example.com>",
+                    "System.State": "Doing"
+                }},
+                {"id": 8, "fields": {}}
+            ],
+            "continuationToken": "3926;1015;2;Discussion",
+            "isLastBatch": false
+        }));
+        assert_eq!(page.revisions.len(), 2);
+        assert_eq!(page.revisions[0].changed_by.as_deref(), Some("Avery Chen"));
+        assert_eq!(page.revisions[0].comment_count, Some(2));
+        assert_eq!(
+            page.revisions[1].assigned_to.as_deref(),
+            Some("Blake Okoro")
+        );
+        assert_eq!(page.token.as_deref(), Some("3926;1015;2;Discussion"));
+        assert!(!page.last);
+    }
 }
 
 #[cfg(test)]

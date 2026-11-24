@@ -28,7 +28,16 @@ export const Row = zod.object({
   "code": CodeState,
   "pullRequests": zod.array(zod.int()),
   "url": zod.string(),
-  "detailsRev": zod.int()
+  "detailsRev": zod.int(),
+  "age": zod.int().nullable(),
+  "ageBand": zod.int(),
+  "moved": zod.int().nullable(),
+  "quiet": zod.int().nullable(),
+  "untouched": zod.boolean(),
+  "carried": zod.int(),
+  "stuck": zod.boolean(),
+  "blocked": zod.boolean(),
+  "remaining": zod.number().nullable()
 });
 
 export type Row = zod.input<typeof Row>;

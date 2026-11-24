@@ -1367,14 +1367,30 @@ fn match_context(
             .find(|repo| repo.id == id)
             .map(|repo| repo.name.as_str())
     };
+    let sprints =
+        classification::SprintCalendar::new(&nodes, current_iteration.into_iter().collect());
+    // The web board's signals, so `age:>5`, `is:stuck` and their like mean
+    // here what they mean on the board.
+    let tickets = repository.load_all()?;
+    let signals = crate::signals::compute(&crate::signals::Inputs {
+        tickets: &tickets,
+        revisions: &repository.load_revisions()?,
+        graph: &graph,
+        pull_requests: &repository.load_pull_requests()?,
+        states: &repository.load_type_states()?,
+        sprints: &sprints,
+        blocked_tag: &crate::config::load(&crate::config::default_path())
+            .ok()
+            .and_then(|config| config.serve.blocked_tag)
+            .unwrap_or_else(|| "Blocked".into()),
+        now: Timestamp::now(),
+    });
     Ok((
         MatchContext::now()
             .with_me(me)
-            .with_sprints(classification::SprintCalendar::new(
-                &nodes,
-                current_iteration.into_iter().collect(),
-            ))
-            .with_repos(filter::repos_by_item(&graph.artifacts, name_of)),
+            .with_sprints(sprints)
+            .with_repos(filter::repos_by_item(&graph.artifacts, name_of))
+            .with_signals(std::sync::Arc::new(signals)),
         tree,
     ))
 }

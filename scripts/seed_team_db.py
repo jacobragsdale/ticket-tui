@@ -15,6 +15,7 @@ calendar, so the fixtures recorded from it do not move. Stdlib only.
 
 import argparse
 import datetime as dt
+import json
 import random
 import re
 import sqlite3
@@ -64,6 +65,76 @@ def sprints(today: dt.date) -> list[tuple[str, dt.date, dt.date]]:
     return out
 
 
+def parse(stamp_text: str) -> dt.datetime:
+    return dt.datetime.strptime(stamp_text, "%Y-%m-%dT%H:%M:%S.000Z").replace(tzinfo=dt.timezone.utc)
+
+
+def revisions_of(rows, rng, now, calendar, current, comments, never_touched):
+    """Each work item's revisions, as the reporting-revisions feed would hold them, and its planning dates.
+
+    Filed by the manager into the backlog or a sprint; assigned; started by its assignee; commented on while it is
+    worked; moved through the sprints it was carried over; finished. Work that is quiet has nothing since it went
+    quiet, and work never touched has nothing by its assignee after the assignment.
+    """
+    revisions, plans = [], {}
+    comment_counts = {}
+    for comment in comments:
+        comment_counts[comment[1]] = comment_counts.get(comment[1], 0) + 1
+    past_paths = [path for path, start, _ in calendar if start < now.date() and path != current]
+    for row in rows:
+        item, state, assignee, iteration, tags = row[2], row[6], row[8], row[11], row[12]
+        created, changed = parse(row[15]), parse(row[16])
+        span = max((changed - created).total_seconds(), 3600)
+        events = []  # (when, by, state, assignee, iteration, comments)
+        count = 0
+        filer = ME
+        start_state = "To Do"
+        sprint = iteration if iteration != PROJECT else PROJECT
+        # Carried work sat in earlier sprints first.
+        carried_through = []
+        if state != "Done" and iteration in (current,) and "Blocked" not in tags and rng.random() < 0.12:
+            carried_through = past_paths[-2:]
+        first_sprint = carried_through[0] if carried_through else sprint
+        events.append((created, filer, start_state, None, first_sprint, 0))
+        assigned_at = created + dt.timedelta(seconds=span * 0.1)
+        untouched = item in never_touched
+        if assignee is not None:
+            events.append((assigned_at, ME, start_state, assignee, first_sprint, 0))
+        for index, path in enumerate(carried_through[1:] + ([sprint] if carried_through else [])):
+            events.append((assigned_at + dt.timedelta(days=14 * (index + 1)), ME, start_state, assignee, path, 0))
+        if state in ("Doing", "Done") and not untouched:
+            if state == "Done":
+                activated = changed - dt.timedelta(days=rng.choice([2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 18, 21]))
+            else:
+                activated = created + dt.timedelta(seconds=span * 0.6)
+            activated = max(activated, assigned_at + dt.timedelta(hours=1))
+            events.append((activated, assignee or ME, "Doing", assignee, sprint, count))
+            for _ in range(comment_counts.get(item, 0)):
+                count += 1
+                when = activated + (changed - activated) * rng.random() if changed > activated else activated
+                events.append((when, assignee or ME, "Doing", assignee, sprint, count))
+            final_state = "Done" if state == "Done" else "Doing"
+            events.append((changed, assignee or ME, final_state, assignee, sprint, count))
+            plans[item] = {"activated_at": stamp(activated), "state_changed_at": stamp(changed if state == "Done" else activated)}
+            if state == "Done":
+                plans[item]["closed_at"] = stamp(changed)
+            else:
+                plans[item]["remaining_work"] = rng.choice([200, 400, 600, 800, 1200, 1600])
+        elif state == "Removed":
+            events.append((changed, ME, "Removed", assignee, sprint, 0))
+            plans[item] = {"state_changed_at": stamp(changed), "closed_at": stamp(changed)}
+        elif not untouched and assignee is not None:
+            # Planned work: its assignee has looked at it.
+            events.append((changed, assignee, "To Do", assignee, sprint, 0))
+            plans[item] = {"state_changed_at": stamp(created), "remaining_work": rng.choice([400, 800, 1600])}
+        else:
+            plans[item] = {"state_changed_at": stamp(created)}
+        events.sort(key=lambda event: event[0])
+        for rev, (when, by, at_state, holder, path, comment_count) in enumerate(events, start=1):
+            revisions.append((ORG, item, rev, stamp(when), by, at_state, holder, path, comment_count))
+    return revisions, plans
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("database", type=Path)
@@ -89,6 +160,7 @@ def main() -> int:
 
     rows, relations, comments, history, links, prs, reviewers, pr_items = [], [], [], [], [], [], [], []
     next_id = [73000]
+    never_touched = set()
 
     def add(kind, title, *, state, assignee, area, iteration, parent=None, priority=None, tags="",
             created_days=30, changed_days=2):
@@ -158,8 +230,8 @@ def main() -> int:
                 area=rng.choice(AREAS), iteration=rng.choice([current, *past[-3:]]), parent=rng.choice(epics),
                 created_days=rng.randint(10, 60), changed_days=rng.randint(0, 20))
         for _ in range(plan.get("untouched", 0)):
-            add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=current,
-                created_days=12, changed_days=9)
+            never_touched.add(add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS),
+                                  iteration=current, created_days=12, changed_days=9))
         for _ in range(plan.get("new", 0)):
             add("Issue", title(), state="To Do", assignee=person, area=rng.choice(AREAS), iteration=current,
                 created_days=1, changed_days=0, priority=1)
@@ -260,11 +332,15 @@ def main() -> int:
                              "Picked this up; the fixture data needs a refresh first.",
                              "<p>Picked this up; the fixture data needs a refresh first.</p>"))
 
+    revisions, plans = revisions_of(rows, rng, now, calendar, current, comments, never_touched)
+    rows = [row + (json.dumps(plans.get(row[2], {})),) for row in rows]
+
     with db:
         db.executemany("INSERT INTO work_items (organization, project, work_item_id, revision, work_item_type,"
                        " title, state, reason, assigned_to, priority, area_path, iteration_path, tags, description,"
-                       " description_html, created_at, changed_at, web_url, details_rev)"
-                       " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                       " description_html, created_at, changed_at, web_url, details_rev, planning)"
+                       " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        db.executemany("INSERT OR REPLACE INTO work_item_revisions VALUES (?,?,?,?,?,?,?,?,?)", revisions)
         db.executemany("INSERT INTO work_item_relations VALUES (?,?,?,?)", relations)
         db.executemany("INSERT INTO work_item_comments VALUES (?,?,?,?,?,?,?)", comments)
         db.executemany("INSERT OR IGNORE INTO work_item_history VALUES (?,?,?,?,?,?,?,?)", history)

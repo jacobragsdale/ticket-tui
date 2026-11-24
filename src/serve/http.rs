@@ -468,6 +468,11 @@ fn snapshot(shared: &Shared) -> Value {
     tags.sort_by_key(|tag| tag.to_lowercase());
     tags.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
     let states: Vec<Value> = state_lists(data);
+    let roster = roster_of(shared, data);
+    let history = json!({
+        "percentiles": board.signals.percentiles,
+        "finished": board.signals.history,
+    });
     json!({
         "seq": board.seq(),
         "me": data.me,
@@ -481,7 +486,41 @@ fn snapshot(shared: &Shared) -> Value {
         "tags": tags,
         "sync": *shared.sync.lock().expect("sync status"),
         "settings": shared.settings,
+        "roster": roster,
+        "ageHistory": history,
     })
+}
+
+/// The Team screen's people, as `[serve]`, the team or the open work names
+/// them, with the manager among them and no one twice.
+fn roster_of(shared: &Shared, data: &super::board::Loaded) -> Vec<String> {
+    let mut people: Vec<String> = match &shared.roster {
+        super::Roster::Named(names) => names.clone(),
+        super::Roster::Team if !data.identities.is_empty() => data.identities.clone(),
+        super::Roster::Team | super::Roster::Holders => data
+            .tickets
+            .iter()
+            .filter(|ticket| {
+                !super::board::category_of(&data.states, &ticket.work_item_type, &ticket.state)
+                    .is_done()
+            })
+            .filter_map(|ticket| ticket.assigned_to.clone())
+            .collect(),
+    };
+    if let Some(me) = &data.me {
+        people.push(me.clone());
+    }
+    let mut seen = std::collections::HashSet::new();
+    people.retain(|name| seen.insert(name.to_lowercase()));
+    people.sort_by_key(|name| {
+        (
+            data.me
+                .as_deref()
+                .is_some_and(|me| me.eq_ignore_ascii_case(name)),
+            name.to_lowercase(),
+        )
+    });
+    people
 }
 
 /// The states each type moves through: the cached list when a pull read it,
@@ -537,7 +576,7 @@ fn changes(shared: &Shared, since: u64) -> Value {
             "rows": [],
             "removed": [],
             "sync": sync,
-            "notices": [],
+            "notices": shared.notices_since(0),
         }),
     }
 }

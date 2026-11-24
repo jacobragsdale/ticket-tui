@@ -606,7 +606,7 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 | 0 | Done | See [Spike results](#spike-results) | The revisions feed's size on the work project; a real Citrix session |
 | 1 | Done, 2026-11-24 | `ticket-tui serve`: the snapshot, changes and query routes, item details read lazily from Azure DevOps, pulls through the same `SyncHandle` and scheduler as the TUI, the sync lock and follower mode, the Host, token and Origin checks, the page embedded in a release build. The page: the shell, Items as a grouped list and as a board by workflow stage with lanes, the TUI's built-in views, the area switch, the detail panel and the item's page, the TUI's movement keys. Checked: `cargo test` (route tests over a socket hold every answer to the OpenAPI schema and refuse a wrong Host, no token and a foreign Origin), `vp run verify` in `ui/` (ten stages), the Board's browser tests in basis-ui, live against the sandbox organization (pull, lazy history), and spike 5 on winbox | The work project's size and scope; the page in a real Citrix session; Windows outside WSL |
 | 2 | Done, 2026-11-24 | Edits on the board at once and to Azure DevOps behind them (`/api/items/{id}/edit`, `/api/bulk`), comments, creation, refusals that put the field back with a notice. The page: `Shift-S` and `a` pickers, the `e` actions menu, `Shift-I`, `x` selection for bulk edits, `u` and the toast's Undo, `+`, `n` and `Shift-N`, drag and the Move-to menu on the board (state by column, field by lane), editable fields, description and acceptance criteria in Markdown, a comment composer, palette commands. `serve --demo` takes writes into the database. Checked: route tests through the demo connector (an edit landing, a refusal putting the title back, bulk, comment, create, offline refusal); `vp run verify`; a browser drive of each action on the 522-item team | Writes against the sandbox organization from the page (the TUI's path is unchanged, and the demo connector exercises the coordinator); a refusal from real Azure DevOps through the page |
-| 3 | Not started | | |
+| 3 | Done, 2026-11-24 | Schema 20: `planning` on every row (state change, activated, resolved and closed dates, hours, rank) and `work_item_revisions` from the reporting-revisions feed, read after each pull from a stored token. `src/signals.rs`: age with percentile bands, moved, quiet, untouched, carried, stuck, blocked, code, in working days. The grammar gains `age`, `moved`, `quiet`, `carried`, `code`, `parent`, `is:`/`has:`/`no:` flags, `-` and commas, in the TUI, the CLI and the board alike. Cards show the signals; Team shows a row per person. Checked: signal and grammar unit tests, the feed parsed and read live from the sandbox (1,697 revisions, an incremental read answering nothing new), `list --query` on the seeded team (`is:stuck` 14, `is:untouched` 11, `quiet:>=5 state:doing` 14), `vp run verify`, Team looked at in a browser | The feed's size and first-read time on the work project; Team with real people; the TUI's `blocked_tag` is fixed at `Blocked` |
 | 4 | Not started | | |
 | 5 | Not started | | |
 | 6 | Not started | | |
@@ -635,6 +635,12 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 - **A board shows finished work from the last three days** in Done, since the
   TUI's rule of leaving finished work out would leave that column empty. Phase
   5 makes the three days a display option.
+- **Revisions are kept for the whole project**, not only rows in scope as the
+  plan first said, so an item that moves into scope already has its history;
+  a revision is a handful of short fields.
+- **The TUI computes the signals too** when it loads, so `age:>5` and
+  `is:stuck` mean the same in the TUI, the CLI and the board. Its blocked tag
+  is fixed at `Blocked`; the board and the CLI read `[serve] blocked_tag`.
 - **Rust 1.89** is the floor now, for `File::try_lock`, which the sync lock
   uses.
 

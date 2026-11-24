@@ -54,7 +54,9 @@ S["Row"] = obj("Row", {
     "assignee": nullable("string"), "priority": nullable("integer"), "area": STR, "iteration": STR,
     "tags": array(STR), "createdAt": TIME, "changedAt": TIME, "parent": nullable("integer"),
     "childrenDone": INT, "childrenTotal": INT, "code": ref("CodeState"), "pullRequests": array(INT),
-    "url": STR, "detailsRev": INT,
+    "url": STR, "detailsRev": INT, "age": nullable("integer"), "ageBand": INT, "moved": nullable("integer"),
+    "quiet": nullable("integer"), "untouched": BOOL, "carried": INT, "stuck": BOOL, "blocked": BOOL,
+    "remaining": nullable("number"),
 })
 S["StateOption"] = obj("StateOption", {"name": STR, "category": ref("StateCategory")})
 S["TypeStates"] = obj("TypeStates", {"type": STR, "states": array(ref("StateOption"))})
@@ -67,10 +69,14 @@ S["SyncState"] = enum("SyncState", ["offline", "idle", "syncing", "failed", "pau
 S["SyncStatus"] = obj("SyncStatus", {"state": ref("SyncState"), "lastSyncedAt": nullable("string"), "message": nullable("string")})
 S["Landing"] = enum("Landing", ["today", "team", "items"])
 S["Settings"] = obj("Settings", {"landing": ref("Landing"), "wipLimit": INT, "blockedTag": STR, "staleDays": INT})
+S["AgeHistory"] = obj("AgeHistory", {
+    "percentiles": {"anyOf": [array(INT), {"type": "null"}]}, "finished": INT,
+})
 S["Snapshot"] = obj("Snapshot", {
     "seq": INT, "me": nullable("string"), "organization": STR, "project": STR, "rows": array(ref("Row")),
     "states": array(ref("TypeStates")), "people": array(STR), "areas": array(STR),
     "iterations": array(ref("Iteration")), "tags": array(STR), "sync": ref("SyncStatus"), "settings": ref("Settings"),
+    "roster": array(STR), "ageHistory": ref("AgeHistory"),
 })
 S["NoticeKind"] = enum("NoticeKind", ["info", "success", "error"])
 S["Notice"] = obj("Notice", {"seq": INT, "kind": ref("NoticeKind"), "text": STR, "item": nullable("integer")})

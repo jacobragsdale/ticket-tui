@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import * as zod from 'zod';
+import { AgeHistory } from './ageHistory.zod.ts';
 import { Iteration } from './iteration.zod.ts';
 import { Row } from './row.zod.ts';
 import { Settings } from './settings.zod.ts';
@@ -23,7 +24,9 @@ export const Snapshot = zod.object({
   "iterations": zod.array(Iteration),
   "tags": zod.array(zod.string()),
   "sync": SyncStatus,
-  "settings": Settings
+  "settings": Settings,
+  "roster": zod.array(zod.string()),
+  "ageHistory": AgeHistory
 });
 
 export type Snapshot = zod.input<typeof Snapshot>;

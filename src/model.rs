@@ -48,6 +48,77 @@ pub struct Ticket {
     /// or `0` when none have ever been read. Anything below `revision` means
     /// the details on file are behind the work item and are fetched again.
     pub details_rev: i64,
+    /// The dates and figures the web board's signals and sprint page read,
+    /// which nothing else in the TUI draws.
+    pub planning: Planning,
+}
+
+/// One revision of a work item as the reporting-revisions feed reads it: the
+/// fields the web board's signals follow, as they stood after that revision.
+/// A field the revision left empty is `None`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Revision {
+    pub work_item: i64,
+    pub revision: i64,
+    pub changed_at: Timestamp,
+    pub changed_by: Option<String>,
+    pub state: Option<String>,
+    pub assigned_to: Option<String>,
+    pub iteration: Option<String>,
+    pub comment_count: Option<i64>,
+}
+
+/// One page of the reporting-revisions feed, and where the next starts.
+#[derive(Clone, Debug, Default)]
+pub struct RevisionsPage {
+    pub revisions: Vec<Revision>,
+    /// The continuation token to ask from next, which is also the feed's
+    /// watermark: asked from the last page's, the feed answers only what is new.
+    pub token: Option<String>,
+    /// Whether this was the last page there is for now.
+    pub last: bool,
+}
+
+/// The fields a work item carries for planning: when its state last moved and
+/// when it was activated, resolved and closed, its hours, and its place in the
+/// backlog. Every one is optional: a process template that has no such field
+/// leaves it empty. Stored as one JSON column, `work_items.planning`.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Planning {
+    /// `Microsoft.VSTS.Common.StateChangeDate`, RFC 3339.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state_changed_at: Option<String>,
+    /// `Microsoft.VSTS.Common.ActivatedDate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activated_at: Option<String>,
+    /// `Microsoft.VSTS.Common.ResolvedDate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_at: Option<String>,
+    /// `Microsoft.VSTS.Common.ClosedDate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed_at: Option<String>,
+    /// `Microsoft.VSTS.Scheduling.RemainingWork`, in hundredths of an hour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remaining_work: Option<i64>,
+    /// `Microsoft.VSTS.Scheduling.CompletedWork`, in hundredths of an hour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completed_work: Option<i64>,
+    /// `Microsoft.VSTS.Scheduling.OriginalEstimate`, in hundredths of an hour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original_estimate: Option<i64>,
+    /// `Microsoft.VSTS.Common.StackRank` or `BacklogPriority`, as the text
+    /// Azure DevOps sent, which orders as a number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stack_rank: Option<String>,
+}
+
+impl Planning {
+    /// Hours, from the hundredths they are kept in.
+    #[must_use]
+    pub fn hours(hundredths: Option<i64>) -> Option<f64> {
+        #[allow(clippy::cast_precision_loss)]
+        hundredths.map(|value| value as f64 / 100.0)
+    }
 }
 
 impl Ticket {
@@ -78,6 +149,7 @@ impl Ticket {
             changed_at: Timestamp::parse("2026-01-01T00:00:00Z").expect("fixture timestamp"),
             web_url: format!("https://dev.azure.com/demo/atlas/_workitems/edit/{id}"),
             details_rev: 0,
+            planning: Planning::default(),
         }
     }
 

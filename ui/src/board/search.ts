@@ -59,4 +59,29 @@ function itemsView(search: ItemsSearch): ItemsView {
   };
 }
 
-export { itemsView, validateItemsSearch, type ItemsSearch, type ItemsView };
+/** Team's search parameters: the sprint (the current one unless named, `all` for every one), two toggles, and the
+ * chosen card. */
+interface TeamSearch {
+  readonly sprint?: string | undefined;
+  readonly hideDone?: boolean | undefined;
+  readonly hideEmpty?: boolean | undefined;
+  readonly sel?: number | undefined;
+}
+
+function validateTeamSearch(raw: Readonly<Record<string, unknown>>): TeamSearch {
+  return {
+    hideDone: raw["hideDone"] === true ? true : undefined,
+    hideEmpty: raw["hideEmpty"] === true ? true : undefined,
+    sel: selection(raw["sel"]),
+    sprint: typeof raw["sprint"] === "string" ? raw["sprint"] : undefined,
+  };
+}
+
+export {
+  itemsView,
+  validateItemsSearch,
+  validateTeamSearch,
+  type ItemsSearch,
+  type ItemsView,
+  type TeamSearch,
+};

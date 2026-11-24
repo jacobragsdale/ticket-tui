@@ -279,6 +279,7 @@ impl WorkItemsScreen {
             self.state_catalog = prepared.states;
         }
         self.team_iterations = prepared.team_iterations;
+        self.signals = prepared.signals;
         self.search.replace_documents(prepared.search_documents);
         self.reapply_pending_edits();
         self.refresh_child_progress();

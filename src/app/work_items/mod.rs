@@ -345,6 +345,9 @@ pub struct WorkItemsScreen {
     /// out of the teams' own settings. Empty without a team, and then
     /// `current_iteration` reads the trees' dates instead.
     team_iterations: Vec<String>,
+    /// The web board's signals, read with the rows, which `age:`, `quiet:`
+    /// and `is:stuck` filter on here as they do on the board.
+    signals: Arc<crate::signals::SignalSet>,
     /// Whether the trees have been asked for this session, so opening either
     /// picker a second time costs nothing.
     classification_requested: bool,
@@ -462,6 +465,7 @@ impl WorkItemsScreen {
             classification_nodes: Vec::new(),
             classification_fetched_at: None,
             team_iterations: Vec::new(),
+            signals: Arc::default(),
             classification_requested: false,
         };
         app.reindex_tickets();

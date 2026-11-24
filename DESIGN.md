@@ -591,6 +591,19 @@ nothing else is reloaded and no other row moves. An accepted edit sets
 `details_rev` back to zero, because the copy Azure DevOps sent back is a new
 revision whose history has not been read.
 
+Every successful pull also reads the project's reporting-revisions feed,
+`GET <org>/<project>/_apis/wit/reporting/workitemrevisions`, for the signals
+the web board and the query language's `age:`, `quiet:` and `is:` tokens
+read. The first read starts half a year back (`startDateTime`); every later
+one starts from the continuation token the last left in `sync_meta` as
+`revisions_token`, so an idle project's read is one request that answers
+nothing. A pull reads at most twenty pages of a thousand revisions, so a large
+project's first read spreads over several pulls rather than holding one up.
+Each revision keeps what the signals follow — state, assignee, iteration,
+comment count, who changed it and when — in `work_item_revisions`, which a
+full pull leaves alone. Throttling holds the next pull off as usual; any other
+failure of the feed is a warning, never a failed pull.
+
 The history renders one line per change — `2h ago · Jacob Ragsdale · State: To
 Do → Doing`, with the exact local time beside it — oldest revision first.
 
@@ -1775,6 +1788,28 @@ August. Relative windows are measured as the filter runs, so a view saved as
 offers 24h, 7d, 14d, and 30d presets for both fields, where a date has no list
 of values to check off.
 
+The web board's signals are fields too, worked out in `src/signals.rs` from
+the revisions feed and compared as numbers of working days (Monday to Friday):
+`age:` (days since the work item first went into progress, while it is in
+progress), `moved:` (since its state last changed), `quiet:` (since the last
+meaningful event: a state change, a comment, a reassignment by a person, a
+linked pull request opening or closing — a tag edit or a service account's
+write is not one) and `carried:` (past sprints it has sat in while open).
+Each takes `>5`, `>=5`, `<3`, `<=3` or `5`, with a `d` after the number
+allowed (`moved:>5d`), and `age:` also takes a percentile of finished work's
+age, `age:>p85`. `code:` is how far the linked code has got — `none`,
+`branch`, `draft`, `open`, `approved`, `merged`, `failing` — and `parent:613`
+the work items under 613. Flags read `is:untouched` (assigned, not started,
+nothing by the assignee since the assignment), `is:stuck` (in progress past
+the 85th percentile of finished work, or past 5 working days while fewer than
+ten items have finished), `is:blocked` (the `[serve] blocked_tag`, `Blocked`
+here), `is:quiet` (quiet 5 days or more), `is:carried`, `is:started`,
+`is:open`, `is:finished` and `is:new`, and `has:` and `no:` with `pr`,
+`branch`, `parent`, `children`, `assignee`, `sprint`, `tags` and `estimate`.
+A leading `-` negates any of them, `-state:done` or `-is:blocked`, and a comma
+is or within a field, `state:doing,review`. A work item with no history on file
+has no age, and a comparison it cannot answer matches nothing.
+
 Seven values are written with a leading `@` and stand for something the app
 works out as the filter runs rather than when the query is typed:
 `assignee:@me` is whoever the last sync signed in as, `assignee:@none` is the
@@ -2099,6 +2134,29 @@ comment…` posts one (`Ctrl-Enter`). Choosing an item opens the panel beside th
 | Arrows, `Home`, `End` | On a board, move between cards; `Enter` opens one and `Space` chooses it |
 | `?`, `Ctrl-K` | Every key; the command palette |
 
+### Signals and Team
+
+Every row the board draws carries its signals — age and its band, days in
+state, quiet days, untouched, carried, stuck, blocked — and the snapshot
+carries the percentiles they are banded by (`ageHistory`). Until ten items
+have finished in the last half year the bands are fixed: amber at 3 working
+days, red at 5. After that they are the 50th, 70th and 85th percentiles of
+finished work's age, pooled over the areas. A card shows its age as a bar
+coloured by band and the days beside it, `⟲2` for two sprints carried, quiet
+days from 2, `untouched` and `Blocked` badges, and fades once it is in
+progress and quiet for 5 working days.
+
+**Team** (`/team`) is one row per person on the roster (`[serve] people`, the
+configured team's members, or whoever holds open work; always with me), and
+the workflow columns: To do, Doing, In review, and Done in the last three
+days. A row's header says its work in progress against `[serve] wip_limit`
+(coloured past it, never enforced) and how much of it is quiet; blocked work
+sits in an on-hold strip at the foot of Doing; a person with nothing in
+progress keeps their row. The sprint picker narrows to a sprint (the current
+one by default; work in progress shows whatever its sprint), and two toggles
+hide Done and the people with nothing on the board. Dragging a card across
+columns changes its state, across rows its assignee.
+
 ### Working on the page
 
 ```console
@@ -2150,6 +2208,7 @@ The `work_items` table stores these columns:
 | `created_at`, `changed_at` | UTC RFC 3339 timestamps |
 | `web_url` | HTTPS browser URL for the work item |
 | `details_rev` | Revision whose comments and history are stored, `0` for none |
+| `planning` | JSON: `state_changed_at`, `activated_at`, `resolved_at`, `closed_at` (from `Microsoft.VSTS.Common.*Date`), `remaining_work`, `completed_work`, `original_estimate` (hundredths of an hour) and `stack_rank`, each left out when the process has no such field |
 
 The primary key is `(organization, work_item_id)`. Tags use Azure DevOps-style
 semicolon separation. The `work_item_relations`, `work_item_artifact_links`,
@@ -2168,6 +2227,7 @@ the `classification_nodes_fetched_at` below:
 | `watermark_changed_at` | The greatest `System.ChangedDate` the last successful pull saw, as an RFC 3339 UTC timestamp |
 | `organization`, `project` | Where the stored work items were pulled from |
 | `sync_scope` | The extra WIQL condition that pull narrowed the project with, empty for a project pulled whole |
+| `revisions_token` | Where the next read of the reporting-revisions feed starts |
 | `pr_refresh_pending` | The pull requests whose work items, threads or build policy the last pull could not read in full, or passed over for its budget, as a JSON list of ids the next pull reads again |
 
 The watermark is where the next incremental pull starts asking; a database
@@ -2214,7 +2274,15 @@ dropped on the way in. Like `sync_meta` it describes the project's process
 rather than its work items, so a pull leaves it alone; it is rewritten whole
 when the types are read, so a retired type stops being offered.
 
-The database carries `PRAGMA user_version = 18`. Because Azure DevOps is the
+`work_item_revisions` holds the revisions feed: `work_item_id`, `revision`,
+`changed_at`, `changed_by`, `state`, `assigned_to`, `iteration_path` and
+`comment_count`, keyed on `(organization, work_item_id, revision)`, each the
+field as it stood after that revision. A full pull leaves it alone, as it
+leaves `sync_meta`, since the feed is read on from its token whatever the work
+items do; it holds every work item the project revised in the window, in scope
+or not, so one that moves into scope later already has its history.
+
+The database carries `PRAGMA user_version = 20`. Because Azure DevOps is the
 record of truth, there are no migrations: a database at any other version has
 its tables dropped and recreated at startup, and a pull runs immediately to
 refill it, whatever `--refresh` says. Deleting the file has the same effect. The

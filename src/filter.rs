@@ -53,6 +53,36 @@ pub trait FilterSchema: Clone + Copy + std::fmt::Debug + Default + Eq + 'static 
         None
     }
 
+    /// Whether the field is compared as a number — `>5`, `<=2`, `3` — rather
+    /// than drawn from a list of values.
+    fn is_number(_field: Self::Field) -> bool {
+        false
+    }
+
+    /// The number a number field compares, and `None` when the row has none
+    /// (an age for work not started), which no comparison matches.
+    fn number_value(_field: Self::Field, _row: &Self::Row, _context: &MatchContext) -> Option<i64> {
+        None
+    }
+
+    /// What a bound such as `p85` stands for on a number field, read from the
+    /// context; `None` for a bound the field does not know.
+    fn named_bound(_field: Self::Field, _name: &str, _context: &MatchContext) -> Option<i64> {
+        None
+    }
+
+    /// Whether `prefix:name` (`is:stuck`, `has:pr`, `no:pr`) is a flag this
+    /// screen knows, beside `is:bookmarked`, which every screen reads.
+    fn knows_flag(_prefix: &str, _name: &str) -> bool {
+        false
+    }
+
+    /// Whether a row has the flag `prefix:name`. `no:x` is the opposite of
+    /// `has:x`.
+    fn flag_matches(_prefix: &str, _name: &str, _row: &Self::Row, _context: &MatchContext) -> bool {
+        false
+    }
+
     /// Whether a row satisfies a sentinel on one field. Each screen decides
     /// what `@me` means, and the field is part of that: on pull requests
     /// `author:@me` and `reviewer:@me` are the same sentinel asking two
@@ -106,6 +136,96 @@ impl FilterSchema for WorkItemSchema {
         field.is_date()
     }
 
+    fn is_number(field: Self::Field) -> bool {
+        field.is_number()
+    }
+
+    fn number_value(field: Self::Field, row: &Self::Row, context: &MatchContext) -> Option<i64> {
+        let signals = context.signals.of(row.key.id)?;
+        match field {
+            FilterField::Age => signals.age.map(i64::from),
+            FilterField::Moved => signals.moved.map(i64::from),
+            FilterField::Quiet => signals.quiet.map(i64::from),
+            FilterField::Carried => Some(i64::from(signals.carried)),
+            _ => None,
+        }
+    }
+
+    fn named_bound(field: Self::Field, name: &str, context: &MatchContext) -> Option<i64> {
+        let nn: u32 = name.strip_prefix(['p', 'P'])?.parse().ok()?;
+        (field == FilterField::Age)
+            .then(|| context.signals.percentile(nn))
+            .flatten()
+            .map(i64::from)
+    }
+
+    fn knows_flag(prefix: &str, name: &str) -> bool {
+        match prefix.to_ascii_lowercase().as_str() {
+            "is" => matches!(
+                name.to_ascii_lowercase().as_str(),
+                "untouched"
+                    | "stuck"
+                    | "blocked"
+                    | "quiet"
+                    | "carried"
+                    | "new"
+                    | "started"
+                    | "open"
+                    | "finished"
+            ),
+            "has" | "no" => matches!(
+                name.to_ascii_lowercase().as_str(),
+                "pr" | "parent"
+                    | "children"
+                    | "assignee"
+                    | "sprint"
+                    | "branch"
+                    | "tags"
+                    | "estimate"
+            ),
+            _ => false,
+        }
+    }
+
+    fn flag_matches(prefix: &str, name: &str, row: &Self::Row, context: &MatchContext) -> bool {
+        let prefix = prefix.to_ascii_lowercase();
+        let name = name.to_ascii_lowercase();
+        if prefix == "no" {
+            return !Self::flag_matches("has", &name, row, context);
+        }
+        let signals = context.signals.of(row.key.id);
+        let open = !StateCategory::of(&row.state).is_done();
+        match (prefix.as_str(), name.as_str()) {
+            ("is", "untouched") => signals.is_some_and(|s| s.untouched),
+            ("is", "stuck") => signals.is_some_and(|s| s.stuck),
+            ("is", "blocked") => signals.is_some_and(|s| s.blocked),
+            ("is", "quiet") => signals
+                .and_then(|s| s.quiet)
+                .is_some_and(|q| q >= crate::signals::QUIET_DAYS),
+            ("is", "carried") => signals.is_some_and(|s| s.carried > 0),
+            ("is", "new") => context.new_to_me.contains(&row.key.id),
+            ("is", "started") => signals.is_some_and(|s| s.age.is_some()),
+            ("is", "open") => open,
+            ("is", "finished") => !open,
+            ("has", "pr") => signals.is_some_and(|s| !s.pull_requests.is_empty()),
+            ("has", "branch") => signals.is_some_and(|s| s.code != "none"),
+            ("has", "parent") => signals.is_some_and(|s| s.parent.is_some()),
+            ("has", "children") => signals.is_some_and(|s| s.children > 0),
+            ("has", "assignee") => row.assigned_to.is_some(),
+            ("has", "tags") => !row.tags.is_empty(),
+            ("has", "estimate") => {
+                row.planning.original_estimate.is_some() || row.planning.remaining_work.is_some()
+            }
+            ("has", "sprint") => !matches!(
+                context
+                    .sprints
+                    .bucket(&row.iteration_path, context.now.local_date()),
+                Some(SprintBucket::Backlog) | None
+            ),
+            _ => false,
+        }
+    }
+
     fn values(field: Self::Field, row: &Self::Row, context: &MatchContext) -> Vec<String> {
         match field {
             FilterField::Id => vec![row.key.id.to_string()],
@@ -132,6 +252,29 @@ impl FilterSchema for WorkItemSchema {
             // answers for them before reaching here, and the overlay offers
             // presets.
             FilterField::Changed | FilterField::Created => Vec::new(),
+            FilterField::Code => vec![
+                context
+                    .signals
+                    .of(row.key.id)
+                    .map_or("none", |signals| {
+                        if signals.code.is_empty() {
+                            "none"
+                        } else {
+                            signals.code
+                        }
+                    })
+                    .to_owned(),
+            ],
+            FilterField::Parent => context
+                .signals
+                .of(row.key.id)
+                .and_then(|signals| signals.parent)
+                .map(|parent| vec![parent.to_string()])
+                .unwrap_or_default(),
+            // Compared rather than enumerated, like the dates.
+            FilterField::Age | FilterField::Moved | FilterField::Quiet | FilterField::Carried => {
+                Vec::new()
+            }
         }
     }
 
@@ -204,10 +347,23 @@ pub enum FilterField {
     Repo,
     Changed,
     Created,
+    /// Working days in progress, from the web board's signals.
+    Age,
+    /// Working days since the state last changed.
+    Moved,
+    /// Working days since anything meaningful happened.
+    Quiet,
+    /// Past sprints sat in while open.
+    Carried,
+    /// How far the code has got: none, branch, draft, open, approved, merged,
+    /// failing.
+    Code,
+    /// The work item a row hangs under, by id.
+    Parent,
 }
 
 impl FilterField {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 17] = [
         Self::Id,
         Self::State,
         Self::Type,
@@ -219,6 +375,12 @@ impl FilterField {
         Self::Repo,
         Self::Changed,
         Self::Created,
+        Self::Age,
+        Self::Moved,
+        Self::Quiet,
+        Self::Carried,
+        Self::Code,
+        Self::Parent,
     ];
 
     /// The facet pills the bar offers, most-reached-for first. The bar draws
@@ -266,6 +428,12 @@ impl FilterField {
             Self::Repo => "repo",
             Self::Changed => "changed",
             Self::Created => "created",
+            Self::Age => "age",
+            Self::Moved => "moved",
+            Self::Quiet => "quiet",
+            Self::Carried => "carried",
+            Self::Code => "code",
+            Self::Parent => "parent",
         }
     }
 
@@ -283,6 +451,12 @@ impl FilterField {
             Self::Repo => "Repo",
             Self::Changed => "Changed",
             Self::Created => "Created",
+            Self::Age => "Age",
+            Self::Moved => "In state",
+            Self::Quiet => "Quiet",
+            Self::Carried => "Carried",
+            Self::Code => "Code",
+            Self::Parent => "Parent",
         }
     }
 
@@ -300,6 +474,12 @@ impl FilterField {
             "repo" | "repository" => Some(Self::Repo),
             "changed" | "updated" => Some(Self::Changed),
             "created" => Some(Self::Created),
+            "age" => Some(Self::Age),
+            "moved" | "instate" => Some(Self::Moved),
+            "quiet" => Some(Self::Quiet),
+            "carried" => Some(Self::Carried),
+            "code" => Some(Self::Code),
+            "parent" => Some(Self::Parent),
             _ => None,
         }
     }
@@ -310,6 +490,13 @@ impl FilterField {
     #[must_use]
     pub const fn is_date(self) -> bool {
         matches!(self, Self::Changed | Self::Created)
+    }
+
+    /// Whether this field is a number compared with `>`, `<` or `=`: a count
+    /// of working days, or of sprints.
+    #[must_use]
+    pub const fn is_number(self) -> bool {
+        matches!(self, Self::Age | Self::Moved | Self::Quiet | Self::Carried)
     }
 }
 
@@ -389,7 +576,7 @@ impl DatePredicate {
 impl Comparison {
     /// Splits the operator off the front of a value, longer forms first so
     /// `<=` is not read as a `<` with a stray character behind it.
-    fn take(value: &str) -> Option<(Self, &str)> {
+    pub(crate) fn take(value: &str) -> Option<(Self, &str)> {
         [
             ("<=", Self::LessOrEqual),
             (">=", Self::GreaterOrEqual),
@@ -400,7 +587,7 @@ impl Comparison {
         .find_map(|(prefix, operator)| value.strip_prefix(prefix).map(|rest| (operator, rest)))
     }
 
-    fn holds<T: Ord>(self, left: T, right: T) -> bool {
+    pub(crate) fn holds<T: Ord>(self, left: T, right: T) -> bool {
         match self {
             Self::Less => left < right,
             Self::LessOrEqual => left <= right,
@@ -498,6 +685,13 @@ pub struct MatchContext {
     /// The repositories each work item is linked to, by name, which
     /// [`repos_by_item`] reads off the artifact links.
     pub repos_by_item: BTreeMap<i64, Vec<String>>,
+    /// The web board's signals for every row — age, quiet, code and the rest —
+    /// which `age:`, `quiet:`, `is:stuck` and their like read. Empty where
+    /// nobody computed them, and then those match nothing.
+    pub signals: std::sync::Arc<crate::signals::SignalSet>,
+    /// The work items assigned to me that I have not marked seen, which
+    /// `is:new` reads.
+    pub new_to_me: std::sync::Arc<std::collections::HashSet<i64>>,
 }
 
 impl MatchContext {
@@ -516,7 +710,24 @@ impl MatchContext {
             me: None,
             sprints: SprintCalendar::default(),
             repos_by_item: BTreeMap::new(),
+            signals: std::sync::Arc::default(),
+            new_to_me: std::sync::Arc::default(),
         }
+    }
+
+    #[must_use]
+    pub fn with_signals(mut self, signals: std::sync::Arc<crate::signals::SignalSet>) -> Self {
+        self.signals = signals;
+        self
+    }
+
+    #[must_use]
+    pub fn with_new_to_me(
+        mut self,
+        new_to_me: std::sync::Arc<std::collections::HashSet<i64>>,
+    ) -> Self {
+        self.new_to_me = new_to_me;
+        self
     }
 
     #[must_use]
@@ -632,7 +843,17 @@ pub enum FacetTarget {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FilterToken<S: FilterSchema> {
-    Field { field: S::Field, value: String },
+    Field {
+        field: S::Field,
+        value: String,
+    },
+    /// `-field:value`: rows the value does not match.
+    Excluded {
+        field: S::Field,
+        value: String,
+    },
+    /// `is:stuck`, `has:pr`, `no:pr`, with a leading `-` when negated.
+    Flag(String),
     Bookmarked,
 }
 
@@ -641,6 +862,8 @@ impl<S: FilterSchema> FilterToken<S> {
     pub fn chip_label(&self) -> String {
         match self {
             Self::Field { field, value } => format!("{}:{value}", S::key(*field)),
+            Self::Excluded { field, value } => format!("-{}:{value}", S::key(*field)),
+            Self::Flag(flag) => flag.clone(),
             Self::Bookmarked => "is:bookmarked".into(),
         }
     }
@@ -649,6 +872,11 @@ impl<S: FilterSchema> FilterToken<S> {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FilterSet<S: FilterSchema> {
     values: BTreeMap<S::Field, BTreeSet<String>>,
+    /// `-field:value`: a row matching any of a field's values here is out.
+    excluded: BTreeMap<S::Field, BTreeSet<String>>,
+    /// `is:x`, `has:x`, `no:x`, each with a leading `-` when negated; every one
+    /// must hold.
+    flags: BTreeSet<String>,
     pub bookmarked: bool,
 }
 
@@ -658,6 +886,8 @@ impl<S: FilterSchema> Default for FilterSet<S> {
     fn default() -> Self {
         Self {
             values: BTreeMap::new(),
+            excluded: BTreeMap::new(),
+            flags: BTreeSet::new(),
             bookmarked: false,
         }
     }
@@ -666,7 +896,55 @@ impl<S: FilterSchema> Default for FilterSet<S> {
 impl<S: FilterSchema> FilterSet<S> {
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        !self.bookmarked && self.values.values().all(BTreeSet::is_empty)
+        !self.bookmarked
+            && self.values.values().all(BTreeSet::is_empty)
+            && self.excluded.values().all(BTreeSet::is_empty)
+            && self.flags.is_empty()
+    }
+
+    /// Leaves out rows a field's value matches: `-field:value`.
+    pub fn exclude(&mut self, field: S::Field, value: impl Into<String>) {
+        let value = value.into();
+        if !value.is_empty() {
+            self.excluded.entry(field).or_default().insert(value);
+        }
+    }
+
+    /// Takes one `-field:value` off.
+    pub fn unexclude(&mut self, field: S::Field, value: &str) {
+        if let Some(values) = self.excluded.get_mut(&field) {
+            values.retain(|entry| !entry.eq_ignore_ascii_case(value));
+            if values.is_empty() {
+                self.excluded.remove(&field);
+            }
+        }
+    }
+
+    /// Takes one flag off.
+    pub fn remove_flag(&mut self, flag: &str) {
+        self.flags.remove(&flag.to_ascii_lowercase());
+    }
+
+    /// Adds a flag, `is:stuck` or `-has:pr`, written as it reads.
+    pub fn insert_flag(&mut self, flag: impl Into<String>) {
+        self.flags.insert(flag.into().to_ascii_lowercase());
+    }
+
+    /// Whether the rows the flags and exclusions leave include this one.
+    fn passes_flags_and_exclusions(&self, row: &S::Row, context: &MatchContext) -> bool {
+        self.flags.iter().all(|flag| {
+            let (negated, flag) = flag
+                .strip_prefix('-')
+                .map_or((false, flag.as_str()), |rest| (true, rest));
+            let Some((prefix, name)) = flag.split_once(':') else {
+                return true;
+            };
+            S::flag_matches(prefix, name, row, context) != negated
+        }) && self.excluded.iter().all(|(field, values)| {
+            !values
+                .iter()
+                .any(|value| field_matches::<S>(*field, row, value, context))
+        })
     }
 
     #[must_use]
@@ -723,10 +1001,21 @@ impl<S: FilterSchema> FilterSet<S> {
         if self.bookmarked {
             tokens.push(FilterToken::Bookmarked);
         }
+        tokens.extend(self.flags.iter().cloned().map(FilterToken::Flag));
         for field in S::all().iter().copied() {
             if let Some(values) = self.values.get(&field) {
                 for value in values {
                     tokens.push(FilterToken::Field {
+                        field,
+                        value: value.clone(),
+                    });
+                }
+            }
+        }
+        for field in S::all().iter().copied() {
+            if let Some(values) = self.excluded.get(&field) {
+                for value in values {
+                    tokens.push(FilterToken::Excluded {
                         field,
                         value: value.clone(),
                     });
@@ -754,7 +1043,7 @@ impl<S: FilterSchema> FilterSet<S> {
             values
                 .iter()
                 .any(|value| field_matches::<S>(*field, row, value, context))
-        })
+        }) && self.passes_flags_and_exclusions(row, context)
     }
 }
 
@@ -790,8 +1079,32 @@ pub fn parse_query<S: FilterSchema>(input: &str) -> ParsedQuery<S> {
             rest = remaining.trim_start();
             continue;
         }
-        if let Some((field, value, remaining)) = take_field_filter::<S>(rest) {
-            filters.insert(field, value);
+        let (negated, candidate) = rest
+            .strip_prefix('-')
+            .map_or((false, rest), |after| (true, after));
+        if let Some((field, value, remaining)) = take_field_filter::<S>(candidate) {
+            // A comma between values is or, within the field: `state:doing,review`.
+            // A quoted value is taken whole.
+            let quoted = candidate
+                .split_once(':')
+                .is_some_and(|(_, after)| after.starts_with(['"', '\'']));
+            let values: Vec<String> = if quoted || S::is_date(field) {
+                vec![value]
+            } else {
+                value
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|v| !v.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            };
+            for value in values {
+                if negated {
+                    filters.exclude(field, value);
+                } else {
+                    filters.insert(field, value);
+                }
+            }
             rest = remaining.trim_start();
             continue;
         }
@@ -814,8 +1127,12 @@ pub fn format_query<S: FilterSchema>(filters: &FilterSet<S>, fuzzy: &str) -> Str
         .into_iter()
         .map(|token| match token {
             FilterToken::Bookmarked => "is:bookmarked".into(),
+            FilterToken::Flag(flag) => flag,
             FilterToken::Field { field, value } => {
                 format!("{}:{}", S::key(field), quote_if_needed(&value))
+            }
+            FilterToken::Excluded { field, value } => {
+                format!("-{}:{}", S::key(field), quote_if_needed(&value))
             }
         })
         .collect();
@@ -928,7 +1245,7 @@ fn matches_excluding<S: FilterSchema>(
             || values
                 .iter()
                 .any(|value| field_matches::<S>(*field, row, value, context))
-    })
+    }) && filters.passes_flags_and_exclusions(row, context)
 }
 
 fn field_matches<S: FilterSchema>(
@@ -941,12 +1258,52 @@ fn field_matches<S: FilterSchema>(
         return DatePredicate::parse(needle)
             .is_some_and(|predicate| predicate.matches(instant, context.now));
     }
+    if S::is_number(field) {
+        return S::number_value(field, row, context)
+            .is_some_and(|value| number_matches::<S>(field, needle, value, context));
+    }
     if let Some(sentinel) = S::sentinel(field, needle) {
         return S::matches_sentinel(field, sentinel, row, context);
     }
     S::values(field, row, context)
         .iter()
         .any(|value| value.eq_ignore_ascii_case(needle) || path_segment_matches(value, needle))
+}
+
+/// Whether `value` satisfies a number comparison written as `>5`, `>=5`,
+/// `<3`, `<=3` or `5`, a `d` after the number allowed (`moved:>5d`), and a
+/// bound the field names (`age:>p85`).
+fn number_matches<S: FilterSchema>(
+    field: S::Field,
+    needle: &str,
+    value: i64,
+    context: &MatchContext,
+) -> bool {
+    let (operator, rest) = Comparison::take(needle.trim())
+        .map_or((None, needle.trim()), |(op, rest)| (Some(op), rest));
+    let rest = rest.trim().trim_end_matches(['d', 'D']);
+    let Some(bound) = rest
+        .parse::<i64>()
+        .ok()
+        .or_else(|| S::named_bound(field, rest, context))
+    else {
+        return false;
+    };
+    operator.map_or(value == bound, |operator| operator.holds(value, bound))
+}
+
+/// Whether a value reads as a number comparison: an operator or none, then a
+/// number or a named bound such as `p85`.
+fn is_number_value(value: &str) -> bool {
+    let rest = Comparison::take(value.trim())
+        .map_or(value.trim(), |(_, rest)| rest)
+        .trim();
+    let rest = rest.trim_end_matches(['d', 'D']);
+    !rest.is_empty()
+        && (rest.chars().all(|c| c.is_ascii_digit())
+            || rest.strip_prefix(['p', 'P']).is_some_and(|digits| {
+                !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+            }))
 }
 
 fn path_segment_matches(value: &str, needle: &str) -> bool {
@@ -957,17 +1314,30 @@ fn take_special_filter<'a, S: FilterSchema>(
     input: &'a str,
     filters: &mut FilterSet<S>,
 ) -> Option<&'a str> {
+    let (negated, input) = input
+        .strip_prefix('-')
+        .map_or((false, input), |rest| (true, rest));
     let (key, after_colon) = take_key(input)?;
-    if !key.eq_ignore_ascii_case("is") {
+    let is_flag = ["is", "has", "no"]
+        .iter()
+        .any(|prefix| key.eq_ignore_ascii_case(prefix));
+    if !is_flag {
         return None;
     }
     let (value, rest) = take_value(after_colon)?;
-    if value.eq_ignore_ascii_case("bookmarked") || value.eq_ignore_ascii_case("bookmark") {
+    if !negated
+        && key.eq_ignore_ascii_case("is")
+        && (value.eq_ignore_ascii_case("bookmarked") || value.eq_ignore_ascii_case("bookmark"))
+    {
         filters.bookmarked = true;
-        Some(rest)
-    } else {
-        None
+        return Some(rest);
     }
+    if S::knows_flag(key, &value) {
+        let flag = format!("{}{}:{}", if negated { "-" } else { "" }, key, value);
+        filters.insert_flag(flag);
+        return Some(rest);
+    }
+    None
 }
 
 fn take_field_filter<S: FilterSchema>(input: &str) -> Option<(S::Field, String, &str)> {
@@ -978,6 +1348,9 @@ fn take_field_filter<S: FilterSchema>(input: &str) -> Option<(S::Field, String, 
         return None;
     }
     if S::is_date(field) && DatePredicate::parse(&value).is_none() {
+        return None;
+    }
+    if S::is_number(field) && !value.split(',').all(is_number_value) {
         return None;
     }
     Some((field, value, rest))
@@ -1928,6 +2301,111 @@ mod id_filter_tests {
         assert!(
             !FilterField::OVERLAY.contains(&FilterField::Id),
             "the overlay does not offer a list as long as the database"
+        );
+    }
+
+    fn with_signals(entries: Vec<(i64, crate::signals::Signals)>) -> MatchContext {
+        MatchContext::at(crate::timestamp::ts("2026-11-24T12:00:00Z")).with_signals(
+            std::sync::Arc::new(crate::signals::SignalSet {
+                by_id: entries.into_iter().collect(),
+                percentiles: Some([2, 4, 6]),
+                history: 12,
+            }),
+        )
+    }
+
+    #[test]
+    fn signal_fields_compare_as_numbers_and_name_a_percentile() {
+        let context = with_signals(vec![
+            (
+                1,
+                crate::signals::Signals {
+                    age: Some(8),
+                    quiet: Some(6),
+                    carried: 2,
+                    ..Default::default()
+                },
+            ),
+            (
+                2,
+                crate::signals::Signals {
+                    age: Some(3),
+                    quiet: Some(0),
+                    ..Default::default()
+                },
+            ),
+            (3, crate::signals::Signals::default()),
+        ]);
+        let rows = [
+            Ticket::fixture(1, "a"),
+            Ticket::fixture(2, "b"),
+            Ticket::fixture(3, "c"),
+        ];
+        let ids = |query: &str| -> Vec<i64> {
+            let parsed = parse_query::<WorkItemSchema>(query);
+            assert!(
+                parsed.fuzzy.is_empty(),
+                "{query:?} left {:?} as words",
+                parsed.fuzzy
+            );
+            rows.iter()
+                .filter(|row| parsed.filters.matches_in(row, false, &context))
+                .map(|row| row.key.id)
+                .collect()
+        };
+        assert_eq!(ids("age:>5"), vec![1]);
+        assert_eq!(ids("age:>p85"), vec![1], "past the 85th percentile, 6");
+        assert_eq!(ids("quiet:>=6"), vec![1]);
+        assert_eq!(
+            ids("moved:>5d"),
+            Vec::<i64>::new(),
+            "no state change known matches nothing"
+        );
+        assert_eq!(ids("carried:2"), vec![1]);
+        assert_eq!(ids("age:<4"), vec![2], "work not started has no age");
+    }
+
+    #[test]
+    fn flags_negation_and_comma_lists_read_and_write_back() {
+        let context = with_signals(vec![
+            (
+                1,
+                crate::signals::Signals {
+                    stuck: true,
+                    pull_requests: vec![7],
+                    ..Default::default()
+                },
+            ),
+            (2, crate::signals::Signals::default()),
+        ]);
+        let one = Ticket {
+            state: "Active".into(),
+            ..Ticket::fixture(1, "a")
+        };
+        let two = Ticket {
+            state: "Resolved".into(),
+            ..Ticket::fixture(2, "b")
+        };
+        let matches = |query: &str, row: &Ticket| {
+            parse_query::<WorkItemSchema>(query)
+                .filters
+                .matches_in(row, false, &context)
+        };
+        assert!(matches("is:stuck has:pr", &one));
+        assert!(!matches("is:stuck", &two));
+        assert!(matches("no:pr", &two) && !matches("no:pr", &one));
+        assert!(matches("-is:stuck", &two) && !matches("-is:stuck", &one));
+        assert!(matches("state:active,resolved", &one) && matches("state:active,resolved", &two));
+        assert!(!matches("-state:active", &one) && matches("-state:active", &two));
+
+        let parsed =
+            parse_query::<WorkItemSchema>("-state:active is:stuck no:pr state:resolved,new words");
+        assert_eq!(parsed.fuzzy, "words");
+        let written = format_query(&parsed.filters, &parsed.fuzzy);
+        assert_eq!(parse_query::<WorkItemSchema>(&written), parsed, "{written}");
+        assert_eq!(
+            parse_query::<WorkItemSchema>("is:nonsense").fuzzy,
+            "is:nonsense"
         );
     }
 }
