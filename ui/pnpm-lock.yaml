@@ -326,7 +326,7 @@ packages:
       react-dom: ^19.3.0
 
   '@basis/ui@file:../../basis-ui-dist/basis-ui.tgz':
-    resolution: {integrity: sha512-4vVBHJnTsEYeGI950vCWRqHX94QxdPi1Le7bjoAgOHMJ3nVeBe+5oJ4XxhZrnOqojgGhIOHkGVOr/nPuiCVgxg==, tarball: file:../../basis-ui-dist/basis-ui.tgz}
+    resolution: {integrity: sha512-0tmRDWzdUVcfXor0OyAxGY6y8cdczlQabNfoVm9wuGGCx7p6zcZAVuJyKhzHgf8XLeO4/OCWUber/yICcUgTuw==, tarball: file:../../basis-ui-dist/basis-ui.tgz}
     version: 0.1.0
     engines: {node: '>=26.0.0'}
     peerDependencies:
