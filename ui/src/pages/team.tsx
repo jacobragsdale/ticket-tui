@@ -5,16 +5,7 @@
  * once the time interface is set up. A person with nothing in progress is shown, not hidden. Dragging a card across
  * columns changes its state, across rows its assignee. */
 
-import {
-  Badge,
-  Board,
-  ButtonLink,
-  Checkbox,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-  Page,
-} from "@basis/ui";
+import { Badge, Board, Checkbox, Label, NativeSelect, NativeSelectOption, Page } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -25,6 +16,7 @@ import type { TeamSearch } from "#board/search.ts";
 import { stateFor } from "#board/moves.ts";
 import { columnOf, faded, workflow } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
+import { PersonLink } from "#components/links.tsx";
 import { TeamInsights } from "#components/team-insights.tsx";
 import { TicketCard } from "#components/ticket-card.tsx";
 
@@ -107,9 +99,7 @@ function LaneHeader({
   const quiet = mine.filter((card) => faded(card.row)).length;
   return (
     <span className="flex flex-col gap-1">
-      <ButtonLink variant="link" size="xs" href={`/people/${encodeURIComponent(name)}`}>
-        {name}
-      </ButtonLink>
+      <PersonLink name={name} />
       <Badge variant={doing > limit ? "warning" : "outline"}>
         WIP {doing}/{limit}
         {doing > limit ? " !" : ""}

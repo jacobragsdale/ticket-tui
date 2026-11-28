@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { deleteView, listViews, saveView } from "#api/client.ts";
 import type { ViewOutput, WebView } from "#api/client.ts";
-import { orderOf } from "#board/display.ts";
+import { columnsText } from "#board/columns.ts";
+import { sortText, sortTextOf } from "#board/display.ts";
 import { groupings } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
 import type { ItemsSearch, ItemsView } from "#board/search.ts";
@@ -30,11 +31,11 @@ function webOf(view: ItemsView, pinned: boolean): WebView {
     area: view.area,
     density: view.density,
     doneDays: view.done,
-    fields: [...view.fields],
+    fields: columnsText(view.columns).split(","),
     group: view.group,
     highlights: [...view.highlights],
     layout: view.layout,
-    order: view.order,
+    ...(view.sort === undefined ? {} : { order: sortText(view.sort) }),
     pinned,
   };
 }
@@ -53,7 +54,7 @@ function searchOf(view: ViewOutput): ItemsSearch {
         ? undefined
         : JSON.stringify(web.highlights),
     layout: web?.layout === "board" ? "board" : undefined,
-    order: orderOf(web?.order),
+    order: sortTextOf(web?.order),
     query: view.query,
     view: view.name,
   };

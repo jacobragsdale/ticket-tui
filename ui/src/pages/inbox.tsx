@@ -7,11 +7,11 @@ import { Badge, Button, Page, useShortcut } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import type { InboxRowOutput, RowOutput } from "#api/client.ts";
+import type { InboxRowOutput } from "#api/client.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { ago, summary, useInbox, useMarkInbox } from "#board/inbox.ts";
 import { useBoard } from "#board/store.ts";
-import { Detail } from "#components/detail.tsx";
+import { ItemPanel } from "#components/item-panel.tsx";
 
 const route = getRouteApi("/inbox");
 
@@ -62,7 +62,9 @@ function useInboxState(): {
   const inbox = useInbox(useBoard().snapshot?.seq);
   const rows = inbox?.rows ?? [];
   const now = inbox === undefined ? 0 : Date.parse(inbox.now);
-  const chosen = rows.find((row) => row.item === search.item) ?? rows[0];
+  // Item 0 is the panel closed; none at all is the first row.
+  const chosen =
+    search.item === 0 ? undefined : (rows.find((row) => row.item === search.item) ?? rows[0]);
   const choose = (item: number): void => {
     navigate({ search: { item } }).catch(reportError);
     if (rows.find((row) => row.item === item)?.unread === true) {
@@ -103,39 +105,17 @@ function useInboxKeys(chosen: InboxRowOutput | undefined, step: (by: number) => 
   });
 }
 
-function InboxDetail({
-  id,
-  row,
-}: {
-  readonly id: number;
-  readonly row: RowOutput | undefined;
-}): ReactElement {
-  const actions = useItemActions(useBoard().snapshot, row === undefined ? [] : [row]);
-  return (
-    <aside aria-label="Item" className="w-96 shrink-0 overflow-auto border-l border-border pl-3">
-      <Detail
-        id={id}
-        row={row}
-        onEditField={actions.handleEditField}
-        onComment={(text) => {
-          actions.comment(id, text);
-        }}
-        onSaveText={(field, text) => {
-          actions.edit([id], field, text);
-        }}
-      />
-    </aside>
-  );
-}
-
 function InboxPage(): ReactElement {
   const { rows, now, chosen, choose, step } = useInboxState();
   const board = useBoard();
   useInboxKeys(chosen, step);
   const unread = rows.filter((row) => row.unread).length;
   const chosenRow = chosen === undefined ? undefined : board.byId.get(chosen.item);
+  const actions = useItemActions(board.snapshot, chosenRow === undefined ? [] : [chosenRow]);
+  const navigate = useNavigate({ from: "/inbox" });
   return (
     <Page title="Inbox" layout="fill">
+      {actions.dialog}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Badge variant="outline">{unread} unread</Badge>
         <span>Shift-E done · Shift-H snooze · Shift-M mute</span>
@@ -152,7 +132,18 @@ function InboxPage(): ReactElement {
             />
           ))}
         </ul>
-        {chosen === undefined ? null : <InboxDetail id={chosen.item} row={chosenRow} />}
+        {chosen === undefined ? null : (
+          <ItemPanel
+            id={chosen.item}
+            row={chosenRow}
+            actions={actions}
+            order={rows.map((row) => row.item)}
+            onChoose={choose}
+            onClose={() => {
+              navigate({ replace: true, search: { item: 0 } }).catch(reportError);
+            }}
+          />
+        )}
       </div>
     </Page>
   );

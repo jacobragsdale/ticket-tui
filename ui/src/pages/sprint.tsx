@@ -13,7 +13,7 @@ import type { RowOutput, SprintOutput } from "#api/client.ts";
 import { idsOf, sprintListLabels, useSprint } from "#board/sprint.ts";
 import type { SprintList } from "#board/sprint.ts";
 import { useBoard } from "#board/store.ts";
-import { RowLines } from "#components/row-list.tsx";
+import { RowTable } from "#components/row-table.tsx";
 import { SprintPeople } from "#components/sprint-people.tsx";
 
 const route = getRouteApi("/sprint");
@@ -163,7 +163,7 @@ function Below({
           <Figure key={list} sprint={sprint} list={list} shown={shown} onShow={onShow} />
         ))}
       </div>
-      <RowLines rows={rows} selected={undefined} choose={open} open={open} />
+      <RowTable label={sprintListLabels[shown]} rows={rows} onChoose={open} onOpen={open} />
     </div>
   );
 }

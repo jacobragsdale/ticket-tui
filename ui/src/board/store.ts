@@ -104,4 +104,19 @@ function useBoard(): Board {
   };
 }
 
-export { useBoard, type Board };
+/** The snapshot as the cache holds it now, read without subscribing: for the small parts drawn hundreds of times on a
+ * page, a link or an age meter, which need a slow-moving fact of it (the sprints' dates, the age history) and must not
+ * each keep a query of their own. `undefined` before the first snapshot lands. */
+function useSnapshotNow(): SnapshotOutput | undefined {
+  return useQueryClient().getQueryData<{ data: SnapshotOutput }>(getGetSnapshotQueryKey())?.data;
+}
+
+/** Working days in progress past which work is stuck: the 85th percentile of finished work's cycle time, or five days
+ * while there is too little history, as the server decides `stuck`. */
+const fixedStuckAfter = 5;
+
+function stuckAfterOf(snapshot: SnapshotOutput | undefined): number {
+  return snapshot?.ageHistory.percentiles?.[2] ?? fixedStuckAfter;
+}
+
+export { stuckAfterOf, useBoard, useSnapshotNow, type Board };

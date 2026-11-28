@@ -8,8 +8,9 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import type { HighlightOutput } from "#api/client.ts";
-import { fieldChoices, orderLabels, orderOf, orders, tones } from "#board/display.ts";
-import type { ShownField } from "#board/display.ts";
+import { columnIds, columnLabels, columnsText } from "#board/columns.ts";
+import type { ColumnId } from "#board/columns.ts";
+import { sortLabel, sortText, sortTextOf, tones } from "#board/display.ts";
 import type { ItemsView } from "#board/search.ts";
 
 const daysInWeek = 7;
@@ -52,30 +53,57 @@ function Choice({
   );
 }
 
+/** The columns a list shows; the title always is. */
+const choosable = columnIds.filter((id) => id !== "title");
+
 function Fields({ view, go }: { readonly view: ItemsView; readonly go: Go }): ReactElement {
-  const toggle = (field: ShownField, on: boolean): void => {
-    const next = fieldChoices.filter((choice) =>
-      choice === field ? on : view.fields.includes(choice),
+  const toggle = (field: ColumnId, on: boolean): void => {
+    const next = choosable.filter((choice) =>
+      choice === field ? on : view.columns.includes(choice),
     );
-    go({ fields: next.join(",") });
+    go({ fields: columnsText(next) });
   };
   return (
     <fieldset className="grid grid-cols-2 gap-1">
-      <legend className="pb-1 text-xs text-muted-foreground">Fields</legend>
-      {fieldChoices.map((field) => (
+      <legend className="pb-1 text-xs text-muted-foreground">Columns</legend>
+      {choosable.map((field) => (
         <span key={field} className="flex items-center gap-2 text-sm">
           <Checkbox
             id={`field-${field}`}
-            checked={view.fields.includes(field)}
+            checked={view.columns.includes(field)}
             onCheckedChange={(checked) => {
               toggle(field, checked);
             }}
           />
-          <Label htmlFor={`field-${field}`}>{field}</Label>
+          <Label htmlFor={`field-${field}`}>{columnLabels[field]}</Label>
         </span>
       ))}
     </fieldset>
   );
+}
+
+/** The orders the Order choice offers by name, each the field's own direction, as the TUI names them. */
+const orderChoices = [
+  { label: "Changed, newest first", value: "changed" },
+  { label: "Priority", value: "priority" },
+  { label: "Age, oldest first", value: "age" },
+  { label: "Quiet, longest first", value: "quiet" },
+  { label: "ID", value: "id" },
+  { label: "Title", value: "title" },
+  { label: "Created, newest first", value: "created" },
+] as const;
+
+/** The Order choice's options: the default, the named orders, and the sort the page has when it is none of them. */
+function orderOptions(
+  current: string,
+  view: ItemsView,
+): readonly { readonly value: string; readonly label: string }[] {
+  const named = orderChoices.some((choice) => choice.value === current) || current === "";
+  return [
+    { label: "Default: ranked, else newest change", value: "" },
+    ...orderChoices,
+    ...(named || view.sort === undefined ? [] : [{ label: sortLabel(view.sort), value: current }]),
+  ];
 }
 
 function Highlights({ view, go }: { readonly view: ItemsView; readonly go: Go }): ReactElement {
@@ -149,10 +177,10 @@ function DisplayPanel({ view }: { readonly view: ItemsView }): ReactElement {
     <div className="flex flex-col gap-3">
       <Choice
         label="Order"
-        value={view.order}
-        options={orders.map((order) => ({ label: orderLabels[order], value: order }))}
+        value={view.sort === undefined ? "" : sortText(view.sort)}
+        options={orderOptions(view.sort === undefined ? "" : sortText(view.sort), view)}
         onChange={(value) => {
-          go({ order: orderOf(value) });
+          go({ order: sortTextOf(value) });
         }}
       />
       <Choice

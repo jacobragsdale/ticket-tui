@@ -12,18 +12,18 @@ import type { ReactElement } from "react";
 import { useSyncNow } from "#api/client.ts";
 import type { QueryResultOutput, RowOutput } from "#api/client.ts";
 import { useMatches } from "#board/matches.ts";
-import { ordered } from "#board/display.ts";
-import type { Order } from "#board/display.ts";
+import { defaultSort, sortRows } from "#board/display.ts";
+import type { Sort } from "#board/display.ts";
+import { grouped } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
 import { useBoard } from "#board/store.ts";
 import { useViews } from "#board/views.ts";
-import { Detail } from "#components/detail.tsx";
 import { useItemActions } from "#board/item-actions.ts";
-import type { ItemActions } from "#board/item-actions.ts";
 import { ItemBoard } from "#components/item-board.tsx";
 import { FilterChips } from "#components/filter-chips.tsx";
 import { ItemsToolbar } from "#components/items-toolbar.tsx";
-import { RowList } from "#components/row-list.tsx";
+import { ItemPanel } from "#components/item-panel.tsx";
+import { ItemsTable } from "#components/items-table.tsx";
 
 const route = getRouteApi("/items");
 
@@ -42,17 +42,21 @@ function recentOrOpen(row: RowOutput, days: number): boolean {
   return row.category === "Completed" && Date.now() - Date.parse(row.changedAt) < days * dayMs;
 }
 
-/** The rows the query matched, in the server's order when it ranked them and newest change first when not. */
+/** The rows the query matched, in the sort chosen; with none, in the server's order when it ranked them and newest
+ * change first when not. */
 function matchedRows(
   result: QueryResultOutput | undefined,
   byId: ReadonlyMap<number, RowOutput>,
-  order: Order,
+  sort: Sort | undefined,
 ): readonly RowOutput[] {
   const rows = (result?.ids ?? []).flatMap((id) => {
     const row = byId.get(id);
     return row === undefined ? [] : [row];
   });
-  return result?.ranked === true ? rows : ordered(rows, order);
+  if (sort === undefined && result?.ranked === true) {
+    return rows;
+  }
+  return sortRows(rows, sort ?? defaultSort);
 }
 
 function summary(shown: number, result: QueryResultOutput | undefined): string {
@@ -112,6 +116,8 @@ function useItems(): {
   readonly board: ReturnType<typeof useBoard>;
   readonly matches: ReturnType<typeof useMatches>;
   readonly rows: readonly RowOutput[];
+  /** The rows in the order the list shows them, group by group, which the keys and the panel's arrows follow. */
+  readonly shownRows: readonly RowOutput[];
 } {
   const view = itemsView(route.useSearch());
   const board = useBoard();
@@ -123,11 +129,14 @@ function useItems(): {
     board.snapshot?.seq,
     view.highlights.map((rule) => rule.query),
   );
-  const rows = matchedRows(matches.result, board.byId, view.order);
+  const matched = matchedRows(matches.result, board.byId, view.sort);
+  const rows = onBoard ? matched.filter((row) => recentOrOpen(row, view.done)) : matched;
   return {
     board,
     matches,
-    rows: onBoard ? rows.filter((row) => recentOrOpen(row, view.done)) : rows,
+    rows,
+    shownRows:
+      view.group === "none" ? rows : grouped(rows, view.group).flatMap((group) => group.rows),
     view,
   };
 }
@@ -136,9 +145,13 @@ function useItems(): {
 function useItemNavigation(): {
   readonly choose: (id: number) => void;
   readonly open: (id: number) => void;
+  readonly close: () => void;
 } {
   const navigate = useNavigate({ from: "/items" });
   return {
+    close: () => {
+      navigate({ search: (before) => ({ ...before, sel: undefined }) }).catch(reportError);
+    },
     choose: (id) => {
       navigate({ replace: true, search: (before) => ({ ...before, sel: id }) }).catch(reportError);
     },
@@ -146,33 +159,6 @@ function useItemNavigation(): {
       navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
     },
   };
-}
-
-/** The panel beside a list: the chosen item's details, editable in place. */
-function ItemPanel({
-  id,
-  row,
-  actions,
-}: {
-  readonly id: number;
-  readonly row: RowOutput | undefined;
-  readonly actions: ItemActions;
-}): ReactElement {
-  return (
-    <aside aria-label="Item" className="w-96 shrink-0 overflow-auto border-l border-border pl-3">
-      <Detail
-        id={id}
-        row={row}
-        onEditField={actions.handleEditField}
-        onComment={(text) => {
-          actions.comment(id, text);
-        }}
-        onSaveText={(field, text) => {
-          actions.edit([id], field, text);
-        }}
-      />
-    </aside>
-  );
 }
 
 /** The work items an action acts on: the selection, or the chosen item when nothing is selected. */
@@ -218,24 +204,14 @@ function useSelection(chosen: number | undefined): {
 }
 
 function ItemsPage(): ReactElement {
-  const { view, board, matches, rows } = useItems();
+  const { view, board, matches, rows, shownRows } = useItems();
   const navigate = useNavigate({ from: "/items" });
   const input = useRef<HTMLInputElement>(null);
-  useItemKeys(rows, view.sel, input);
+  useItemKeys(shownRows, view.sel, input);
   const { selection, toggle } = useSelection(view.sel);
   const actions = useItemActions(board.snapshot, targetsOf(selection, view.sel, board.byId));
   const views = useViews(board.snapshot?.seq);
-  const layout = {
-    ...useItemNavigation(),
-    density: view.density,
-    fields: view.fields,
-    grouping: view.group,
-    rows,
-    selected: view.sel,
-    selection,
-    toggle,
-    tones: { highlighted: matches.result?.highlighted, rules: view.highlights },
-  };
+  const { choose, open, close } = useItemNavigation();
   return (
     <Page
       title="Items"
@@ -282,12 +258,35 @@ function ItemsPage(): ReactElement {
       ) : (
         <div className="flex min-h-0 flex-1 gap-3">
           {view.layout === "board" ? (
-            <ItemBoard {...layout} snapshot={board.snapshot} edit={actions.edit} />
+            <ItemBoard
+              snapshot={board.snapshot}
+              edit={actions.edit}
+              rows={rows}
+              grouping={view.group}
+              selected={view.sel}
+              choose={choose}
+              open={open}
+            />
           ) : (
-            <RowList {...layout} />
+            <ItemsTable
+              view={view}
+              rows={rows}
+              tones={{ highlighted: matches.result?.highlighted, rules: view.highlights }}
+              selection={selection}
+              toggle={toggle}
+              choose={choose}
+              open={open}
+            />
           )}
           {view.sel === undefined ? null : (
-            <ItemPanel id={view.sel} row={board.byId.get(view.sel)} actions={actions} />
+            <ItemPanel
+              id={view.sel}
+              row={board.byId.get(view.sel)}
+              actions={actions}
+              order={shownRows.map((row) => row.id)}
+              onChoose={choose}
+              onClose={close}
+            />
           )}
         </div>
       )}

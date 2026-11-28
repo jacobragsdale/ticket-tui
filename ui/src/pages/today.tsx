@@ -12,7 +12,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  DateTime,
   Page,
 } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
@@ -25,14 +24,16 @@ import type {
   SprintOutput,
   TodayOutput,
 } from "#api/client.ts";
+import { ownColumns } from "#board/columns.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useMark, useToday } from "#board/queues.ts";
 import { useSprint } from "#board/sprint.ts";
 import { byRecency } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
-import { Detail } from "#components/detail.tsx";
 import { DigestButton } from "#components/digest-dialog.tsx";
-import { RowLines } from "#components/row-list.tsx";
+import { ItemPanel } from "#components/item-panel.tsx";
+import { ItemLink, PersonLink, RelativeTime } from "#components/links.tsx";
+import { RowTable } from "#components/row-table.tsx";
 
 const route = getRouteApi("/today");
 
@@ -121,7 +122,7 @@ function QueueCard({
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <Card className="min-w-0 flex-1">
+    <Card className="min-w-0 flex-1 basis-72">
       <CardHeader>
         <CardTitle>
           {title} <span className="text-muted-foreground tabular-nums">({count})</span>
@@ -151,20 +152,22 @@ function NewToMe({
       <ul className="flex flex-col gap-2">
         {entries.map((entry) => (
           <li key={entry.id} className="flex items-start gap-2 text-sm">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                choose(entry.id);
-              }}
-            >
+            <span className="w-14 shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">
               {entry.id}
-            </Button>
-            <span className="min-w-0 flex-1">
-              {byId.get(entry.id)?.title ?? ""}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+              <ItemLink id={entry.id} onChoose={choose}>
+                {byId.get(entry.id)?.title ?? ""}
+              </ItemLink>
               <span className="block text-xs text-muted-foreground">
-                {entry.assignedBy === null ? "assigned" : `assigned by ${entry.assignedBy}`} ·{" "}
-                <DateTime value={entry.assignedAt} />
+                {entry.assignedBy === null ? (
+                  "assigned"
+                ) : (
+                  <>
+                    assigned by <PersonLink name={entry.assignedBy} avatar={false} />
+                  </>
+                )}{" "}
+                · <RelativeTime value={entry.assignedAt} />
               </span>
             </span>
             <Button
@@ -205,7 +208,7 @@ function NeedsMe({ today }: { readonly today: TodayOutput | undefined }): ReactE
                 {entry.since === null ? null : (
                   <>
                     {" "}
-                    since <DateTime value={entry.since} />
+                    since <RelativeTime value={entry.since} />
                   </>
                 )}
               </span>
@@ -217,6 +220,22 @@ function NeedsMe({ today }: { readonly today: TodayOutput | undefined }): ReactE
   );
 }
 
+/** Choosing an item puts it in the panel; opening it goes to its page. */
+function useTodayNavigation(): {
+  readonly choose: (id: number) => void;
+  readonly open: (id: number) => void;
+} {
+  const navigate = useNavigate({ from: "/today" });
+  return {
+    choose: (id) => {
+      navigate({ replace: true, search: { sel: id } }).catch(reportError);
+    },
+    open: (id) => {
+      navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
+    },
+  };
+}
+
 function TodayPage(): ReactElement {
   const search = route.useSearch();
   const board = useBoard();
@@ -224,13 +243,9 @@ function TodayPage(): ReactElement {
   const today = useToday(board.snapshot?.seq);
   const chosen = search.sel === undefined ? undefined : board.byId.get(search.sel);
   const actions = useItemActions(board.snapshot, chosen === undefined ? [] : [chosen]);
-  const choose = (id: number): void => {
-    navigate({ replace: true, search: { sel: id } }).catch(reportError);
-  };
-  const open = (id: number): void => {
-    navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
-  };
+  const { choose, open } = useTodayNavigation();
   const { snapshot } = board;
+  const sections = snapshot === undefined ? [] : sectionsOf(snapshot);
   return (
     <Page
       title="Today"
@@ -245,48 +260,34 @@ function TodayPage(): ReactElement {
             <NewToMe today={today} byId={board.byId} choose={choose} />
             <NeedsMe today={today} />
           </div>
-          {snapshot === undefined
-            ? null
-            : sectionsOf(snapshot).map((section) => (
-                <section
-                  key={section.title}
-                  aria-label={section.title}
-                  className="flex flex-col gap-1"
-                >
-                  <h2 className="text-sm font-medium">
-                    {section.title}{" "}
-                    <span className="text-muted-foreground tabular-nums">
-                      ({section.rows.length})
-                    </span>
-                    {section.note === undefined ? null : (
-                      <span className="pl-2 text-xs text-muted-foreground">{section.note}</span>
-                    )}
-                  </h2>
-                  <RowLines rows={section.rows} selected={search.sel} choose={choose} open={open} />
-                </section>
-              ))}
+          {snapshot === undefined ? null : (
+            <RowTable
+              label="My open work"
+              columns={ownColumns}
+              groups={sections.map((section) => ({
+                key: section.title,
+                note: section.note,
+                rows: section.rows,
+                title: section.title,
+              }))}
+              selected={search.sel}
+              onChoose={choose}
+              onOpen={open}
+              empty="Nothing open is assigned to you."
+            />
+          )}
         </div>
         {search.sel === undefined ? null : (
-          <aside
-            aria-label="Item"
-            className="w-96 shrink-0 overflow-auto border-l border-border pl-3"
-          >
-            <Detail
-              id={search.sel}
-              row={chosen}
-              onEditField={actions.handleEditField}
-              onComment={(text) => {
-                if (search.sel !== undefined) {
-                  actions.comment(search.sel, text);
-                }
-              }}
-              onSaveText={(field, text) => {
-                if (search.sel !== undefined) {
-                  actions.edit([search.sel], field, text);
-                }
-              }}
-            />
-          </aside>
+          <ItemPanel
+            id={search.sel}
+            row={chosen}
+            actions={actions}
+            order={sections.flatMap((section) => section.rows.map((row) => row.id))}
+            onChoose={choose}
+            onClose={() => {
+              navigate({ search: {} }).catch(reportError);
+            }}
+          />
         )}
       </div>
     </Page>

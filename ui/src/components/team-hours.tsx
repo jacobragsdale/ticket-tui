@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 
 import type { DayHoursOutput, HoursOutput } from "#api/client.ts";
 import { dayLabel } from "#board/hours.ts";
+import { PersonLink } from "#components/links.tsx";
 
 const cellLooks = {
   full: "tabular-nums",
@@ -51,7 +52,9 @@ function TeamGrid({ hours }: { readonly hours: HoursOutput }): ReactElement {
         <TableBody>
           {hours.people.map((person) => (
             <TableRow key={person.person}>
-              <TableCell>{person.person}</TableCell>
+              <TableCell>
+                <PersonLink name={person.person} />
+              </TableCell>
               {person.days.map((day) => {
                 const proposed = day.proposed.reduce((sum, entry) => sum + entry.hours, 0);
                 return (

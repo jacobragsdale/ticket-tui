@@ -1,0 +1,150 @@
+/* The peek panel every page shows its chosen item in: a strip with the previous and next item in the page's order, the
+ * item's own page, Azure DevOps and Close, and under it the item's details, editable in place. Beside the list on a
+ * wide screen; over the whole page on a narrow one. */
+
+import {
+  Button,
+  ButtonLink,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ExternalLinkIcon,
+  Maximize2Icon,
+  Skeleton,
+  XIcon,
+} from "@basis/ui";
+import { Link } from "@tanstack/react-router";
+import { Suspense, lazy } from "react";
+import type { ReactElement } from "react";
+
+import type { RowOutput } from "#api/client.ts";
+import type { ItemActions } from "#board/item-actions.ts";
+
+/* The details load when a panel first opens, so a page that opens with none does not carry them. */
+const Detail = lazy(async () => {
+  const loaded = await import("#components/detail.tsx");
+  return { default: loaded.Detail };
+});
+
+interface ItemPanelProps {
+  readonly id: number;
+  readonly row: RowOutput | undefined;
+  /** What edits the item: the page's `useItemActions`, whose dialog the page renders. */
+  readonly actions: ItemActions;
+  /** The ids in the page's order, for Previous and Next; without it they are left out. */
+  readonly order?: readonly number[];
+  /** Chooses another item, as Previous and Next do. */
+  readonly onChoose: (id: number) => void;
+  readonly onClose: () => void;
+}
+
+function Neighbours({
+  id,
+  order,
+  onChoose,
+}: {
+  readonly id: number;
+  readonly order: readonly number[];
+  readonly onChoose: (id: number) => void;
+}): ReactElement {
+  const at = order.indexOf(id);
+  const previous = at > 0 ? order[at - 1] : undefined;
+  const next = at !== -1 && at < order.length - 1 ? order[at + 1] : undefined;
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Previous item"
+        title="Previous item (k)"
+        disabled={previous === undefined}
+        onClick={() => {
+          if (previous !== undefined) {
+            onChoose(previous);
+          }
+        }}
+      >
+        <ChevronUpIcon />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Next item"
+        title="Next item (j)"
+        disabled={next === undefined}
+        onClick={() => {
+          if (next !== undefined) {
+            onChoose(next);
+          }
+        }}
+      >
+        <ChevronDownIcon />
+      </Button>
+      {at === -1 ? null : (
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {at + 1} of {order.length}
+        </span>
+      )}
+    </>
+  );
+}
+
+function ItemPanel({ id, row, actions, order, onChoose, onClose }: ItemPanelProps): ReactElement {
+  return (
+    <aside
+      aria-label="Item"
+      className="fixed inset-0 z-popup flex flex-col overflow-auto bg-background p-3 md:static md:z-auto md:w-96 md:shrink-0 md:border-l md:border-border md:p-0 md:pl-3"
+    >
+      <div className="flex items-center gap-1 pb-2">
+        {order === undefined ? null : <Neighbours id={id} order={order} onChoose={onChoose} />}
+        <span className="ml-auto flex items-center gap-1">
+          <ButtonLink
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Open page"
+            title="Open page (Enter)"
+            render={<Link to="/items/$id" params={{ id: String(id) }} />}
+          >
+            <Maximize2Icon />
+          </ButtonLink>
+          {row === undefined ? null : (
+            <ButtonLink
+              href={row.url}
+              target="_blank"
+              rel="noreferrer"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Open in Azure DevOps"
+              title="Open in Azure DevOps (o)"
+            >
+              <ExternalLinkIcon />
+            </ButtonLink>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close"
+            title="Close (Esc)"
+            onClick={onClose}
+          >
+            <XIcon />
+          </Button>
+        </span>
+      </div>
+      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+        <Detail
+          id={id}
+          row={row}
+          onEditField={actions.handleEditField}
+          onComment={(text) => {
+            actions.comment(id, text);
+          }}
+          onSaveText={(field, text) => {
+            actions.edit([id], field, text);
+          }}
+        />
+      </Suspense>
+    </aside>
+  );
+}
+
+export { ItemPanel, type ItemPanelProps };

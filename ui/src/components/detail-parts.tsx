@@ -8,7 +8,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { Field, RowOutput } from "#api/client.ts";
 import { fieldLabels } from "#board/edits.ts";
 import { leaf } from "#board/rows.ts";
-import { CodeChip, PriorityBadge, StateBadge } from "#components/chips.tsx";
+import { CodeChip, PriorityChip, StateChip } from "#components/chips.tsx";
 import { Composer } from "#components/composer.tsx";
 
 function Heading({ children }: { readonly children: ReactNode }): ReactElement {
@@ -73,7 +73,7 @@ function Fields({
         {
           description: (
             <Editable field="state" edits={edits}>
-              <StateBadge row={row} />
+              <StateChip state={row.state} category={row.category} />
             </Editable>
           ),
           term: "State",
@@ -89,7 +89,7 @@ function Fields({
         {
           description: (
             <Editable field="priority" edits={edits}>
-              {row.priority === null ? "None" : <PriorityBadge priority={row.priority} />}
+              {row.priority === null ? "None" : <PriorityChip priority={row.priority} />}
             </Editable>
           ),
           term: "Priority",

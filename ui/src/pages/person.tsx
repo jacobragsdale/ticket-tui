@@ -7,10 +7,12 @@ import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
 import type { HoursOutput, PersonOutput, RowOutput } from "#api/client.ts";
+import { ownColumns } from "#board/columns.ts";
 import { dayLabel, useHours } from "#board/hours.ts";
 import { changeText, usePerson } from "#board/inbox.ts";
 import { useBoard } from "#board/store.ts";
-import { RowLines } from "#components/row-list.tsx";
+import { ItemLink } from "#components/links.tsx";
+import { RowTable } from "#components/row-table.tsx";
 
 const route = getRouteApi("/people/$name");
 
@@ -43,7 +45,9 @@ function Changes({
     <ul className="flex flex-col text-sm">
       {person.changes.toReversed().map((change) => (
         <li key={`${String(change.item)}-${change.at}-${change.kind}`} className="flex gap-2">
-          <span className="tabular-nums text-muted-foreground">{change.item}</span>
+          <span className="w-14 shrink-0">
+            <ItemLink id={change.item} />
+          </span>
           <span className="w-56 truncate">{byId.get(change.item)?.title ?? ""}</span>
           <span className="text-muted-foreground">{changeText(change)}</span>
         </li>
@@ -92,7 +96,14 @@ function PersonPage(): ReactElement {
     <Page title={name} layout="fill">
       <div className="flex flex-col gap-4 overflow-auto">
         <Section title="Their work">
-          <RowLines rows={rows} selected={undefined} choose={open} open={open} />
+          <RowTable
+            label="Their work"
+            rows={rows}
+            columns={ownColumns}
+            onChoose={open}
+            onOpen={open}
+            empty="Nothing open is assigned to them."
+          />
         </Section>
         <Section title="Attention">
           <div className="flex flex-wrap gap-1">

@@ -5,16 +5,19 @@
 import { sprintListOf } from "#board/sprint.ts";
 import type { SprintList } from "#board/sprint.ts";
 import type { HighlightOutput } from "#api/client.ts";
-import { defaultFields, fieldsOf, highlightsOf, orderOf } from "#board/display.ts";
-import type { Order, ShownField } from "#board/display.ts";
+import { columnsOf, defaultColumns } from "#board/columns.ts";
+import type { ColumnId } from "#board/columns.ts";
+import { highlightsOf, sortOf, sortTextOf } from "#board/display.ts";
+import type { Sort } from "#board/display.ts";
 import { groupings } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
 
 interface ItemsSearch {
   /** The saved view the page was opened on, by name. */
   readonly view?: string | undefined;
-  readonly order?: Order | undefined;
-  /** The fields a row shows, comma-separated. */
+  /** The sort, as `age`, `age:asc` or `priority:desc`. */
+  readonly order?: string | undefined;
+  /** The columns a row shows, comma-separated. */
   readonly fields?: string | undefined;
   readonly density?: "compact" | undefined;
   /** Days finished work stays on a board. */
@@ -32,8 +35,9 @@ interface ItemsSearch {
 /** The search parameters with every default filled in. */
 interface ItemsView {
   readonly view: string | undefined;
-  readonly order: Order;
-  readonly fields: readonly ShownField[];
+  /** The sort chosen; `undefined` for none, when the server's ranking or the default order holds. */
+  readonly sort: Sort | undefined;
+  readonly columns: readonly ColumnId[];
   readonly density: "comfortable" | "compact";
   readonly done: number;
   readonly highlights: readonly HighlightOutput[];
@@ -67,7 +71,7 @@ function validateItemsSearch(raw: Readonly<Record<string, unknown>>): ItemsSearc
     finished: raw["finished"] === true ? true : undefined,
     // The router reads a JSON value in the address as JSON already.
     hl: Array.isArray(raw["hl"]) ? JSON.stringify(raw["hl"]) : text(raw["hl"]),
-    order: orderOf(raw["order"]),
+    order: sortTextOf(raw["order"]),
     view: text(raw["view"]),
     group: grouping(raw["group"]),
     layout: raw["layout"] === "board" ? "board" : undefined,
@@ -84,10 +88,10 @@ function itemsView(search: ItemsSearch): ItemsView {
     area: search.area ?? "",
     density: search.density ?? "comfortable",
     done: search.done ?? defaultDoneDays,
-    fields: fieldsOf(search.fields) ?? defaultFields,
+    columns: columnsOf(search.fields) ?? defaultColumns,
     finished: search.finished ?? false,
     highlights: highlightsOf(search.hl),
-    order: search.order ?? "changed",
+    sort: sortOf(search.order),
     view: search.view,
     group: search.group ?? "none",
     layout: search.layout ?? "list",
@@ -147,14 +151,14 @@ function validateSprintSearch(raw: Readonly<Record<string, unknown>>): SprintSea
   };
 }
 
-/** Inbox's search parameters: the chosen row. */
+/** Inbox's search parameters: the chosen row, 0 once the panel is closed. */
 interface InboxSearch {
   readonly item?: number | undefined;
 }
 
 function validateInboxSearch(raw: Readonly<Record<string, unknown>>): InboxSearch {
   const item = Number(raw["item"]);
-  return { item: Number.isInteger(item) && item > 0 ? item : undefined };
+  return { item: Number.isInteger(item) && item >= 0 ? item : undefined };
 }
 
 /** Hours' search parameters: the tab. */

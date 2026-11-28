@@ -16,7 +16,8 @@ import { useItemActions } from "#board/item-actions.ts";
 import { useAttention, useMark, workingDaysFromNow } from "#board/queues.ts";
 import { EntryLine, Folded } from "#components/attention-parts.tsx";
 import { useBoard } from "#board/store.ts";
-import { Detail } from "#components/detail.tsx";
+import { ItemPanel } from "#components/item-panel.tsx";
+import { PersonLink } from "#components/links.tsx";
 
 const route = getRouteApi("/attention");
 
@@ -36,7 +37,7 @@ interface AttentionState {
 }
 
 /** The lines in the order the page shows them, each person's group in turn, an item's reasons on one line, and the
- * chosen one: the address's, else the first. */
+ * chosen one: the address's, else the first, or none once the panel is closed. */
 function linesAndChoice(
   entries: readonly AttentionEntryOutput[],
   wanted: string | undefined,
@@ -44,7 +45,10 @@ function linesAndChoice(
   const lines = grouped(entries.filter((entry) => entry.status === "open")).flatMap(([, list]) =>
     linesOf(list),
   );
-  return { chosen: lines.find((line) => line.key === wanted) ?? lines[0], lines };
+  // An empty entry is the panel closed; none at all is the first line.
+  const chosen =
+    wanted === "" ? undefined : (lines.find((line) => line.key === wanted) ?? lines[0]);
+  return { chosen, lines };
 }
 
 function useAttentionState(): AttentionState {
@@ -101,6 +105,7 @@ function AttentionPage(): ReactElement {
   const state = useAttentionState();
   useAttentionKeys(state);
   const { open, entries, chosen, chosenRow, actions, choose } = state;
+  const navigate = useNavigate({ from: "/attention" });
   const board = { byId: state.byId };
   return (
     <Page
@@ -117,7 +122,8 @@ function AttentionPage(): ReactElement {
           {grouped(open).map(([person, list]) => (
             <section key={person} aria-label={person} className="flex flex-col gap-1">
               <h2 className="flex items-center gap-2 text-sm font-medium">
-                {person} <Badge variant="outline">{list.length}</Badge>
+                <PersonLink name={person === "Unassigned" ? null : person} />{" "}
+                <Badge variant="outline">{list.length}</Badge>
                 {person === "Unassigned" ? null : (
                   <ButtonLink
                     variant="link"
@@ -159,22 +165,21 @@ function AttentionPage(): ReactElement {
           />
         </div>
         {chosenRow === undefined ? null : (
-          <aside
-            aria-label="Item"
-            className="w-96 shrink-0 overflow-auto border-l border-border pl-3"
-          >
-            <Detail
-              id={chosenRow.id}
-              row={chosenRow}
-              onEditField={actions.handleEditField}
-              onComment={(text) => {
-                actions.comment(chosenRow.id, text);
-              }}
-              onSaveText={(field, text) => {
-                actions.edit([chosenRow.id], field, text);
-              }}
-            />
-          </aside>
+          <ItemPanel
+            id={chosenRow.id}
+            row={chosenRow}
+            actions={actions}
+            order={state.lines.flatMap((line) => line.entries[0]?.item ?? [])}
+            onChoose={(id) => {
+              const line = state.lines.find((entry) => entry.entries[0]?.item === id);
+              if (line !== undefined) {
+                choose(line);
+              }
+            }}
+            onClose={() => {
+              navigate({ replace: true, search: { entry: "" } }).catch(reportError);
+            }}
+          />
         )}
       </div>
     </Page>

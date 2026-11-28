@@ -139,7 +139,16 @@ function faded(row: RowOutput): boolean {
   return row.age !== null && row.quiet !== null && row.quiet >= quietFrom;
 }
 
+const percent = 100;
+
+/** A part's share of a whole as a width, `40%`, for a bar's `--fill`: none for an empty whole, at most the whole. */
+function shareOf(part: number, whole: number): string {
+  const share = whole <= 0 ? 0 : Math.min(percent, Math.trunc((part * percent) / whole));
+  return `${String(share)}%`;
+}
+
 export {
+  shareOf,
   builtInViews,
   faded,
   quietFrom,

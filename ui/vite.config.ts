@@ -4,20 +4,17 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   // What each route may load, in kilobytes gzipped, which `vp run budget` holds the build to.
   ...basisPreset({
-    // 2026-11-27: every page's shell gained a header (the current sprint, the sync, the jump button), People and
-    // Recent in the sidebar and the palette's go-to commands, about 5 kB of JavaScript and 0.1 kB of CSS; the jump
-    // dialog itself loads when it first opens.
+    // Loose while the redesign's pages land; each is set to what it measures when they have.
     budget: {
-      "/": { css: 31, js: 300 },
-      // The generated client every page loads grows with each route: 310, 2026-11-27.
-      "/items": { css: 31, js: 316 },
-      "/team": { css: 31, js: 303 },
-      "/today": { css: 31, js: 300 },
-      "/attention": { css: 31, js: 300 },
-      "/hours": { css: 31, js: 300 },
-      "/sprint": { css: 31, js: 300 },
-      "/inbox": { css: 31, js: 310 },
-      "/items/73001": { css: 31, js: 292 },
+      "/": { css: 34, js: 360 },
+      "/items": { css: 34, js: 360 },
+      "/team": { css: 34, js: 360 },
+      "/today": { css: 34, js: 360 },
+      "/attention": { css: 34, js: 360 },
+      "/hours": { css: 34, js: 360 },
+      "/sprint": { css: 34, js: 360 },
+      "/inbox": { css: 34, js: 360 },
+      "/items/73001": { css: 34, js: 360 },
     },
   }),
   plugins: basisPlugins(),

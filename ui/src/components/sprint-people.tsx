@@ -4,7 +4,6 @@
 
 import {
   Badge,
-  ButtonLink,
   CellBar,
   Table,
   TableBody,
@@ -16,17 +15,7 @@ import {
 import type { ReactElement } from "react";
 
 import type { PersonLoadOutput, SprintOutput } from "#api/client.ts";
-
-function Name({ person }: { readonly person: string | null }): ReactElement {
-  if (person === null) {
-    return <span className="text-muted-foreground">Unassigned</span>;
-  }
-  return (
-    <ButtonLink variant="link" size="xs" href={`/people/${encodeURIComponent(person)}`}>
-      {person}
-    </ButtonLink>
-  );
-}
+import { PersonLink } from "#components/links.tsx";
 
 function Load({
   load,
@@ -72,7 +61,7 @@ function SprintPeople({ sprint }: { readonly sprint: SprintOutput }): ReactEleme
         {sprint.people.map((load) => (
           <TableRow key={load.person ?? ""}>
             <TableCell>
-              <Name person={load.person} />
+              <PersonLink name={load.person} />
             </TableCell>
             <TableCell variant="numeric">{load.todo}</TableCell>
             <TableCell variant="numeric">{load.doing}</TableCell>

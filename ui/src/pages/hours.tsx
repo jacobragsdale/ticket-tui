@@ -26,6 +26,7 @@ import type { DayHoursOutput, HoursOutput, RowOutput } from "#api/client.ts";
 import { dayLabel, useHours, useLogHours } from "#board/hours.ts";
 import { useBoard } from "#board/store.ts";
 import { TeamGrid } from "#components/team-hours.tsx";
+import { ItemLink } from "#components/links.tsx";
 
 const route = getRouteApi("/hours");
 /** The work items a week's grid has a row for: what is logged and what is proposed. */
@@ -151,8 +152,7 @@ function WeekGrid({
           {tasksOf(days).map((task) => (
             <TableRow key={task}>
               <TableCell>
-                <span className="text-muted-foreground tabular-nums">{task}</span>{" "}
-                {byId.get(task)?.title ?? ""}
+                <ItemLink id={task} /> {byId.get(task)?.title ?? ""}
               </TableCell>
               {days.map((day) => (
                 <TableCell key={day.date}>

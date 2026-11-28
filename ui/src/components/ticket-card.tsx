@@ -1,55 +1,66 @@
-/* The card every board draws for a work item: its id, type and priority on the first line, its title, and under it
- * who holds it, the code chip and the tags. Compact density is the first line and the title alone. */
+/* The card every board draws for a work item, inside the board's own button, so nothing in it is a link or a button:
+ * its type, id and priority on the first line with the age meter at its end, the title, then a quiet footer of who
+ * holds it (when asked), its code, its children's progress, its exceptions and its tags. Work gone quiet keeps full
+ * contrast: its title turns muted and its quiet marker says how long. */
 
-import { Badge } from "@basis/ui";
+import { Avatar, AvatarFallback } from "@basis/ui";
 import type { ReactElement } from "react";
 
 import type { RowOutput } from "#api/client.ts";
 import { faded, initials } from "#board/rows.ts";
-import { CodeChip, PriorityBadge } from "#components/chips.tsx";
-import { AgeBar, Blocked, Carried, Quiet, Untouched } from "#components/signals.tsx";
+import { CodeChip, PriorityChip, TypeIcon } from "#components/chips.tsx";
+import {
+  AgeMeter,
+  Blocked,
+  Carried,
+  ChildrenProgress,
+  Quiet,
+  Untouched,
+} from "#components/signals.tsx";
 
 function TicketCard({
   row,
   showAssignee,
 }: {
   readonly row: RowOutput;
+  /** Whether the footer starts with the holder's initials; off on a board whose lanes are people. */
   readonly showAssignee: boolean;
 }): ReactElement {
   return (
-    <span
-      className={
-        faded(row) ? "flex min-w-0 flex-col gap-1 opacity-disabled" : "flex min-w-0 flex-col gap-1"
-      }
-    >
-      <span className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">{row.id}</span>
-        <span>{row.type}</span>
-        <PriorityBadge priority={row.priority} />
+    <span className="flex min-w-0 flex-col gap-1.5">
+      <span className="flex items-center gap-2 text-xs">
+        <TypeIcon type={row.type} />
+        <span className="text-muted-foreground tabular-nums">{row.id}</span>
+        <PriorityChip priority={row.priority} />
         <span className="ml-auto flex items-center gap-2">
-          <AgeBar row={row} />
           <Carried row={row} />
+          <AgeMeter row={row} />
         </span>
       </span>
-      <span className="line-clamp-2 text-sm">{row.title}</span>
-      <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      <span
+        className={
+          faded(row) ? "line-clamp-2 text-sm text-muted-foreground" : "line-clamp-2 text-sm"
+        }
+      >
+        {row.title}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs empty:hidden">
         {showAssignee && row.assignee !== null ? (
-          <span title={row.assignee}>{initials(row.assignee)}</span>
-        ) : null}
-        <Quiet row={row} />
-        <CodeChip code={row.code} />
-        {row.childrenTotal > 0 ? (
-          <span className="tabular-nums">
-            {row.childrenDone}/{row.childrenTotal}
+          <span title={row.assignee}>
+            <Avatar size="sm" aria-hidden>
+              <AvatarFallback>{initials(row.assignee)}</AvatarFallback>
+            </Avatar>
+            <span className="sr-only">{row.assignee}</span>
           </span>
         ) : null}
+        <Quiet row={row} label />
+        <CodeChip code={row.code} />
+        <ChildrenProgress done={row.childrenDone} total={row.childrenTotal} />
         <Blocked row={row} />
         <Untouched row={row} />
-        {row.tags.map((tag) => (
-          <Badge key={tag} variant="outline">
-            {tag}
-          </Badge>
-        ))}
+        {row.tags.length === 0 ? null : (
+          <span className="truncate text-muted-foreground">{row.tags.join(" · ")}</span>
+        )}
       </span>
     </span>
   );

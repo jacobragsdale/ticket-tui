@@ -16,7 +16,7 @@ import type { AttentionEntryOutput, RowOutput } from "#api/client.ts";
 import { linesOf } from "#board/attention.ts";
 import type { Line } from "#board/attention.ts";
 import { useMark, workingDaysFromNow } from "#board/queues.ts";
-import { AgeBar } from "#components/signals.tsx";
+import { AgeMeter } from "#components/signals.tsx";
 
 /** Working days the snooze menu offers, beside "until something happens". */
 const snoozeDays = { day: 1, few: 3, week: 5 } as const;
@@ -99,7 +99,7 @@ function EntryLine({
         }}
       >
         <span className="w-16 shrink-0 text-xs">
-          {row === undefined ? null : <AgeBar row={row} />}
+          {row === undefined ? null : <AgeMeter row={row} />}
         </span>
         <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">
           {first.item ?? "—"}
