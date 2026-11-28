@@ -61,6 +61,13 @@ function fold(client: QueryClient, result: EditResultOutput): void {
   });
 }
 
+/** A work item's revision as the cache holds it now. A toast's Undo is a closure from the render that raised it, so
+ * the revision that render knew is the one before the edit it undoes, which the server would refuse as stale. */
+function currentRevision(client: QueryClient, id: number): number | undefined {
+  const current = client.getQueryData<{ data: SnapshotOutput }>(getGetSnapshotQueryKey());
+  return current?.data.rows.find((row) => row.id === id)?.rev;
+}
+
 function said(field: Field, value: string | null, ids: readonly number[]): string {
   const subject = ids.length === 1 ? `#${String(ids[0])}` : `${String(ids.length)} work items`;
   return `Updated ${subject} · ${fieldLabels[field]} → ${value === null || value === "" ? "none" : value}`;
@@ -100,7 +107,11 @@ function useEdits(revisionOf: (id: number) => number | undefined): Edits {
     const [only] = ids;
     const answer =
       ids.length === 1 && only !== undefined
-        ? await editItem(only, { field, rev: revisionOf(only) ?? 0, value })
+        ? await editItem(only, {
+            field,
+            rev: currentRevision(client, only) ?? revisionOf(only) ?? 0,
+            value,
+          })
         : await editItems({ field, ids: [...ids], value });
     fold(client, answer.data);
     return answer.data.undo;
