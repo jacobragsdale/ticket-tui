@@ -39,7 +39,7 @@ function Trail({
     <nav aria-label="Parents">
       <ol className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
         {ancestors.map((item, index) => (
-          <li key={item.id} className="flex min-w-0 items-center gap-1">
+          <li key={item.id} className="flex min-h-target min-w-0 items-center gap-1">
             {index === 0 ? null : <ChevronRightIcon aria-hidden className="size-3 shrink-0" />}
             <TypeIcon type={item.type} />
             <span className="min-w-0 truncate">
