@@ -17,7 +17,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import type { IterationOutput, SnapshotOutput } from "#api/client.ts";
-import type { TeamSearch } from "#board/search.ts";
+import type { TeamSearch } from "#board/page-search.ts";
 import { dayOf, shortDay } from "#components/viz/scale.ts";
 
 /** The select's value for the current sprint, which the address leaves out. */

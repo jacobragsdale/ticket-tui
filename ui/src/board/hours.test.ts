@@ -15,7 +15,7 @@ import {
   totalsOf,
   weekAfter,
 } from "#board/hours.ts";
-import { validateHoursSearch } from "#board/search.ts";
+import { validateHoursSearch } from "#board/page-search.ts";
 
 function dayOf(fields: Partial<DayHoursOutput> & Pick<DayHoursOutput, "date">): DayHoursOutput {
   return {

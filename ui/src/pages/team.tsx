@@ -18,7 +18,7 @@ import { useHours } from "#board/hours.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import type { ItemActions } from "#board/item-actions.ts";
 import { useAttention } from "#board/queues.ts";
-import type { TeamSearch } from "#board/search.ts";
+import type { TeamSearch } from "#board/page-search.ts";
 import { useBoard } from "#board/store.ts";
 import { hoursToday, laneFigures, sprintOf, teamCards, teamSummary } from "#board/team-board.ts";
 import { TeamBoard } from "#components/team-board.tsx";

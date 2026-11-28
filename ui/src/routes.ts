@@ -24,17 +24,17 @@ import { PinnedViews } from "#components/pinned-views.tsx";
 import { ShellHeader } from "#components/shell-header.tsx";
 import { SidebarPeople } from "#components/sidebar-people.tsx";
 import { RecentWatcher, SidebarRecent } from "#components/sidebar-recent.tsx";
+import { validateItemsSearch } from "#board/search.ts";
 import {
   validateAttentionSearch,
   validateHoursSearch,
   validateInboxSearch,
   validateInsightsSearch,
-  validateItemsSearch,
   validatePersonSearch,
   validateSprintSearch,
   validateTeamSearch,
   validateTodaySearch,
-} from "#board/search.ts";
+} from "#board/page-search.ts";
 
 /** Binds the digits; drawn inside the shell, below its shortcut provider. */
 function NavKeys(): null {

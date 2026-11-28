@@ -12,7 +12,7 @@ import {
   Skeleton,
   XIcon,
 } from "@basis/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import type { ReactElement } from "react";
 
@@ -89,6 +89,14 @@ function Neighbours({
 }
 
 function ItemPanel({ id, row, actions, order, onChoose, onClose }: ItemPanelProps): ReactElement {
+  const router = useRouter();
+  /* A link inside the details (a parent, a child, a sibling) is a step somewhere else, where Previous and Next only
+   * move along the list: the page's `onChoose` replaces the address, so the step first leaves the item it came from
+   * in the history, and Back returns to it. */
+  const walk = (next: number): void => {
+    router.history.push(router.state.location.href);
+    onChoose(next);
+  };
   return (
     <aside
       aria-label="Item"
@@ -134,7 +142,7 @@ function ItemPanel({ id, row, actions, order, onChoose, onClose }: ItemPanelProp
         <Detail
           id={id}
           row={row}
-          onChoose={onChoose}
+          onChoose={walk}
           onEditField={actions.handleEditField}
           onEdit={(field, value) => {
             actions.edit([id], field, value);

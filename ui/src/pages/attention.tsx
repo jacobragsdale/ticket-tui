@@ -21,7 +21,7 @@ import type { AttentionEntryOutput, RowOutput } from "#api/client.ts";
 import { filteredLines, groupLines, reasonLabels } from "#board/attention.ts";
 import type { AttentionFilter, Line, LineGroup } from "#board/attention.ts";
 import { filterQuery } from "#board/filters.ts";
-import type { AttentionSearch } from "#board/search.ts";
+import type { AttentionSearch } from "#board/page-search.ts";
 import type { ItemActions } from "#board/item-actions.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useAttention, useMark, workingDaysFromNow } from "#board/queues.ts";

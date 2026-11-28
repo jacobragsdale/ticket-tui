@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 
 import type { InsightsOutput, RowOutput } from "#api/client.ts";
 import { ageBuckets, ageIds, cycleIds, idsTarget } from "#board/insights.ts";
-import type { InsightsSearch } from "#board/search.ts";
+import type { InsightsSearch } from "#board/page-search.ts";
 import { InsightsPanel } from "#components/insights-panel.tsx";
 import { ColumnChart } from "#components/viz/column-chart.tsx";
 import { Histogram } from "#components/viz/histogram.tsx";

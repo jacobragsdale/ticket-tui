@@ -23,7 +23,7 @@ import type { ItemActions } from "#board/item-actions.ts";
 import { isContainer, knownPerson, personLoad } from "#board/people.ts";
 import { stageOrder } from "#board/person-stages.ts";
 import { useAttention } from "#board/queues.ts";
-import type { PersonSearch } from "#board/search.ts";
+import type { PersonSearch } from "#board/page-search.ts";
 import { useBoard } from "#board/store.ts";
 import { Conversation, NotFound } from "#components/person-conversation.tsx";
 import { ItemPanel } from "#components/item-panel.tsx";

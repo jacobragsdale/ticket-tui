@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import type { AttentionEntryOutput } from "#api/client.ts";
 import { personCounts, reasonCounts, reasonLabels, statusCounts } from "#board/attention.ts";
 import type { AttentionFilter, Reason } from "#board/attention.ts";
-import type { AttentionSearch } from "#board/search.ts";
+import type { AttentionSearch } from "#board/page-search.ts";
 import { initials } from "#board/rows.ts";
 import { BarList } from "#components/viz/bar-list.tsx";
 
