@@ -4,7 +4,7 @@
  * removed as a figure of its own. Every segment and figure opens its list under the page, through the `list`
  * parameter, so Back returns to the figure before. */
 
-import { Pct } from "@basis/ui";
+import { Pct, defaultZone } from "@basis/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -52,7 +52,7 @@ function Burnup({ sprint }: { readonly sprint: SprintOutput }): ReactElement {
       <LineChart
         className="h-64"
         label={`${sprint.name} burn-up`}
-        today={todayMark(sprint, Temporal.Now.plainDateISO())}
+        today={todayMark(sprint, Temporal.Now.plainDateISO(defaultZone))}
         ideal={ideal === undefined ? undefined : { ...ideal, label: "Even pace" }}
         series={[
           {

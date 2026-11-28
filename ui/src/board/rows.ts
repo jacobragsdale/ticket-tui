@@ -65,12 +65,13 @@ function leaf(path: string): string {
   return path.split(/[\\/]/u).at(-1) ?? path;
 }
 
-/** The groups a row falls in under each grouping, by name: one, except by tag, where a row is in each of its tags'
- * groups, or in "No tags". */
+/** The groups a row falls in under each grouping, by key: one, except by tag, where a row is in each of its tags'
+ * groups, or in "No tags". An area or a sprint is keyed by its whole path, since two teams may each have a "Sprint 24";
+ * its group is labelled with the path's last segment. */
 const groupNames: Readonly<Record<Grouping, (row: RowOutput) => readonly string[]>> = {
-  area: (row) => [leaf(row.area)],
+  area: (row) => [row.area],
   assignee: (row) => [row.assignee ?? "Unassigned"],
-  iteration: (row) => [leaf(row.iteration)],
+  iteration: (row) => [row.iteration],
   none: () => [""],
   parent: (row) => [row.parent === null ? "No parent" : String(row.parent)],
   priority: (row) => [row.priority === null ? "No priority" : `P${String(row.priority)}`],
@@ -115,12 +116,25 @@ function stageRank(name: string): string {
   return String(at === -1 ? workflow.length : at);
 }
 
-/** Rows grouped, groups in a reading order: states and stages by workflow, priorities by number, the rest by name with
- * the empty group last. Rows keep the order they came in; by tag, a row with several tags is in each of their groups. */
+/** What a group is called: an area's or a sprint's last segment, else its key. */
+function groupLabel(grouping: Grouping, key: string): string {
+  return grouping === "area" || grouping === "iteration" ? leaf(key) : key;
+}
+
+/** Names that end in numbers in their numbers' order: "Sprint 9" before "Sprint 10". */
+const byName = new Intl.Collator("en", { numeric: true });
+
+/** Rows grouped, groups in a reading order: states and stages by workflow, priorities by number, the rest by label with
+ * the empty group last. Rows keep the order they came in; by tag, a row with several tags is in each of their groups.
+ * `name` is the group's key, `label` what it is called. */
 function grouped(
   rows: readonly RowOutput[],
   grouping: Grouping,
-): readonly { readonly name: string; readonly rows: readonly RowOutput[] }[] {
+): readonly {
+  readonly name: string;
+  readonly label: string;
+  readonly rows: readonly RowOutput[];
+}[] {
   const groups = new Map<string, RowOutput[]>();
   for (const row of rows) {
     for (const name of groupsOfRow(row, grouping)) {
@@ -138,16 +152,22 @@ function grouped(
     }
     return grouping === "state" && sample !== undefined
       ? `${String(categoryOrder[sample.category])}${name}`
-      : name;
+      : groupLabel(grouping, name);
   };
   return [...groups]
     .map(([name, members]) => ({
+      label: groupLabel(grouping, name),
       last: last(name),
       name,
       rank: rank(name, members[0]),
       rows: members,
     }))
-    .toSorted((left, right) => left.last - right.last || left.rank.localeCompare(right.rank, "en"));
+    .toSorted(
+      (left, right) =>
+        left.last - right.last ||
+        byName.compare(left.rank, right.rank) ||
+        byName.compare(left.name, right.name),
+    );
 }
 
 /** The newest change first, as the CLI lists rows when nothing ranks them. */
@@ -179,6 +199,11 @@ function initials(name: string): string {
 /** Quiet working days from which a card fades, as the server's quiet rule counts them. */
 const quietFrom = 5;
 
+/** Whether a row is open work: neither finished nor removed. */
+function isOpen(row: RowOutput): boolean {
+  return row.category !== "Completed" && row.category !== "Removed";
+}
+
 /** Whether a card has gone quiet enough to fade: in progress, and nothing meaningful for five working days. */
 function faded(row: RowOutput): boolean {
   return row.age !== null && row.quiet !== null && row.quiet >= quietFrom;
@@ -203,6 +228,7 @@ export {
   groupingLabels,
   groupings,
   initials,
+  isOpen,
   leaf,
   workflow,
   type Grouping,

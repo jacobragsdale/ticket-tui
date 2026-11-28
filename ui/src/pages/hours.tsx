@@ -18,6 +18,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  defaultZone,
 } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
@@ -148,7 +149,7 @@ function useHoursPage(
   const board = useBoard();
   const seq = board.snapshot?.seq;
   const thisWeek = useHours("me", "week", seq);
-  const current = mondayOf(thisWeek?.today ?? Temporal.Now.plainDateISO().toString());
+  const current = mondayOf(thisWeek?.today ?? Temporal.Now.plainDateISO(defaultZone).toString());
   const other = useHours("me", "week", from === undefined ? undefined : seq, from);
   const team = useHours("team", "fortnight", tab === "team" ? seq : undefined);
   return {

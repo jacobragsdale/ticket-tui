@@ -1,3 +1,4 @@
+import { defaultZone } from "@basis/ui";
 /* Today's sections and figures, counted from the board's rows: real work only in progress, each section's rows in its
  * order and its query for Items, and the tiles' counts. */
 
@@ -122,7 +123,7 @@ describe("sectionsOf", () => {
     ).toEqual(["later", "containers"]);
     expect(byKey.get("progress")?.query).toBe("assignee:@me state:@open is:started -is:blocked");
     expect(byKey.get("unplanned")?.query).toBe(
-      "assignee:@me state:@open iteration:@backlog -is:started -is:blocked -type:Epic,Feature,Initiative",
+      "assignee:@me state:@open no:sprint -is:started -is:blocked -type:Epic,Feature,Initiative",
     );
   });
 
@@ -145,10 +146,13 @@ describe("the tiles", () => {
     expect(sprintStages(snapshot)).toEqual({ doing: 3, done: 2, review: 0, todo: 1 });
   });
 
-  test("count what I finished since Monday, with the query that lists it", () => {
+  test("count what I finished since Monday here, with the query that lists it", () => {
+    const monday = Temporal.PlainDate.from("2026-11-23")
+      .toZonedDateTime({ timeZone: defaultZone })
+      .toInstant();
     expect(finishedSince(snapshot, "2026-11-23")).toEqual({
       count: 1,
-      query: "assignee:@me is:finished changed:>=2026-11-23",
+      query: `assignee:@me is:finished changed:>=${monday.toString()}`,
     });
   });
 });

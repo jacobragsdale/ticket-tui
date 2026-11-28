@@ -31,6 +31,12 @@ function sprintLabel(iteration: IterationOutput): string {
   return `${iteration.name} · ${shortDay(dayOf(iteration.start))} – ${shortDay(dayOf(iteration.finish))}`;
 }
 
+function currentPath(snapshot: SnapshotOutput): string | undefined {
+  return snapshot.iterations.find((iteration) => iteration.bucket === "current")?.path;
+}
+
+/** The sprints offered: the current one first, by that name and not again among the rest, every sprint, and each
+ * dated sprint, newest first. */
 function sprintItems(snapshot: SnapshotOutput): Readonly<Record<string, string>> {
   const now = snapshot.iterations.find((iteration) => iteration.bucket === "current");
   return {
@@ -38,7 +44,10 @@ function sprintItems(snapshot: SnapshotOutput): Readonly<Record<string, string>>
     all: "Every sprint",
     ...Object.fromEntries(
       snapshot.iterations
-        .filter((iteration) => iteration.bucket !== "backlog" && iteration.bucket !== null)
+        .filter(
+          (iteration) =>
+            iteration.bucket !== "backlog" && iteration.bucket !== null && iteration !== now,
+        )
         .toReversed()
         .map((iteration) => [iteration.path, sprintLabel(iteration)]),
     ),
@@ -57,7 +66,11 @@ function TeamToolbar({
     navigate({ search: (before) => ({ ...before, ...change }) }).catch(reportError);
   };
   const items = sprintItems(snapshot);
-  const sprint = search.sprint === undefined || search.sprint === "" ? current : search.sprint;
+  // A link that names the current sprint's path (Sprint's "Team board for this sprint") is the current sprint.
+  const sprint =
+    search.sprint === undefined || search.sprint === "" || search.sprint === currentPath(snapshot)
+      ? current
+      : search.sprint;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select

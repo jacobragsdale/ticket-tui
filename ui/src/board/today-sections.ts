@@ -4,21 +4,13 @@
  * progress is real work only: an Epic, a Feature or an Initiative holds work rather than being worked, so it has no
  * age and is never in progress, as the server's `is:started` and its signals treat it. */
 
+import { defaultZone } from "@basis/ui";
+
 import type { RowOutput, SnapshotOutput } from "#api/client.ts";
-import { columnOf, byRecency } from "#board/rows.ts";
+import { isContainer } from "#board/people.ts";
+import { byRecency, columnOf, isOpen } from "#board/rows.ts";
 
 /** The work item types that hold other work, as `src/signals.rs` names them. */
-const containerTypes = ["Epic", "Feature", "Initiative"] as const;
-
-function isContainer(row: RowOutput): boolean {
-  return containerTypes.some((type) => type.toLowerCase() === row.type.toLowerCase());
-}
-
-/** Whether a row is open work: neither finished nor removed. */
-function isOpen(row: RowOutput): boolean {
-  return row.category !== "Completed" && row.category !== "Removed";
-}
-
 /** Whether open work has started, as `is:started` reads it: it has an age, which a container never has. */
 function isStarted(row: RowOutput): boolean {
   return row.age !== null;
@@ -100,7 +92,8 @@ function sectionsOf(snapshot: SnapshotOutput): readonly Section[] {
     {
       key: "unplanned",
       note: "where forgotten work hides",
-      query: `${mine} iteration:@backlog ${notStarted}`,
+      // `no:sprint`, not `iteration:@backlog`: a path the tree does not hold is counted here too.
+      query: `${mine} no:sprint ${notStarted}`,
       rows: inBucket("backlog"),
       title: "No sprint",
     },
@@ -166,13 +159,16 @@ function sprintStages(
   return counts;
 }
 
-/** What I finished since `monday`: my rows finished or removed whose last change is on or after it, and the query
- * that lists them (`changed:` is the nearest the grammar has to a finished date). */
+/** What I finished since `monday`: my rows finished or removed whose last change is on or after its start, here and
+ * not in UTC, and the query that lists them (`changed:` is the nearest the grammar has to a finished date, and takes
+ * the instant). */
 function finishedSince(
   snapshot: SnapshotOutput,
   monday: string,
 ): { readonly count: number; readonly query: string } {
-  const since = Temporal.PlainDate.from(monday).toZonedDateTime({ timeZone: "UTC" }).toInstant();
+  const since = Temporal.PlainDate.from(monday)
+    .toZonedDateTime({ timeZone: defaultZone })
+    .toInstant();
   const count = snapshot.rows.filter(
     (row) =>
       snapshot.me !== null &&
@@ -180,14 +176,13 @@ function finishedSince(
       !isOpen(row) &&
       Temporal.Instant.compare(Temporal.Instant.from(row.changedAt), since) >= 0,
   ).length;
-  return { count, query: `assignee:@me is:finished changed:>=${monday}` };
+  return { count, query: `assignee:@me is:finished changed:>=${since.toString()}` };
 }
 
 export {
   blockedCount,
   finishedSince,
   inProgress,
-  isContainer,
   sectionsOf,
   sprintStages,
   type Section,

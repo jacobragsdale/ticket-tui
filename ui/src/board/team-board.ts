@@ -5,7 +5,7 @@
 import type { HoursOutput, RowOutput, SnapshotOutput } from "#api/client.ts";
 import { filterQuery } from "#board/filters.ts";
 import { inProgressWork, isContainer, personLoad } from "#board/people.ts";
-import { columnOf, faded } from "#board/rows.ts";
+import { columnOf, faded, isOpen } from "#board/rows.ts";
 import type { WorkflowColumn } from "#board/rows.ts";
 
 /** Days finished work stays in Done. */
@@ -53,9 +53,7 @@ function teamCards(
   const people = new Set(snapshot.roster);
   return snapshot.rows
     .filter((row) => row.assignee !== null && people.has(row.assignee) && !isContainer(row))
-    .filter(
-      (row) => sprint === undefined || row.iteration === sprint || row.category === "InProgress",
-    )
+    .filter((row) => sprint === undefined || row.iteration === sprint || inProgressWork(row))
     .filter((row) => shown(row, hideDone, now))
     .flatMap((row) => {
       const column = columnOf(row);
@@ -134,20 +132,21 @@ function inReview(row: RowOutput): boolean {
   return inProgressWork(row) && columnOf(row) === "review";
 }
 
-function open(row: RowOutput): boolean {
-  return row.category !== "Completed" && row.category !== "Removed";
-}
-
 /** The strip's counts, over every row the mirror holds, each counted as its query matches. */
 function teamSummary(snapshot: SnapshotOutput, now = Date.now()): TeamSummary {
   const { rows } = snapshot;
-  const current = snapshot.iterations.find((iteration) => iteration.bucket === "current")?.path;
+  // Every team's current sprint, as `iteration:@current` matches them, whatever the case.
+  const current = new Set(
+    snapshot.iterations
+      .filter((iteration) => iteration.bucket === "current")
+      .map((iteration) => iteration.path.toLowerCase()),
+  );
   const count = (test: (row: RowOutput) => boolean): number =>
     rows.filter((row) => test(row)).length;
   return {
-    blocked: { count: count((row) => row.blocked && open(row)), query: "is:blocked is:open" },
+    blocked: { count: count((row) => row.blocked && isOpen(row)), query: "is:blocked is:open" },
     finished: {
-      count: count((row) => !open(row) && now - Date.parse(row.changedAt) < doneShownFor * dayMs),
+      count: count((row) => !isOpen(row) && now - Date.parse(row.changedAt) < doneShownFor * dayMs),
       finished: true,
       query: `is:finished changed:<${String(doneShownFor)}d`,
     },
@@ -156,8 +155,7 @@ function teamSummary(snapshot: SnapshotOutput, now = Date.now()): TeamSummary {
     review: { count: count(inReview), query: reviewQuery },
     unowned: {
       count: count(
-        (row) =>
-          current !== undefined && row.iteration === current && row.assignee === null && open(row),
+        (row) => current.has(row.iteration.toLowerCase()) && row.assignee === null && isOpen(row),
       ),
       query: "iteration:@current assignee:@none is:open",
     },

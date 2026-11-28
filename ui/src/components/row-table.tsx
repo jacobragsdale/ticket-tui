@@ -109,7 +109,7 @@ function useGroupFolds(
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState(group.collapsed !== true);
   // Nothing seen at first, so an address that names a row in a folded group opens it too.
-  const [seen, setSeen] = useState<number | undefined>(undefined);
+  const [seen, setSeen] = useState<number | undefined>();
   if (seen !== selected) {
     setSeen(selected);
     const at = group.rows.findIndex((row) => row.id === selected);
@@ -208,7 +208,7 @@ function groupsOf(props: RowTableProps, state: TableState): readonly ShownGroup[
             key: group.name,
             note: null,
             rows: group.rows,
-            title: <GroupName grouping={state.grouping} name={group.name} sample={sample} />,
+            title: <GroupName grouping={state.grouping} name={group.label} sample={sample} />,
           },
         ];
   });

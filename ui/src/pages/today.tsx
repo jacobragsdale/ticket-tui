@@ -7,7 +7,7 @@
  * and features I own, those two folded. Each section's name opens the same rows in Items. Seen, or any edit, takes an
  * item out of New to me. */
 
-import { Page } from "@basis/ui";
+import { Page, defaultZone } from "@basis/ui";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -179,7 +179,7 @@ function TodayPage(): ReactElement {
   return (
     <Page
       title="Today"
-      description={dayInWords(Temporal.Now.plainDateISO())}
+      description={dayInWords(Temporal.Now.plainDateISO(defaultZone))}
       layout="fill"
       actions={<DigestButton />}
     >

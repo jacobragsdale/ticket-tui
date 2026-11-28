@@ -17,7 +17,7 @@ import type { Sort } from "#board/display.ts";
 import { filterContext } from "#board/items-filter.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useMatches } from "#board/matches.ts";
-import { grouped } from "#board/rows.ts";
+import { grouped, isOpen } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
 import type { ItemsView } from "#board/search.ts";
 import { useBoard } from "#board/store.ts";
@@ -46,7 +46,7 @@ const dayMs = 86_400_000;
 
 /** Whether a row is open, or finished within the last few days, which a board's Done column shows. */
 function recentOrOpen(row: RowOutput, days: number): boolean {
-  if (row.category !== "Completed" && row.category !== "Removed") {
+  if (isOpen(row)) {
     return true;
   }
   return row.category === "Completed" && Date.now() - Date.parse(row.changedAt) < days * dayMs;

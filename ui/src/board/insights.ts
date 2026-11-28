@@ -14,7 +14,7 @@ import type {
 } from "#api/client.ts";
 import { filterQuery, itemsSearch } from "#board/filters.ts";
 import type { ItemsSearch } from "#board/search.ts";
-import { leaf } from "#board/rows.ts";
+import { isOpen, leaf } from "#board/rows.ts";
 import { useSeqQuery } from "#board/seq-query.ts";
 import type { MarkTarget } from "#components/viz/tones.ts";
 
@@ -65,9 +65,7 @@ const lastBucket = 30;
 
 /** Open work in progress, containers left out: what the age histogram counts, as `is:started` lists it. */
 function workInProgress(rows: readonly RowOutput[]): readonly RowOutput[] {
-  return rows.filter(
-    (row) => row.age !== null && row.category !== "Completed" && row.category !== "Removed",
-  );
+  return rows.filter((row) => row.age !== null && isOpen(row));
 }
 
 /** Work in progress by age in working days, one bucket a day to 30, the last holding 30 and more. */
@@ -117,10 +115,6 @@ interface Share {
   readonly label: string;
   readonly count: number;
   readonly query: string;
-}
-
-function isOpen(row: RowOutput): boolean {
-  return row.category !== "Completed" && row.category !== "Removed";
 }
 
 /** Open work counted by a field's value, largest first, each with the query `field:value is:open`. */
@@ -189,7 +183,8 @@ function sharesBySprint(snapshot: SnapshotOutput): readonly Share[] {
       }),
       key: "backlog",
       label: "Backlog",
-      query: "iteration:@backlog is:open",
+      // `no:sprint`, not `iteration:@backlog`: a path the tree does not hold is counted here too.
+      query: "no:sprint is:open",
     },
   ];
   return shares.filter((share) => share.count > 0);

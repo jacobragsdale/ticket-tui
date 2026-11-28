@@ -73,7 +73,12 @@ interface ItemsView {
   readonly sel: number | undefined;
 }
 
+/** A text value from the address. The router reads each value as JSON first, so `?query=1234` or `?sprint=2024`
+ * arrives as a number, which is the text it was typed as. */
 function text(value: unknown): string | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value);
+  }
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
@@ -166,4 +171,12 @@ function itemsView(search: ItemsSearch): ItemsView {
   };
 }
 
-export { itemsView, validateItemsSearch, type ItemsSearch, type ItemsView, type MatrixCell };
+export {
+  itemsView,
+  selection,
+  text,
+  validateItemsSearch,
+  type ItemsSearch,
+  type ItemsView,
+  type MatrixCell,
+};

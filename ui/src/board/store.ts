@@ -5,6 +5,7 @@
 
 import { toast } from "@basis/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 
 import {
@@ -18,8 +19,9 @@ import type { ChangesOutput, RowOutput, SnapshotOutput } from "#api/client.ts";
 /** How often the page asks what changed, in milliseconds. */
 const pollEvery = 2000;
 
-/** The newest notice already shown, so each is shown once. */
-let shownNotice = 0;
+/** The newest notice already shown, so each is shown once; -1 until the first answer, whose notices were raised
+ * before this page was opened and are not shown. */
+let shownNotice = -1;
 
 function merged(snapshot: SnapshotOutput, changes: ChangesOutput): SnapshotOutput {
   const rows = new Map(snapshot.rows.map((row) => [row.id, row]));
@@ -32,7 +34,18 @@ function merged(snapshot: SnapshotOutput, changes: ChangesOutput): SnapshotOutpu
   return { ...snapshot, rows: [...rows.values()], seq: changes.seq, sync: changes.sync };
 }
 
+/** The newest notice shown before this answer: the answer's newest at first, so none is shown; none after the server
+ * started again, which numbers its notices from 1, so every one it holds is new. */
+function shownBefore(changes: ChangesOutput): number {
+  const newest = Math.max(0, ...changes.notices.map((notice) => notice.seq));
+  if (changes.reset || newest < shownNotice) {
+    return 0;
+  }
+  return shownNotice === -1 ? newest : shownNotice;
+}
+
 function announce(client: QueryClient, changes: ChangesOutput): void {
+  shownNotice = shownBefore(changes);
   for (const notice of changes.notices) {
     if (notice.seq > shownNotice) {
       shownNotice = notice.seq;
@@ -48,18 +61,21 @@ function announce(client: QueryClient, changes: ChangesOutput): void {
   }
 }
 
-/** Folds one answer into the snapshot in the cache, or has the snapshot read again when the server says so. */
-async function apply(
-  client: QueryClient,
-  current: { readonly data: SnapshotOutput },
-  changes: ChangesOutput,
-): Promise<void> {
+/** Folds one answer into the snapshot as the cache holds it now, which an edit may have changed while the answer was
+ * coming, or has the snapshot read again when the server says so. The sync's state, time and message all count as a
+ * change, so the header's "synced … ago" moves after a sync that changed no row. */
+async function apply(client: QueryClient, changes: ChangesOutput): Promise<void> {
   const key = getGetSnapshotQueryKey();
   if (changes.reset) {
     await client.invalidateQueries({ queryKey: key });
-  } else if (changes.seq !== current.data.seq || changes.sync.state !== current.data.sync.state) {
-    client.setQueryData(key, { ...current, data: merged(current.data, changes) });
+    return;
   }
+  client.setQueryData<{ data: SnapshotOutput }>(key, (now) =>
+    now === undefined ||
+    (changes.seq === now.data.seq && JSON.stringify(changes.sync) === JSON.stringify(now.data.sync))
+      ? now
+      : { ...now, data: merged(now.data, changes) },
+  );
 }
 
 async function poll(client: QueryClient): Promise<ChangesOutput | null> {
@@ -69,7 +85,7 @@ async function poll(client: QueryClient): Promise<ChangesOutput | null> {
   }
   const answer = await getChanges({ since: current.data.seq });
   announce(client, answer.data);
-  await apply(client, current, answer.data);
+  await apply(client, answer.data);
   return answer.data;
 }
 
@@ -94,8 +110,9 @@ function useBoard(): Board {
     refetchIntervalInBackground: true,
   });
   const data = snapshot.data?.data;
+  const byId = useMemo(() => new Map((data?.rows ?? []).map((row) => [row.id, row])), [data]);
   return {
-    byId: new Map((data?.rows ?? []).map((row) => [row.id, row])),
+    byId,
     error: snapshot.error,
     refetch: () => {
       snapshot.refetch().catch(reportError);

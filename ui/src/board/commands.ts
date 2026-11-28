@@ -52,14 +52,19 @@ function usePageCommands(): readonly PaletteCommand[] {
   );
 }
 
-/** Offers `commands` in the palette while the calling page is shown. */
+/** Offers `commands` in the palette while the calling page is shown. A page makes its list anew on each render, so it
+ * is published on each, which changes nothing the shell reads unless a command came or went, and withdrawn once, when
+ * the page goes. */
 function useOfferCommands(commands: readonly PaletteCommand[]): void {
   useEffect(() => {
     publish(commands);
-    return () => {
+  });
+  useEffect(
+    () => () => {
       publish([]);
-    };
-  }, [commands]);
+    },
+    [],
+  );
 }
 
 /** The key that opens the jump dialog: free on every page, and the TUI's nothing. */

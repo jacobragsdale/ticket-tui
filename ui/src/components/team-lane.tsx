@@ -120,7 +120,10 @@ function TeamLane({ name, figures, limit, hours, attention }: TeamLaneProps): Re
           tone="muted"
           title={`${name}'s open entries on the Attention list`}
           link={{
-            search: attention.first === undefined ? {} : { entry: attention.first },
+            search: {
+              person: name,
+              ...(attention.first === undefined ? {} : { entry: attention.first }),
+            },
             to: "/attention",
           }}
         >

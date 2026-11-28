@@ -7,6 +7,7 @@
 
 import { Board, Num } from "@basis/ui";
 import type { BoardLane } from "@basis/ui";
+import { sumPrecise } from "@basis/ui/numbers";
 import type { ReactElement, ReactNode } from "react";
 
 import type { Field, RowOutput, SnapshotOutput } from "#api/client.ts";
@@ -65,20 +66,18 @@ type Edit = { readonly field: Field; readonly value: string | null } | undefined
 const noEdit: Edit = undefined;
 
 /** The field each grouping's lane stands for, and the value a card moved into a lane takes: a person, an area, a
- * sprint, a priority. Other lanes take no move. */
+ * sprint (a lane's id is the area's or sprint's whole path), a priority. Other lanes take no move. */
 const laneEdits: Readonly<Record<Grouping, (snapshot: SnapshotOutput, lane: string) => Edit>> = {
-  area: (snapshot, lane) => {
-    const path = snapshot.areas.find((area) => area.endsWith(lane));
-    return path === undefined ? undefined : { field: "area", value: path };
-  },
+  area: (snapshot, lane) =>
+    snapshot.areas.includes(lane) ? { field: "area", value: lane } : undefined,
   assignee: (_snapshot, lane) => ({
     field: "assignee",
     value: lane === "Unassigned" ? null : lane,
   }),
-  iteration: (snapshot, lane) => {
-    const path = snapshot.iterations.find((iteration) => iteration.name === lane)?.path;
-    return path === undefined ? undefined : { field: "iteration", value: path };
-  },
+  iteration: (snapshot, lane) =>
+    snapshot.iterations.some((iteration) => iteration.path === lane)
+      ? { field: "iteration", value: lane }
+      : undefined,
   none: () => noEdit,
   parent: () => noEdit,
   priority: (_snapshot, lane) => ({
@@ -121,7 +120,7 @@ const sameAsColumns: Readonly<Record<BoardColumnField, Grouping>> = {
 /** A column's count and remaining hours, beside its title. Plain text: the board draws its headings twice, once
  * hidden, so a link here would be focusable inside a hidden copy. */
 function Tally({ rows }: { readonly rows: readonly RowOutput[] }): ReactNode {
-  const hours = rows.reduce((total, row) => total + (row.remaining ?? 0), 0);
+  const hours = sumPrecise(rows.flatMap((row) => (row.remaining === null ? [] : [row.remaining])));
   return (
     <span className="inline-flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
       <span title={`${String(rows.length)} items`}>{rows.length}</span>
@@ -136,7 +135,11 @@ function Tally({ rows }: { readonly rows: readonly RowOutput[] }): ReactNode {
 
 /** A board's lanes, each headed by its group's link and count. */
 function lanesOf(
-  groups: readonly { readonly name: string; readonly rows: readonly RowOutput[] }[],
+  groups: readonly {
+    readonly name: string;
+    readonly label: string;
+    readonly rows: readonly RowOutput[];
+  }[],
   grouping: Grouping,
 ): readonly BoardLane[] {
   return groups.flatMap((group) => {
@@ -146,11 +149,11 @@ function lanesOf(
     }
     const header = (
       <span className="flex min-w-0 items-center gap-2">
-        <GroupName grouping={grouping} name={group.name} sample={sample} />
+        <GroupName grouping={grouping} name={group.label} sample={sample} />
         <span className="text-xs text-muted-foreground tabular-nums">{group.rows.length}</span>
       </span>
     );
-    return [{ header, id: group.name, title: group.name }];
+    return [{ header, id: group.name, title: group.label }];
   });
 }
 

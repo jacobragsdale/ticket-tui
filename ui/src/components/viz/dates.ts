@@ -1,6 +1,7 @@
 /* The x axis of a chart over dates: the days it spans, where a day falls across it, and which days are labelled, so a
  * line chart and a stacked area place their marks and labels alike. */
 
+import { defaultZone } from "@basis/ui";
 import { dayIndex, dayOf, labelShown, labelStep, shortDay } from "#components/viz/scale.ts";
 import type { XLabel } from "#components/viz/axis.tsx";
 
@@ -17,7 +18,7 @@ function dateAxis(dates: readonly (string | Temporal.PlainDate)[]): DateAxis {
   const days = dates
     .map((date) => dayOf(date))
     .toSorted((left, right) => Temporal.PlainDate.compare(left, right));
-  const first = days[0] ?? Temporal.Now.plainDateISO();
+  const first = days[0] ?? Temporal.Now.plainDateISO(defaultZone);
   const last = days.at(-1) ?? first;
   const span = Math.max(1, dayIndex(first, last));
   const at = (day: string | Temporal.PlainDate): number => dayIndex(first, dayOf(day)) / span;

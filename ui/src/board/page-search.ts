@@ -5,16 +5,9 @@ import { reasonOf } from "#board/attention.ts";
 import type { Reason } from "#board/attention.ts";
 import { changeKindOf } from "#board/inbox-changes.ts";
 import type { ChangeKind } from "#board/inbox-changes.ts";
+import { selection, text } from "#board/search.ts";
 import { sprintListOf } from "#board/sprint.ts";
 import type { SprintList } from "#board/sprint.ts";
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
-
-function selection(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) ? value : undefined;
-}
 
 /** Team's search parameters: the sprint (the current one unless named, `all` for every one), two toggles, the cards'
  * density, and the chosen card. `insights` is an old link's, from when Insights was a panel on Team: the page sends
@@ -120,9 +113,9 @@ interface InboxSearch {
 }
 
 function validateInboxSearch(raw: Readonly<Record<string, unknown>>): InboxSearch {
-  const item = Number(raw["item"]);
+  const item = selection(raw["item"]);
   return {
-    item: Number.isInteger(item) && item >= 0 ? item : undefined,
+    item: item !== undefined && item >= 0 ? item : undefined,
     kind: changeKindOf(raw["kind"]),
     show: raw["show"] === "unread" ? "unread" : undefined,
   };

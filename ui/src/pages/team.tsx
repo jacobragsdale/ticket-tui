@@ -41,7 +41,8 @@ function useAttentionByPerson(
     return new Map(
       [...people].map(([person, entries]) => [
         person,
-        { count: entries.length, first: linesOf(entries)[0]?.key },
+        // One per line, as Attention lists them, not one per reason.
+        { count: linesOf(entries).length, first: linesOf(entries)[0]?.key },
       ]),
     );
   }, [attention]);

@@ -2,7 +2,7 @@
  * day, each day opening My week; and how much of my work finished this week, opening that list in Items. The hours
  * leave out when no time system is set up. */
 
-import { Card, CardContent, CardHeader, CardTitle, Num } from "@basis/ui";
+import { Card, CardContent, CardHeader, CardTitle, Num, defaultZone } from "@basis/ui";
 import type { ReactElement } from "react";
 
 import type { HoursOutput, SnapshotOutput } from "#api/client.ts";
@@ -42,7 +42,7 @@ function TodayWeek({
   readonly snapshot: SnapshotOutput;
   readonly hours: HoursOutput | undefined;
 }): ReactElement {
-  const monday = mondayOf(hours?.today ?? Temporal.Now.plainDateISO().toString());
+  const monday = mondayOf(hours?.today ?? Temporal.Now.plainDateISO(defaultZone).toString());
   const finished = finishedSince(snapshot, monday);
   return (
     <section aria-label="This week" className="flex min-w-0">

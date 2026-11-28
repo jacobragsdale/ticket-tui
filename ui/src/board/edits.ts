@@ -38,13 +38,26 @@ const fieldLabels: Readonly<Record<Field, string>> = {
 };
 
 const undoKept = 20;
-const undoStack: UndoOutput[][] = [];
+const undoStack: (readonly UndoOutput[])[] = [];
 
-function remember(undo: readonly UndoOutput[]): void {
-  if (undo.length > 0) {
-    undoStack.push([...undo]);
-    undoStack.splice(0, Math.max(0, undoStack.length - undoKept));
+/** Keeps what undoes an edit, and hands back the entry kept, which its toast's Undo takes back by name. */
+function remember(undo: readonly UndoOutput[]): readonly UndoOutput[] | undefined {
+  if (undo.length === 0) {
+    return undefined;
   }
+  const entry = [...undo];
+  undoStack.push(entry);
+  undoStack.splice(0, Math.max(0, undoStack.length - undoKept));
+  return entry;
+}
+
+/** Takes an entry off the stack: the one named, if it is still there, or else the last. */
+function take(entry: readonly UndoOutput[] | undefined): readonly UndoOutput[] | undefined {
+  if (entry === undefined) {
+    return undoStack.pop();
+  }
+  const at = undoStack.indexOf(entry);
+  return at === -1 ? undefined : undoStack.splice(at, 1)[0];
 }
 
 /** Folds the rows an edit answered with into the snapshot in the cache. */
@@ -74,16 +87,20 @@ function said(field: Field, value: string | null, ids: readonly number[]): strin
 }
 
 /** Copies a branch name where the browser allows it (a secure page: localhost, not a plain-HTTP address on the
- * tailnet), and says it either way, the name in the toast to select by hand. */
+ * tailnet; a focused one, with leave to write), and says it either way, the name in the toast to select by hand. */
 async function copied(branch: string): Promise<void> {
   // A plain-HTTP page has no clipboard.
   const clipboard = globalThis.isSecureContext ? navigator.clipboard : undefined;
-  if (clipboard === undefined) {
-    toast.add({ title: `Started · branch ${branch}` });
-    return;
+  try {
+    if (clipboard !== undefined) {
+      await clipboard.writeText(branch);
+      toast.add({ title: `Started · copied ${branch}` });
+      return;
+    }
+  } catch {
+    // The browser refused the write; the item has started all the same.
   }
-  await clipboard.writeText(branch);
-  toast.add({ title: `Started · copied ${branch}` });
+  toast.add({ title: `Started · branch ${branch}` });
 }
 
 interface Edits {
@@ -116,17 +133,23 @@ function useEdits(revisionOf: (id: number) => number | undefined): Edits {
     fold(client, answer.data);
     return answer.data.undo;
   };
-  const undo = async (): Promise<void> => {
-    const last = undoStack.pop();
+  /** Takes back the edit named (a toast's own), or the last one; one that fails to send stays to be tried again. */
+  const undo = async (named?: readonly UndoOutput[]): Promise<void> => {
+    const last = take(named);
     if (last === undefined) {
-      toast.add({ title: "Nothing to undo" });
+      toast.add({ title: named === undefined ? "Nothing to undo" : "Already undone" });
       return;
     }
-    // Each item's undo goes through the same path and the same revision test as any edit.
-    await Promise.all(last.map(async (entry) => send([entry.id], entry.field, entry.value)));
-    toast.add({
-      title: `Undid ${fieldLabels[last[0]?.field ?? "state"]} on ${String(last.length)} work item(s)`,
-    });
+    try {
+      // Each item's undo goes through the same path and the same revision test as any edit.
+      await Promise.all(last.map(async (entry) => send([entry.id], entry.field, entry.value)));
+    } catch (error) {
+      undoStack.push(last);
+      throw error;
+    }
+    const items =
+      last.length === 1 ? `#${String(last[0]?.id)}` : `${String(last.length)} work items`;
+    toast.add({ title: `Undid ${fieldLabels[last[0]?.field ?? "state"]} on ${items}` });
   };
   return {
     comment: async (id, text) => {
@@ -144,21 +167,20 @@ function useEdits(revisionOf: (id: number) => number | undefined): Edits {
       await copied(answer.data.branch);
     },
     edit: async (ids, field, value) => {
-      const back = await send(ids, field, value);
-      remember(back);
-      if (back.length > 0) {
+      const back = remember(await send(ids, field, value));
+      if (back !== undefined) {
         toast.add({
           actionProps: {
             children: "Undo",
             onClick: () => {
-              undo().catch(reportError);
+              undo(back).catch(reportError);
             },
           },
           title: said(field, value, ids),
         });
       }
     },
-    undo,
+    undo: async () => undo(),
   };
 }
 
