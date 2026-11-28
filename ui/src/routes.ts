@@ -7,6 +7,7 @@ import {
   AppShell,
   CircleExclamationPointIcon,
   CalendarIcon,
+  ChartColumnIcon,
   ClockIcon,
   InboxIcon,
   SunIcon,
@@ -27,7 +28,9 @@ import {
   validateAttentionSearch,
   validateHoursSearch,
   validateInboxSearch,
+  validateInsightsSearch,
   validateItemsSearch,
+  validatePersonSearch,
   validateSprintSearch,
   validateTeamSearch,
   validateTodaySearch,
@@ -112,6 +115,14 @@ const sprintRoute = createRoute({
   validateSearch: validateSprintSearch,
 });
 
+const insightsRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/insights.tsx"), "InsightsPage"),
+  getParentRoute: () => rootRoute,
+  path: "/insights",
+  staticData: { icon: ChartColumnIcon, title: "Insights" },
+  validateSearch: validateInsightsSearch,
+});
+
 const inboxRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/inbox.tsx"), "InboxPage"),
   getParentRoute: () => rootRoute,
@@ -124,6 +135,7 @@ const personRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/person.tsx"), "PersonPage"),
   getParentRoute: () => rootRoute,
   path: "/people/$name",
+  validateSearch: validatePersonSearch,
 });
 
 const hoursRoute = createRoute({
@@ -155,6 +167,7 @@ const routeTree = rootRoute.addChildren([
   teamRoute,
   attentionRoute,
   sprintRoute,
+  insightsRoute,
   hoursRoute,
   itemsRoute,
   inboxRoute,

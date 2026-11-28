@@ -4,7 +4,10 @@
   "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "GET",
-    "path": "/person"
+    "path": "/person",
+    "query": {
+      "name": ["Avery Chen"]
+    }
   },
   "response": {
     "status": 200,

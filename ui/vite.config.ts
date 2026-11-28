@@ -14,6 +14,7 @@ export default defineConfig({
       "/hours": { css: 34, js: 360 },
       "/sprint": { css: 34, js: 360 },
       "/inbox": { css: 34, js: 360 },
+      "/insights": { css: 34, js: 360 },
       "/items/73001": { css: 34, js: 360 },
     },
   }),

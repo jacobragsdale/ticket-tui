@@ -1,0 +1,157 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_hours",
+  "recorded_at": "2026-11-27T15:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/hours",
+    "query": {
+      "person": ["Avery Chen"],
+      "range": ["week"]
+    }
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "configured": true,
+      "othersVisible": true,
+      "dayHours": 8.0,
+      "blockHours": 1.0,
+      "timeOffTask": null,
+      "me": "Jordan Lee",
+      "today": "2026-11-27",
+      "dates": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"],
+      "people": [
+        {
+          "person": "Avery Chen",
+          "days": [
+            {
+              "date": "2026-11-23",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "34",
+                  "task": 73010,
+                  "hours": 4.0
+                },
+                {
+                  "id": "35",
+                  "task": 73017,
+                  "hours": 4.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-24",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "33",
+                  "task": 73010,
+                  "hours": 8.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-25",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "30",
+                  "task": 73018,
+                  "hours": 4.0
+                },
+                {
+                  "id": "31",
+                  "task": 73010,
+                  "hours": 2.0
+                },
+                {
+                  "id": "32",
+                  "task": 73017,
+                  "hours": 2.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-26",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "28",
+                  "task": 73016,
+                  "hours": 4.0
+                },
+                {
+                  "id": "29",
+                  "task": 73009,
+                  "hours": 4.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-27",
+              "required": 8.0,
+              "logged": 4.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "25",
+                  "task": 73017,
+                  "hours": 2.0
+                },
+                {
+                  "id": "26",
+                  "task": 73018,
+                  "hours": 1.0
+                },
+                {
+                  "id": "27",
+                  "task": 73016,
+                  "hours": 1.0
+                }
+              ],
+              "proposed": [
+                {
+                  "task": 73008,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73009,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73010,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73212,
+                  "hours": 1.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  }
+}

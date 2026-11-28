@@ -98,7 +98,7 @@ def main() -> int:
         status, inbox = call(args.port, "GET", "/inbox")
         keep("inbox", "get_inbox", "GET", "/inbox", status, inbox)
         status, person = call(args.port, "GET", "/person?name=Avery+Chen")
-        keep("person", "get_person", "GET", "/person", status, person)
+        keep("person", "get_person", "GET", "/person", status, person, query={"name": ["Avery Chen"]})
         status, insights = call(args.port, "GET", "/insights")
         keep("insights", "get_insights", "GET", "/insights", status, insights)
         status, digest = call(args.port, "GET", "/digest?date=2026-11-24")
@@ -109,6 +109,10 @@ def main() -> int:
         status, team_hours = call(args.port, "GET", "/hours?person=team&range=fortnight")
         keep("hours-team", "get_hours", "GET", "/hours", status, team_hours,
              query={"person": ["team"], "range": ["fortnight"]})
+        # Team's lane headers and a person's week ask by name, which fixture mode matches on.
+        for name, person in (("hours-team-week", "team"), ("hours-person", "Avery Chen")):
+            status, named = call(args.port, "GET", f"/hours?person={person.replace(' ', '+')}&range=week")
+            keep(name, "get_hours", "GET", "/hours", status, named, query={"person": [person], "range": ["week"]})
         doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"]
                      and row["type"] not in ("Epic", "Feature", "Initiative"))
         status, item = call(args.port, "GET", f"/items/{doing['id']}")

@@ -1,129 +1,239 @@
-/* A person's page, reached from a name on Team or Sprint: one developer on one page for the stand-up and the 1:1 —
- * the work they hold, their entries on the Attention list, what changed on their work since the start of the working
- * day before, and their week of hours. */
+/* A person's page, reached from any name: one developer on one page, for the stand-up and the 1:1. Who they are and
+ * where to go from them (their items, Attention, walking their work, the people either side), their figures as tiles,
+ * their work by stage as a list or a board, their entries on the Attention list with Ack and Snooze, what changed on
+ * their work since the start of the working day before, and their week of hours. Every item opens in the peek panel.
+ * A name the mirror does not know says so, with the way back to Team. */
 
-import { Badge, Page } from "@basis/ui";
+import { Page, ToggleGroup, ToggleGroupItem } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
-import type { HoursOutput, PersonOutput, RowOutput } from "#api/client.ts";
-import { ownColumns } from "#board/columns.ts";
-import { dayLabel, useHours } from "#board/hours.ts";
-import { changeText, usePerson } from "#board/inbox.ts";
+import type {
+  AttentionEntryOutput,
+  HoursOutput,
+  PersonOutput,
+  RowOutput,
+  SnapshotOutput,
+} from "#api/client.ts";
+import { linesOf } from "#board/attention.ts";
+import { useHours } from "#board/hours.ts";
+import { usePerson } from "#board/inbox.ts";
+import { useItemActions } from "#board/item-actions.ts";
+import type { ItemActions } from "#board/item-actions.ts";
+import { isContainer, knownPerson, personLoad } from "#board/people.ts";
+import { stageOrder } from "#board/person-stages.ts";
+import { useAttention } from "#board/queues.ts";
+import type { PersonSearch } from "#board/search.ts";
 import { useBoard } from "#board/store.ts";
-import { ItemLink } from "#components/links.tsx";
-import { RowTable } from "#components/row-table.tsx";
+import { Conversation, NotFound } from "#components/person-conversation.tsx";
+import { ItemPanel } from "#components/item-panel.tsx";
+import { PersonFeed } from "#components/person-feed.tsx";
+import { PersonFigures } from "#components/person-figures.tsx";
+import { PersonHeader, PersonWalk } from "#components/person-header.tsx";
+import { PersonWeek } from "#components/person-week.tsx";
+import { PersonWork } from "#components/person-work.tsx";
 
 const route = getRouteApi("/people/$name");
 
 function Section({
   title,
+  control,
+  className,
   children,
 }: {
   readonly title: string;
+  readonly control?: ReactNode;
+  readonly className?: string;
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <section className="flex flex-col gap-1">
-      <h2 className="text-xs font-medium text-muted-foreground uppercase">{title}</h2>
+    <section aria-label={title} className={className ?? "flex min-w-0 flex-col gap-2"}>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {title}
+        </h2>
+        {control}
+      </div>
       {children}
     </section>
   );
 }
 
-function Changes({
-  person,
-  byId,
-}: {
-  readonly person: PersonOutput;
+/** Everything the page reads: the person as the server answers, their hours, the Attention list, the chosen item. */
+function usePersonPage(name: string): {
+  readonly search: PersonSearch;
+  readonly snapshot: SnapshotOutput | undefined;
   readonly byId: ReadonlyMap<number, RowOutput>;
-}): ReactElement {
-  if (person.changes.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nothing changed on their work.</p>;
-  }
-  return (
-    <ul className="flex flex-col text-sm">
-      {person.changes.toReversed().map((change) => (
-        <li key={`${String(change.item)}-${change.at}-${change.kind}`} className="flex gap-2">
-          <span className="w-14 shrink-0">
-            <ItemLink id={change.item} />
-          </span>
-          <span className="w-56 truncate">{byId.get(change.item)?.title ?? ""}</span>
-          <span className="text-muted-foreground">{changeText(change)}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  readonly person: PersonOutput | undefined;
+  readonly hours: HoursOutput | undefined;
+  readonly entries: readonly AttentionEntryOutput[];
+  readonly actions: ItemActions;
+} {
+  const search: PersonSearch = route.useSearch();
+  const board = useBoard();
+  const seq = board.snapshot?.seq;
+  const attention = useAttention(seq);
+  const chosen = search.sel === undefined ? undefined : board.byId.get(search.sel);
+  const lower = name.toLowerCase();
+  return {
+    actions: useItemActions(board.snapshot, chosen === undefined ? [] : [chosen]),
+    byId: board.byId,
+    entries: (attention?.entries ?? []).filter((entry) => entry.person.toLowerCase() === lower),
+    hours: useHours(name, "week", seq),
+    person: usePerson(name, seq),
+    search,
+    snapshot: board.snapshot,
+  };
 }
 
-function Week({ hours }: { readonly hours: HoursOutput | undefined }): ReactElement {
-  const days = hours?.people[0]?.days ?? [];
-  if (hours?.configured !== true) {
-    return <p className="text-sm text-muted-foreground">No time system is set up.</p>;
-  }
+function PersonBody({
+  name,
+  snapshot,
+  page,
+  rows,
+  choose,
+  open,
+}: {
+  readonly name: string;
+  readonly snapshot: SnapshotOutput;
+  readonly page: ReturnType<typeof usePersonPage>;
+  readonly rows: readonly RowOutput[];
+  readonly choose: (id: number) => void;
+  readonly open: (id: number) => void;
+}): ReactElement {
+  const navigate = useNavigate({ from: "/people/$name" });
+  const { search, person, hours, entries, actions } = page;
+  const layout = search.layout ?? "list";
   return (
-    <div className="flex gap-3 text-sm">
-      {days.map((day) => (
-        <span key={day.date} className="flex flex-col">
-          <span className="text-muted-foreground">{dayLabel(day.date)}</span>
-          <span
-            className={
-              day.logged < day.required && day.date < hours.today
-                ? "text-warning tabular-nums"
-                : "tabular-nums"
-            }
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-auto">
+      <PersonHeader
+        name={name}
+        me={snapshot.me === name}
+        firstOpen={stageOrder(rows.filter((row) => row.category !== "Completed"))[0]}
+        firstEntry={linesOf(entries.filter((entry) => entry.status === "open"))[0]?.key}
+        inSprint={person?.load !== null && person?.load !== undefined}
+      />
+      <PersonFigures
+        name={name}
+        load={personLoad(snapshot.rows, name)}
+        limit={snapshot.settings.wipLimit}
+        sprint={person?.load ?? null}
+      />
+      <Section title="Needs a conversation">
+        <Conversation entries={entries} byId={page.byId} choose={choose} />
+      </Section>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Section title="Since yesterday">
+          {person === undefined ? null : (
+            <PersonFeed snapshot={snapshot} person={person} byId={page.byId} choose={choose} />
+          )}
+        </Section>
+        {hours?.configured === true ? (
+          <Section title="Their week">
+            <PersonWeek hours={hours} me={snapshot.me === name} />
+          </Section>
+        ) : null}
+      </div>
+      <Section
+        title="Their work"
+        control={
+          <ToggleGroup
+            aria-label="Layout"
+            variant="outline"
+            size="sm"
+            value={[layout]}
+            onValueChange={(value) => {
+              navigate({
+                search: (before) => ({
+                  ...before,
+                  layout: value[0] === "board" ? "board" : undefined,
+                }),
+              }).catch(reportError);
+            }}
           >
-            {day.logged}/{day.required}
-          </span>
-        </span>
-      ))}
+            <ToggleGroupItem value="list">List</ToggleGroupItem>
+            <ToggleGroupItem value="board">Board</ToggleGroupItem>
+          </ToggleGroup>
+        }
+      >
+        <PersonWork
+          snapshot={snapshot}
+          name={name}
+          rows={rows}
+          layout={layout}
+          selected={search.sel}
+          actions={actions}
+          onChoose={choose}
+          onOpen={open}
+        />
+      </Section>
     </div>
   );
 }
 
+/** Choosing an item puts it in the peek panel, replacing the history entry; opening it goes to its page; closing the
+ * panel is a step of its own. */
+function usePersonNavigation(): {
+  readonly choose: (id: number) => void;
+  readonly open: (id: number) => void;
+  readonly close: () => void;
+} {
+  const navigate = useNavigate({ from: "/people/$name" });
+  return {
+    choose: (id) => {
+      navigate({ replace: true, search: (before) => ({ ...before, sel: id }) }).catch(reportError);
+    },
+    close: () => {
+      navigate({ search: (before) => ({ ...before, sel: undefined }) }).catch(reportError);
+    },
+    open: (id) => {
+      navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
+    },
+  };
+}
+
 function PersonPage(): ReactElement {
   const { name } = route.useParams();
-  const board = useBoard();
-  const navigate = useNavigate();
-  const seq = board.snapshot?.seq;
-  const person = usePerson(name, seq);
-  const hours = useHours(name, "week", seq);
-  const rows = (person?.items ?? []).flatMap((id) => board.byId.get(id) ?? []);
-  const open = (id: number): void => {
-    navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
-  };
+  const page = usePersonPage(name);
+  const { choose, open, close } = usePersonNavigation();
+  const { snapshot, search } = page;
+  if (snapshot === undefined) {
+    return <Page title={name}>{null}</Page>;
+  }
+  if (knownPerson([...snapshot.roster, ...snapshot.people], name) === undefined) {
+    return <NotFound name={name} />;
+  }
+  const rows = (page.person?.items ?? []).flatMap((id) => {
+    const row = page.byId.get(id);
+    return row === undefined || isContainer(row) ? [] : [row];
+  });
   return (
-    <Page title={name} layout="fill">
-      <div className="flex flex-col gap-4 overflow-auto">
-        <Section title="Their work">
-          <RowTable
-            label="Their work"
-            rows={rows}
-            columns={ownColumns}
-            onChoose={open}
-            onOpen={open}
-            empty="Nothing open is assigned to them."
+    <Page
+      title={name}
+      breadcrumb={name}
+      layout="fill"
+      actions={<PersonWalk roster={snapshot.roster} name={name} />}
+    >
+      {page.actions.dialog}
+      <div className="flex min-h-0 flex-1 gap-3">
+        <PersonBody
+          name={name}
+          snapshot={snapshot}
+          page={page}
+          rows={rows}
+          choose={choose}
+          open={open}
+        />
+        {search.sel === undefined ? null : (
+          <ItemPanel
+            id={search.sel}
+            row={page.byId.get(search.sel)}
+            actions={page.actions}
+            order={stageOrder(rows)}
+            onChoose={choose}
+            onClose={close}
           />
-        </Section>
-        <Section title="Attention">
-          <div className="flex flex-wrap gap-1">
-            {(person?.attention ?? []).map((entry) => (
-              <Badge
-                key={`${entry.subject}-${entry.reason}`}
-                variant={entry.status === "open" ? "warning" : "outline"}
-              >
-                {entry.item === null ? "" : `${String(entry.item)} `}
-                {entry.label}
-              </Badge>
-            ))}
-          </div>
-        </Section>
-        <Section title="Since yesterday">
-          {person === undefined ? null : <Changes person={person} byId={board.byId} />}
-        </Section>
-        <Section title="This week's hours">
-          <Week hours={hours} />
-        </Section>
+        )}
       </div>
     </Page>
   );

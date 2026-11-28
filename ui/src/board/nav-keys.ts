@@ -1,11 +1,29 @@
-/* The digits move between the pages, in the plan's order: Today, Team, Attention, Sprint, Hours, Items, Inbox. The
- * TUI's digits switch its tabs the same way. */
+/* The digits move between the pages, in the plan's order: Today, Team, Attention, Sprint, Hours, Items, Inbox, then
+ * Insights, which came later and so takes 8. The TUI's digits switch its tabs the same way. */
 
 import { useShortcut } from "@basis/ui";
 import { useNavigate } from "@tanstack/react-router";
 
-const pages = ["/today", "/team", "/attention", "/sprint", "/hours", "/items", "/inbox"] as const;
-const titles = ["Today", "Team", "Attention", "Sprint", "Hours", "Items", "Inbox"] as const;
+const pages = [
+  "/today",
+  "/team",
+  "/attention",
+  "/sprint",
+  "/hours",
+  "/items",
+  "/inbox",
+  "/insights",
+] as const;
+const titles = [
+  "Today",
+  "Team",
+  "Attention",
+  "Sprint",
+  "Hours",
+  "Items",
+  "Inbox",
+  "Insights",
+] as const;
 
 function usePageKey(index: number): void {
   const navigate = useNavigate();
@@ -15,7 +33,9 @@ function usePageKey(index: number): void {
 }
 
 /* One hook call per page, in a fixed order, as hooks must be called. */
-const [today, team, attention, sprint, hours, items, inbox] = pages.map((_, index) => index);
+const [today, team, attention, sprint, hours, items, inbox, insights] = pages.map(
+  (_, index) => index,
+);
 
 function useNavKeys(): void {
   usePageKey(today ?? 0);
@@ -25,6 +45,7 @@ function useNavKeys(): void {
   usePageKey(hours ?? 0);
   usePageKey(items ?? 0);
   usePageKey(inbox ?? 0);
+  usePageKey(insights ?? 0);
 }
 
 export { useNavKeys };

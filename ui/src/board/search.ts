@@ -100,24 +100,50 @@ function itemsView(search: ItemsSearch): ItemsView {
   };
 }
 
-/** Team's search parameters: the sprint (the current one unless named, `all` for every one), two toggles, and the
- * chosen card. */
+/** Team's search parameters: the sprint (the current one unless named, `all` for every one), two toggles, the cards'
+ * density, and the chosen card. `insights` is an old link's, from when Insights was a panel on Team: the page sends
+ * it on to /insights. */
 interface TeamSearch {
   readonly sprint?: string | undefined;
   readonly hideDone?: boolean | undefined;
   readonly hideEmpty?: boolean | undefined;
+  readonly density?: "compact" | undefined;
   readonly insights?: boolean | undefined;
   readonly sel?: number | undefined;
 }
 
 function validateTeamSearch(raw: Readonly<Record<string, unknown>>): TeamSearch {
   return {
+    density: raw["density"] === "compact" ? "compact" : undefined,
     hideDone: raw["hideDone"] === true ? true : undefined,
     hideEmpty: raw["hideEmpty"] === true ? true : undefined,
     insights: raw["insights"] === true ? true : undefined,
     sel: selection(raw["sel"]),
     sprint: typeof raw["sprint"] === "string" ? raw["sprint"] : undefined,
   };
+}
+
+/** A person's page's search parameters: their work as a list (the default) or a board by stage, and the chosen
+ * item in the peek panel. */
+interface PersonSearch {
+  readonly layout?: "board" | undefined;
+  readonly sel?: number | undefined;
+}
+
+function validatePersonSearch(raw: Readonly<Record<string, unknown>>): PersonSearch {
+  return {
+    layout: raw["layout"] === "board" ? "board" : undefined,
+    sel: selection(raw["sel"]),
+  };
+}
+
+/** Insights' search parameters: what throughput sets beside finished work, started work unless `created`. */
+interface InsightsSearch {
+  readonly compare?: "created" | undefined;
+}
+
+function validateInsightsSearch(raw: Readonly<Record<string, unknown>>): InsightsSearch {
+  return { compare: raw["compare"] === "created" ? "created" : undefined };
 }
 
 /** Today's search parameters: the chosen item. */
@@ -188,6 +214,8 @@ export {
   validateAttentionSearch,
   validateHoursSearch,
   validateInboxSearch,
+  validateInsightsSearch,
+  validatePersonSearch,
   validateSprintSearch,
   validateItemsSearch,
   validateTeamSearch,
@@ -195,6 +223,8 @@ export {
   type AttentionSearch,
   type HoursSearch,
   type InboxSearch,
+  type InsightsSearch,
+  type PersonSearch,
   type SprintSearch,
   type ItemsSearch,
   type ItemsView,
