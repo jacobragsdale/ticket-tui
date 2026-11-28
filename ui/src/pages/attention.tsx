@@ -33,6 +33,7 @@ import { useItemActions } from "#board/item-actions.ts";
 import { useAttention, useMark, workingDaysFromNow } from "#board/queues.ts";
 import { useWide } from "#board/screen.ts";
 import { useStepKeys } from "#board/walk.ts";
+import { personWords } from "#board/people.ts";
 import { useBoard } from "#board/store.ts";
 import { AttentionRow } from "#components/attention-parts.tsx";
 import { AttentionSummary } from "#components/attention-summary.tsx";
@@ -145,6 +146,7 @@ function useAttentionKeys(state: AttentionState): void {
 }
 
 function GroupHeading({ group }: { readonly group: LineGroup }): ReactElement {
+  const { snapshot } = useBoard();
   const count = <span className="text-muted-foreground tabular-nums">{group.lines.length}</span>;
   if (group.person === undefined) {
     return (
@@ -169,7 +171,7 @@ function GroupHeading({ group }: { readonly group: LineGroup }): ReactElement {
             />
           }
         >
-          Walk their work
+          Walk {personWords(snapshot?.me === group.person).heading} work
         </ButtonLink>
       )}
     </h2>

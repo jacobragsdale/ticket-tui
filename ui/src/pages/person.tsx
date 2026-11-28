@@ -19,7 +19,7 @@ import { useHours } from "#board/hours.ts";
 import { usePerson } from "#board/inbox.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import type { ItemActions } from "#board/item-actions.ts";
-import { isContainer, knownPerson, personLoad } from "#board/people.ts";
+import { isContainer, knownPerson, personLoad, personWords } from "#board/people.ts";
 import { stageOrder, stagesOf } from "#board/person-stages.ts";
 import { useAttention } from "#board/queues.ts";
 import type { PersonSearch } from "#board/page-search.ts";
@@ -107,6 +107,7 @@ function PersonBody({
   const navigate = useNavigate({ from: "/people/$name" });
   const { search, person, hours, entries, actions } = page;
   const layout = search.layout ?? "list";
+  const words = personWords(snapshot.me === name);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-auto">
       <PersonHeader
@@ -118,6 +119,7 @@ function PersonBody({
       />
       <PersonFigures
         name={name}
+        words={words}
         load={personLoad(snapshot.rows, name)}
         limit={snapshot.settings.wipLimit}
         sprint={person?.load ?? null}
@@ -128,17 +130,23 @@ function PersonBody({
       <div className="grid gap-5 lg:grid-cols-2">
         <Section title="Since yesterday">
           {person === undefined ? null : (
-            <PersonFeed snapshot={snapshot} person={person} byId={page.byId} choose={choose} />
+            <PersonFeed
+              snapshot={snapshot}
+              person={person}
+              byId={page.byId}
+              words={words}
+              choose={choose}
+            />
           )}
         </Section>
         {hours?.configured === true ? (
-          <Section title="Their week">
+          <Section title={`${words.Heading} week`}>
             <PersonWeek hours={hours} me={snapshot.me === name} />
           </Section>
         ) : null}
       </div>
       <Section
-        title="Their work"
+        title={`${words.Heading} work`}
         control={
           <ToggleGroup
             aria-label="Layout"
@@ -162,6 +170,7 @@ function PersonBody({
         <PersonWork
           snapshot={snapshot}
           name={name}
+          words={words}
           rows={rows}
           layout={layout}
           selected={search.sel}

@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import type { AttentionEntryOutput } from "#api/client.ts";
 import { linesOf } from "#board/attention.ts";
 import { itemsSearch } from "#board/filters.ts";
-import { neighbours } from "#board/people.ts";
+import { neighbours, personWords } from "#board/people.ts";
 import { initials } from "#board/rows.ts";
 import { personQueries } from "#board/team-board.ts";
 
@@ -69,6 +69,7 @@ function PersonHeader({
   readonly inSprint: boolean;
 }): ReactElement {
   const queries = personQueries(name);
+  const words = personWords(me);
   const firstEntry = linesOf(entries.filter((entry) => entry.status === "open"))[0]?.key;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -77,7 +78,7 @@ function PersonHeader({
       </Avatar>
       <nav aria-label={`Ways on from ${name}`} className="flex flex-wrap gap-x-4 gap-y-1">
         <Link to="/items" search={itemsSearch(queries.open)} className={nextStep}>
-          Their items
+          {words.Heading} items
         </Link>
         <Link
           to="/items"
@@ -87,7 +88,7 @@ function PersonHeader({
           }}
           className={nextStep}
         >
-          Walk their work
+          Walk {words.heading} work
         </Link>
         <Link
           to="/attention"

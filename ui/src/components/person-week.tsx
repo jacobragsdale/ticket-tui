@@ -43,7 +43,8 @@ function PersonWeek({
       />
       {known ? null : (
         <p className="text-xs text-muted-foreground">
-          The time system does not list their hours: these are the hours the mirror proposes.
+          The time system does not list {me ? "your" : "their"} hours: these are the hours the
+          mirror proposes.
         </p>
       )}
     </div>

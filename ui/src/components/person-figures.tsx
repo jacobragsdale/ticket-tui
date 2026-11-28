@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 
 import type { PersonLoadOutput } from "#api/client.ts";
 import { itemsSearch } from "#board/filters.ts";
-import type { PersonLoad } from "#board/people.ts";
+import type { PersonLoad, PersonWords } from "#board/people.ts";
 import { personQueries } from "#board/team-board.ts";
 import { Meter } from "#components/viz/meter.tsx";
 import { Stat } from "#components/viz/stat.tsx";
@@ -57,11 +57,13 @@ function SprintLoad({ sprint }: { readonly sprint: PersonLoadOutput | null }): R
 
 function PersonFigures({
   name,
+  words,
   load,
   limit,
   sprint,
 }: {
   readonly name: string;
+  readonly words: PersonWords;
   readonly load: PersonLoad;
   readonly limit: number;
   readonly sprint: PersonLoadOutput | null;
@@ -84,14 +86,14 @@ function PersonFigures({
             label="In progress against the soft limit"
           />
         }
-        title={`Open their ${String(load.wip)} in progress`}
+        title={`Open ${words.possessive} ${String(load.wip)} in progress`}
         target={items(queries.wip)}
       />
       <Stat
         label="In review"
         value={<Num value={load.review} decimals={0} />}
         sub="a pull request open"
-        title={`Open their ${String(load.review)} in review`}
+        title={`Open ${words.possessive} ${String(load.review)} in review`}
         target={items(queries.review)}
       />
       <SprintLoad sprint={sprint} />
@@ -100,7 +102,7 @@ function PersonFigures({
         value={<Num value={load.quiet} decimals={0} />}
         tone={load.quiet > 0 ? "warning" : undefined}
         sub="nothing for 5 working days"
-        title={`Open their ${String(load.quiet)} gone quiet`}
+        title={`Open ${words.possessive} ${String(load.quiet)} gone quiet`}
         target={items(queries.quiet)}
       />
       <Stat
@@ -108,7 +110,7 @@ function PersonFigures({
         value={<Num value={load.blocked} decimals={0} />}
         tone={load.blocked > 0 ? "destructive" : undefined}
         sub="open, tagged blocked"
-        title={`Open their ${String(load.blocked)} blocked`}
+        title={`Open ${words.possessive} ${String(load.blocked)} blocked`}
         target={items(queries.blocked)}
       />
     </section>

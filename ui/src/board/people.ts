@@ -96,6 +96,25 @@ function knownPerson(people: readonly string[], name: string): string | undefine
   return people.find((person) => person.toLowerCase() === wanted);
 }
 
+interface PersonWords {
+  /** A heading's or a link's word, as Today's "My work" and the header's "My hours": "Their", or "My". */
+  readonly Heading: string;
+  /** The same inside a link's words: "their", or "my". */
+  readonly heading: string;
+  /** A sentence's, as Today speaks to me: "their", or "your". */
+  readonly possessive: string;
+  /** "them", or "you". */
+  readonly object: string;
+}
+
+/** The words a page uses for a person: "their" and "them", or, when the person is me, "My" in a heading or a link and
+ * "your" and "you" in a sentence, as Today words it. */
+function personWords(me: boolean): PersonWords {
+  return me
+    ? { Heading: "My", heading: "my", object: "you", possessive: "your" }
+    : { Heading: "Their", heading: "their", object: "them", possessive: "their" };
+}
+
 export {
   inProgressWork,
   isContainer,
@@ -103,5 +122,7 @@ export {
   loadParts,
   neighbours,
   personLoad,
+  personWords,
   type PersonLoad,
+  type PersonWords,
 };

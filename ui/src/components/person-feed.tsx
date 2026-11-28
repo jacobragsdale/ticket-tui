@@ -15,6 +15,7 @@ import {
 import type { ReactElement } from "react";
 
 import type { ItemChangeOutput, PersonOutput, RowOutput, SnapshotOutput } from "#api/client.ts";
+import type { PersonWords } from "#board/people.ts";
 import { byDay, moveOf } from "#board/person-feed.ts";
 import { StateChip } from "#components/chips.tsx";
 import { ItemLink, PersonLink, RelativeTime } from "#components/links.tsx";
@@ -94,15 +95,19 @@ function PersonFeed({
   snapshot,
   person,
   byId,
+  words,
   choose,
 }: {
   readonly snapshot: SnapshotOutput;
   readonly person: PersonOutput;
   readonly byId: ReadonlyMap<number, RowOutput>;
+  readonly words: PersonWords;
   readonly choose: (id: number) => void;
 }): ReactElement {
   if (person.changes.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nothing changed on their work.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">Nothing changed on {words.possessive} work.</p>
+    );
   }
   return (
     <div className="flex flex-col gap-3">

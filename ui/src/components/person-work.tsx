@@ -6,6 +6,7 @@ import { Board } from "@basis/ui";
 import type { ReactElement } from "react";
 
 import type { RowOutput, SnapshotOutput } from "#api/client.ts";
+import type { PersonWords } from "#board/people.ts";
 import { ownColumns } from "#board/columns.ts";
 import type { OwnSort } from "#board/walk.ts";
 import type { ItemActions } from "#board/item-actions.ts";
@@ -19,6 +20,7 @@ import { TicketCard } from "#components/ticket-card.tsx";
 interface PersonWorkProps {
   readonly snapshot: SnapshotOutput;
   readonly name: string;
+  readonly words: PersonWords;
   readonly rows: readonly RowOutput[];
   readonly layout: "list" | "board";
   readonly selected: number | undefined;
@@ -47,7 +49,7 @@ function PersonWork(props: PersonWorkProps): ReactElement {
         selected={props.selected}
         onChoose={props.onChoose}
         onOpen={props.onOpen}
-        empty="Nothing open is assigned to them."
+        empty={`Nothing open is assigned to ${props.words.object}.`}
       />
     );
   }

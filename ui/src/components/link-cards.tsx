@@ -7,7 +7,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import type { IterationOutput, RowOutput } from "#api/client.ts";
 import { filterQuery, itemsSearch } from "#board/filters.ts";
-import { loadParts, personLoad } from "#board/people.ts";
+import { loadParts, personLoad, personWords } from "#board/people.ts";
 import { leaf, shareOf } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
 import { CodeChip, PriorityChip, StateChip, TypeIcon } from "#components/chips.tsx";
@@ -84,7 +84,11 @@ function PersonCard({ name }: { readonly name: string | null }): ReactElement {
           </Link>
         )}
         <Link to="/items" search={itemsSearch(filterQuery("assignee", name))}>
-          <span className={nextStep}>Their items</span>
+          <span className={nextStep}>
+            {name === null
+              ? "Unassigned items"
+              : `${personWords(snapshot?.me === name).Heading} items`}
+          </span>
         </Link>
         <Link to="/attention">
           <span className={nextStep}>In Attention</span>
