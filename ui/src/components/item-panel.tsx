@@ -134,7 +134,18 @@ function ItemPanel({ id, row, actions, order, onChoose, onClose }: ItemPanelProp
         <Detail
           id={id}
           row={row}
+          onChoose={onChoose}
           onEditField={actions.handleEditField}
+          onEdit={(field, value) => {
+            actions.edit([id], field, value);
+          }}
+          onNewChild={
+            row === undefined
+              ? undefined
+              : () => {
+                  actions.newChild(row);
+                }
+          }
           onComment={(text) => {
             actions.comment(id, text);
           }}

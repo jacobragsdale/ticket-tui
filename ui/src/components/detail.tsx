@@ -1,140 +1,201 @@
-/* One work item's details, as the panel beside a list and the item's own page show them: its fields, its
- * description and acceptance criteria as the text ticket-tui renders them, its family, its pull requests and branches,
- * its comments and its history. Comments and history are read from Azure DevOps when they are behind the item, as
- * the TUI reads them, and the panel asks again until they land. */
+/* One work item's details, as the panel beside a list and the item's own page show them. The header (its ancestors,
+ * type, id, title, and state, assignee and sprint), its properties, how it has flowed, its family, its code, its
+ * description and acceptance criteria, its activity, and where to go next. The panel is one column of sections that
+ * fold; the page puts the reading in a main column and the facts in a rail beside it. Comments and history are read
+ * from Azure DevOps when they are behind the item, as the TUI reads them, and the details ask again until they land. */
 
 import {
-  Badge,
   ButtonLink,
-  DateTime,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
   ErrorAlert,
-  ExternalLinkIcon,
   Skeleton,
-  Spinner,
+  isApiError,
 } from "@basis/ui";
+import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
 import { getGetItemQueryKey, useGetItem } from "#api/client.ts";
-import type { ItemDetailOutput, RowOutput } from "#api/client.ts";
-import { CommentBox, Fields, LongField } from "#components/detail-parts.tsx";
-import type { DetailEdits } from "#components/detail-parts.tsx";
+import type { ItemDetailOutput, RowOutput, SnapshotOutput } from "#api/client.ts";
+import { useEdits } from "#board/edits.ts";
+import { useBoard } from "#board/store.ts";
+import { DetailActivity } from "#components/detail-activity.tsx";
+import { DetailDevelopment } from "#components/detail-development.tsx";
+import { hasDevelopment } from "#components/detail-model.ts";
+import { DetailFamily } from "#components/detail-family.tsx";
+import { DetailFlow } from "#components/detail-flow.tsx";
+import { DetailHeader } from "#components/detail-header.tsx";
+import { DetailNext } from "#components/detail-next.tsx";
+import { DetailProperties } from "#components/detail-properties.tsx";
+import { LongField } from "#components/detail-prose.tsx";
+import { Section } from "#components/detail-section.tsx";
+import type { DetailEdits } from "#components/detail-actions.ts";
 
-function Heading({ children }: { readonly children: ReactNode }): ReactElement {
-  return <h3 className="pt-2 text-xs font-medium text-muted-foreground uppercase">{children}</h3>;
-}
-
-const voteWords: Readonly<Record<number, string>> = {
-  [-10]: "rejected",
-  [-5]: "waiting for the author",
-  0: "no vote",
-  5: "approved with suggestions",
-  10: "approved",
-};
-
-function Development({ detail }: { readonly detail: ItemDetailOutput }): ReactElement | null {
-  if (detail.pullRequests.length === 0 && detail.branches.length === 0) {
-    return null;
-  }
-  return (
-    <>
-      <Heading>Development</Heading>
-      <ul className="flex flex-col gap-2 text-sm">
-        {detail.pullRequests.map((pr) => (
-          <li key={pr.id} className="flex flex-col gap-1">
-            <span>
-              !{pr.id} {pr.title} <Badge variant="outline">{pr.draft ? "draft" : pr.status}</Badge>
-              {pr.build === null ? null : (
-                <Badge variant={pr.build === "rejected" ? "destructive" : "outline"}>
-                  build {pr.build}
-                </Badge>
-              )}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {pr.repo} · by {pr.createdBy}
-              {pr.votes
-                .map((vote) => ` · ${vote.name} ${voteWords[vote.vote] ?? String(vote.vote)}`)
-                .join("")}
-            </span>
-          </li>
-        ))}
-        {detail.branches.map((branch) => (
-          <li key={`${branch.repo}/${branch.name}`} className="text-xs text-muted-foreground">
-            branch {branch.name.replace("refs/heads/", "")} in {branch.repo}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Family({ detail }: { readonly detail: ItemDetailOutput }): ReactElement | null {
-  if (detail.ancestors.length === 0 && detail.children.length === 0) {
-    return null;
-  }
-  return (
-    <>
-      <Heading>Family</Heading>
-      <ul className="flex flex-col gap-1 text-sm">
-        {detail.ancestors.map((item) => (
-          <li key={item.id} className="text-muted-foreground">
-            ↑ {item.id} {item.title} · {item.state}
-          </li>
-        ))}
-        {detail.children.map((item) => (
-          <li key={item.id}>
-            ↓ {item.id} {item.title} · {item.state}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Discussion({ detail }: { readonly detail: ItemDetailOutput }): ReactElement {
-  return (
-    <>
-      <Heading>
-        Comments{" "}
-        {detail.detailsLoading ? <Spinner aria-label="Reading comments and history" /> : null}
-      </Heading>
-      {detail.comments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No comments</p>
-      ) : null}
-      <ul className="flex flex-col gap-3">
-        {detail.comments.map((comment) => (
-          <li key={comment.id} className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              {comment.author ?? "Someone"} · <DateTime value={comment.createdAt} />
-            </span>
-            <p className="text-sm whitespace-pre-wrap">{comment.text}</p>
-          </li>
-        ))}
-      </ul>
-      <Heading>History</Heading>
-      <ul className="flex flex-col gap-1 text-xs">
-        {detail.history.map((change) => (
-          <li key={`${String(change.revision)}-${change.field}`}>
-            <DateTime value={change.changedAt} /> · {change.changedBy ?? "Someone"} · {change.field}
-            : {change.oldValue ?? "—"} → {change.newValue ?? "—"}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-/** How often the panel asks again while comments and history are being read, in milliseconds. */
+/** How often the details ask again while comments and history are being read, in milliseconds. */
 const detailsPollEvery = 1000;
+
+const notFound = 404;
+
+interface Parts {
+  readonly detail: ItemDetailOutput;
+  readonly snapshot: SnapshotOutput | undefined;
+  readonly byId: ReadonlyMap<number, RowOutput>;
+  readonly edits: DetailEdits;
+  readonly handleChoose: ((id: number) => void) | undefined;
+  readonly handleStart: (() => void) | undefined;
+}
+
+/** The blocks both layouts show, each in its section; `folds` for the panel's folding sections. */
+function blocks(
+  { detail, snapshot, byId, edits, handleChoose, handleStart }: Parts,
+  folds: boolean,
+): Readonly<Record<string, ReactNode>> {
+  const hasFamily = detail.ancestors.length > 0 || detail.children.length > 0;
+  return {
+    activity: <DetailActivity detail={detail} snapshot={snapshot} edits={edits} folds={folds} />,
+    criteria: (
+      <LongField
+        title="Acceptance criteria"
+        field="acceptanceCriteria"
+        text={detail.acceptanceCriteria}
+        markdown={detail.acceptanceCriteriaMarkdown}
+        empty="No acceptance criteria"
+        edits={edits}
+        folds={folds}
+      />
+    ),
+    description: (
+      <LongField
+        title="Description"
+        field="description"
+        text={detail.description}
+        markdown={detail.descriptionMarkdown}
+        empty="No description"
+        edits={edits}
+        folds={folds}
+      />
+    ),
+    development: hasDevelopment(detail) ? (
+      <Section name="development" title="Development" folds={folds}>
+        <DetailDevelopment detail={detail} />
+      </Section>
+    ) : null,
+    family:
+      hasFamily || edits.onNewChild !== undefined ? (
+        <Section name="family" title="Family" folds={folds}>
+          <DetailFamily detail={detail} byId={byId} edits={edits} onChoose={handleChoose} />
+        </Section>
+      ) : null,
+    flow: (
+      <Section name="flow" title="Flow" folds={folds}>
+        <DetailFlow detail={detail} />
+      </Section>
+    ),
+    next: (
+      <Section name="next" title="Next steps" folds={folds}>
+        <DetailNext row={detail.row} onStart={handleStart} />
+      </Section>
+    ),
+  };
+}
+
+function PanelLayout({ parts }: { readonly parts: Parts }): ReactElement {
+  const shown = blocks(parts, true);
+  return (
+    <article
+      className="flex min-w-0 flex-col gap-3 pb-6"
+      aria-label={`${String(parts.detail.row.id)} ${parts.detail.row.title}`}
+    >
+      <DetailHeader detail={parts.detail} edits={parts.edits} onChoose={parts.handleChoose} />
+      <DetailProperties row={parts.detail.row} edits={parts.edits} />
+      {shown["flow"]}
+      {shown["family"]}
+      {shown["development"]}
+      {shown["description"]}
+      {shown["criteria"]}
+      {shown["activity"]}
+      {shown["next"]}
+    </article>
+  );
+}
+
+function PageLayout({ parts }: { readonly parts: Parts }): ReactElement {
+  const shown = blocks(parts, false);
+  return (
+    <article
+      className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-start"
+      aria-label={`${String(parts.detail.row.id)} ${parts.detail.row.title}`}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-6 lg:max-w-3xl">
+        <DetailHeader
+          detail={parts.detail}
+          edits={parts.edits}
+          onChoose={parts.handleChoose}
+          title={false}
+        />
+        {shown["description"]}
+        {shown["criteria"]}
+        {shown["activity"]}
+      </div>
+      <aside
+        aria-label="Facts"
+        className="flex min-w-0 flex-col gap-5 lg:w-96 lg:shrink-0 lg:border-l lg:border-border lg:pl-6"
+      >
+        <section aria-label="Properties" className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Properties
+          </h2>
+          <DetailProperties row={parts.detail.row} edits={parts.edits} />
+        </section>
+        {shown["flow"]}
+        {shown["family"]}
+        {shown["development"]}
+        {shown["next"]}
+      </aside>
+    </article>
+  );
+}
+
+/** An id the server does not hold: say so, and the way back. */
+function NotFound({ id }: { readonly id: number }): ReactElement {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>No work item {id}</EmptyTitle>
+        <EmptyDescription>
+          The board holds no item with this id: it may be in another project, or deleted.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <ButtonLink variant="outline" size="sm" render={<Link to="/items" />}>
+          Back to Items
+        </ButtonLink>
+      </EmptyContent>
+    </Empty>
+  );
+}
 
 /** One work item's details, kept current with its row. */
 function Detail({
   id,
   row,
+  onChoose,
+  layout = "panel",
   ...edits
 }: {
   readonly id: number;
   readonly row: RowOutput | undefined;
+  /** Opens another item, an ancestor or a child, in the same place: the panel retargets; without it, a link goes to
+   * the item's page. */
+  readonly onChoose?: ((id: number) => void) | undefined;
+  /** `panel`, one folding column beside a list; `page`, a main column and a rail. */
+  readonly layout?: "panel" | "page";
 } & DetailEdits): ReactElement {
+  const board = useBoard();
+  const writes = useEdits((other) => board.byId.get(other)?.rev);
   const item = useGetItem(id, {
     query: {
       queryKey: [...getGetItemQueryKey(id), row?.rev, row?.detailsRev],
@@ -144,56 +205,29 @@ function Detail({
   });
   const detail = item.data?.data;
   if (detail === undefined) {
-    return item.error === null ? (
-      <Skeleton className="h-40 w-full" />
+    if (item.error === null) {
+      return <Skeleton className="h-40 w-full" />;
+    }
+    return isApiError(item.error) && item.error.status === notFound ? (
+      <NotFound id={id} />
     ) : (
       <ErrorAlert error={item.error} />
     );
   }
-  return (
-    <article
-      className="flex min-w-0 flex-col gap-2"
-      aria-label={`${String(detail.row.id)} ${detail.row.title}`}
-    >
-      <div className="flex items-start gap-2">
-        <h2 className="flex-1 text-base font-semibold">
-          <span className="text-muted-foreground tabular-nums">{detail.row.id}</span>{" "}
-          {detail.row.title}
-        </h2>
-        <ButtonLink
-          href={detail.row.url}
-          target="_blank"
-          rel="noreferrer"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Open in Azure DevOps"
-        >
-          <ExternalLinkIcon />
-        </ButtonLink>
-      </div>
-      <Fields row={detail.row} edits={edits} />
-      <Family detail={detail} />
-      <Development detail={detail} />
-      <LongField
-        title="Description"
-        field="description"
-        text={detail.description}
-        markdown={detail.descriptionMarkdown}
-        empty="No description"
-        edits={edits}
-      />
-      <LongField
-        title="Acceptance criteria"
-        field="acceptanceCriteria"
-        text={detail.acceptanceCriteria}
-        markdown={detail.acceptanceCriteriaMarkdown}
-        empty="No acceptance criteria"
-        edits={edits}
-      />
-      <CommentBox edits={edits} />
-      <Discussion detail={detail} />
-    </article>
-  );
+  const parts: Parts = {
+    byId: board.byId,
+    detail,
+    edits,
+    handleChoose: onChoose,
+    handleStart:
+      edits.onEditField === undefined
+        ? undefined
+        : () => {
+            writes.start(id).catch(reportError);
+          },
+    snapshot: board.snapshot,
+  };
+  return layout === "page" ? <PageLayout parts={parts} /> : <PanelLayout parts={parts} />;
 }
 
-export { Detail };
+export { Detail, NotFound };

@@ -21,6 +21,8 @@ interface ItemActions {
   readonly edit: (ids: readonly number[], field: Field, value: string | null) => void;
   readonly handleEditField: (field: Field) => void;
   readonly comment: (id: number, text: string) => void;
+  /** Opens the new-item form with `parent` as the new item's parent, as `N` does on the chosen item. */
+  readonly newChild: (parent: RowOutput) => void;
 }
 
 function report(promise: Promise<void>): void {
@@ -175,6 +177,9 @@ function useItemActions(
     comment: doers.comment,
     edit: doers.edit,
     handleEditField: doers.openEditor,
+    newChild: (parent) => {
+      doers.capture(true, parent);
+    },
   };
 }
 
