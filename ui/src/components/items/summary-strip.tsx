@@ -1,13 +1,14 @@
 /* The summary strip: small panels over the rows the filter matched, by stage and by priority, by assignee, the age of
  * the work in progress against the team's percentile bands, and the remaining hours by sprint when any are estimated.
- * Every mark narrows the filter to what it counts: a link to Items with its tokens added, so Back undoes it. Loaded
+ * Every mark narrows the filter to what it counts: a link to Items with its tokens added (or its rows' ids, where its
+ * tokens would widen the query), so Back undoes it. Loaded
  * only when the strip is first turned on. */
 
 import type { ReactElement, ReactNode } from "react";
 
-import type { RowOutput, SnapshotOutput } from "#api/client.ts";
-import { withToken } from "#board/items-filter.ts";
-import { keyLabel, keyQuery, noValue } from "#board/items-pivot.ts";
+import type { ChipOutput, RowOutput, SnapshotOutput } from "#api/client.ts";
+import { keyLabel, noValue } from "#board/items-pivot.ts";
+import { keyNarrowing, narrowed } from "#board/narrowing.ts";
 import type { PivotField } from "#board/items-pivot.ts";
 import { ageBuckets, ageCap, ageQuery, tally, topOf } from "#board/items-summary.ts";
 import { PersonLink, SprintLink } from "#components/links.tsx";
@@ -31,16 +32,20 @@ const topShown = 6;
 
 const percentileNames = ["P50", "P70", "P85"] as const;
 
-/** What a mark opens: the page's query with `tokens` added. */
-type Narrow = (tokens: string) => MarkTarget;
+/** The page's query, and its chips, which say what fields it filters. */
+interface Filter {
+  readonly query: string;
+  readonly chips: readonly ChipOutput[];
+}
 
 /** What a mark of `field`'s `key` opens. */
 function useNarrow(
-  query: string,
+  filter: Filter,
   rows: readonly RowOutput[],
 ): (field: PivotField, key: string) => MarkTarget {
   const target = useQueryTarget();
-  return (field, key) => target(withToken(query, keyQuery(field, key, rows)));
+  return (field, key) =>
+    target(narrowed(filter.query, filter.chips, keyNarrowing(field, key, rows)));
 }
 
 function Heading({ children }: { readonly children: ReactNode }): ReactElement {
@@ -127,15 +132,27 @@ function PeoplePanel({ rows, narrow }: PanelProps): ReactElement {
 
 function AgePanel({
   rows,
-  query,
+  filter,
   percentiles,
 }: {
   readonly rows: readonly RowOutput[];
-  readonly query: string;
+  readonly filter: Filter;
   readonly percentiles: readonly number[];
 }): ReactElement {
   const target = useQueryTarget();
-  const narrow: Narrow = (tokens) => target(withToken(query, tokens));
+  /** A bar's rows, `from` to `to` working days old, both counted; the last bar has no end. */
+  const narrow = (from: number, to: number | undefined): MarkTarget =>
+    target(
+      narrowed(filter.query, filter.chips, {
+        fields: ["age"],
+        ids: rows.flatMap((row) =>
+          row.age !== null && row.age >= from && (to === undefined || row.age <= to)
+            ? [row.id]
+            : [],
+        ),
+        tokens: ageQuery(from, to),
+      }),
+    );
   return (
     <Panel title="Age of work in progress">
       <Histogram
@@ -148,9 +165,7 @@ function AgePanel({
           label: percentileNames[index] ?? "",
           value,
         }))}
-        target={(from, to) =>
-          narrow(ageQuery(from, to === undefined || to >= ageCap ? undefined : to))
-        }
+        target={(from, to) => narrow(from, to === undefined || to >= ageCap ? undefined : to)}
       />
     </Panel>
   );
@@ -180,20 +195,20 @@ function HoursPanel({ rows, narrow }: PanelProps): ReactElement | null {
 
 function SummaryStrip({
   rows,
-  query,
+  filter,
   snapshot,
 }: {
   readonly rows: readonly RowOutput[];
-  readonly query: string;
+  readonly filter: Filter;
   readonly snapshot: SnapshotOutput;
 }): ReactElement {
-  const narrow = useNarrow(query, rows);
+  const narrow = useNarrow(filter, rows);
   return (
     <section aria-label="Summary" className="flex flex-wrap gap-3">
       <StagePanel rows={rows} narrow={narrow} />
       <PeoplePanel rows={rows} narrow={narrow} />
       {rows.some((row) => row.age !== null) ? (
-        <AgePanel rows={rows} query={query} percentiles={snapshot.ageHistory.percentiles ?? []} />
+        <AgePanel rows={rows} filter={filter} percentiles={snapshot.ageHistory.percentiles ?? []} />
       ) : null}
       <HoursPanel rows={rows} narrow={narrow} />
     </section>

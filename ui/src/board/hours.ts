@@ -30,9 +30,8 @@ function useHours(
     ["hours", person, span, from ?? ""],
     seq,
     async () => getHours(params).then((response) => response.data),
-    {
-      staleTime: 30_000,
-    },
+    // Another week of the same person's hours keeps the week before on the page while it loads.
+    { staleTime: 30_000, varying: 1 },
   ).data;
 }
 
@@ -84,10 +83,11 @@ function cellStatus(day: DayHoursOutput, today: string): CellStatus {
   if (day.logged >= day.required) {
     return "full";
   }
-  if (day.date >= today) {
-    return day.logged === 0 ? "none" : "short";
+  if (day.date > today || day.logged === 0) {
+    // Nothing is due on a day to come, and nothing logged is missing only once the day has gone by.
+    return day.date < today ? "missing" : "none";
   }
-  return day.logged === 0 ? "missing" : "short";
+  return "short";
 }
 
 function sum(values: readonly number[]): number {
@@ -126,17 +126,17 @@ function tasksOf(days: readonly DayHoursOutput[], timeOff: number | null): reado
   );
 }
 
-/** A run of days' totals: logged, proposed, and required, with required counted only to `until` when given, so a
- * fortnight's row is not short for days still to come. */
+/** A run of days' totals: logged, proposed, and required, with required counted only for the days before `before`
+ * when given, so a fortnight's row is not short for today or the days still to come. */
 function totalsOf(
   days: readonly DayHoursOutput[],
-  until?: string,
+  before?: string,
 ): { readonly logged: number; readonly proposed: number; readonly required: number } {
   return {
     logged: sum(days.map((day) => day.logged)),
     proposed: sum(days.map((day) => proposedOn(day))),
     required: sum(
-      days.filter((day) => until === undefined || day.date <= until).map((day) => day.required),
+      days.filter((day) => before === undefined || day.date < before).map((day) => day.required),
     ),
   };
 }

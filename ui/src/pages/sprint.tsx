@@ -125,9 +125,8 @@ function SprintBody({ sprint }: { readonly sprint: SprintOutput }): ReactElement
           order={order}
           onChoose={choose}
           onClose={() => {
-            navigate({ replace: true, search: (before) => ({ ...before, sel: undefined }) }).catch(
-              reportError,
-            );
+            // Closing the panel is a step of its own, as on every page: Back opens it again.
+            navigate({ search: (before) => ({ ...before, sel: undefined }) }).catch(reportError);
           }}
         />
       )}

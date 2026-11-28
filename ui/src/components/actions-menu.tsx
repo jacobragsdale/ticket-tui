@@ -4,6 +4,7 @@
 import {
   CommandDialog,
   Command,
+  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -13,7 +14,7 @@ import {
 import type { ReactElement } from "react";
 
 import type { Field, RowOutput } from "#api/client.ts";
-import { fieldLabels } from "#board/edits.ts";
+import { fieldLabels, subjectOf } from "#board/edits.ts";
 
 /** The fields the actions menu lists, with the key that reaches each directly. */
 const menuFields: readonly { readonly field: Field; readonly key?: string }[] = [
@@ -35,8 +36,9 @@ function ActionsMenu({
   readonly pick: (choice: Field | "child" | "me" | "start") => void;
   readonly onClose: () => void;
 }): ReactElement {
-  const subject =
-    targets.length === 1 ? `#${String(targets[0]?.id)}` : `${String(targets.length)} work items`;
+  const subject = subjectOf(targets.map((target) => target.id));
+  // A title is one item's own: several items never take one title together.
+  const fields = menuFields.filter(({ field }) => field !== "title" || targets.length === 1);
   return (
     <CommandDialog
       open
@@ -51,8 +53,9 @@ function ActionsMenu({
         <Command label={`Actions · ${subject}`}>
           <CommandInput placeholder={`Change ${subject}`} />
           <CommandList>
+            <CommandEmpty>Nothing matches.</CommandEmpty>
             <CommandGroup heading={`Actions · ${subject}`}>
-              {menuFields.map(({ field, key }) => (
+              {fields.map(({ field, key }) => (
                 <CommandItem
                   key={field}
                   onSelect={() => {

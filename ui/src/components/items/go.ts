@@ -4,7 +4,9 @@
 
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 
-import { withToken } from "#board/items-filter.ts";
+import type { ChipOutput } from "#api/client.ts";
+import { narrowed } from "#board/narrowing.ts";
+import type { Narrowing } from "#board/narrowing.ts";
 import { itemsView } from "#board/search.ts";
 import type { ItemsSearch } from "#board/search.ts";
 import type { MarkTarget } from "#components/viz/tones.ts";
@@ -36,12 +38,13 @@ function useQueryTarget(): (query: string) => MarkTarget {
   });
 }
 
-/** The address of the list of the page's rows that `tokens` narrow further: the List layout, no cell, no choice. */
-function useListOf(): (tokens: string) => ItemsSearch {
+/** The address of the list of the page's rows that a mark narrows the query to: the List layout, no cell, no
+ * choice. `chips` are the query's, which say whether the mark's tokens narrow it or would widen it. */
+function useListOf(chips: readonly ChipOutput[]): (narrowing: Narrowing) => ItemsSearch {
   const search = route.useSearch();
-  return (tokens) => ({
+  return (narrowing) => ({
     ...search,
-    ...queryChange(withToken(itemsView(search).query, tokens)),
+    ...queryChange(narrowed(itemsView(search).query, chips, narrowing)),
     layout: undefined,
     sel: undefined,
   });

@@ -17,6 +17,7 @@ import type { ReactElement, RefObject } from "react";
 import type { ChipOutput, FacetOutput, RowOutput, ViewOutput } from "#api/client.ts";
 import type { FilterContext } from "#board/items-filter.ts";
 import {
+  boardColumnFieldOf,
   boardColumnFields,
   groupingOfField,
   pivotFields,
@@ -73,7 +74,7 @@ function LayoutControls({ view }: { readonly view: ItemsView }): ReactElement {
     go({ cell: undefined, columns: across === "stage" ? undefined : across });
   };
   if (view.layout === "board") {
-    const across = boardColumnFields.find((field) => field === view.across) ?? "stage";
+    const across = boardColumnFieldOf(view.across) ?? "stage";
     return (
       <>
         <Pick

@@ -85,6 +85,9 @@ function WeekSummary({ hours }: { readonly hours: HoursOutput }): ReactElement {
 /** What each action would log, for its title, and whether it has anything to do. */
 function actionsOf(hours: HoursOutput): {
   readonly copy: string;
+  /** Whether the day before is shown with nothing logged, so there is nothing to copy. On a Monday it is last
+   * Friday, which the week does not show and the server copies all the same. */
+  readonly copyEmpty: boolean;
   readonly today: { readonly title: string; readonly hours: number };
   readonly week: { readonly title: string; readonly hours: number };
   readonly todayShown: boolean;
@@ -98,7 +101,8 @@ function actionsOf(hours: HoursOutput): {
     copy:
       before === undefined
         ? "Log the working day before's entries on today"
-        : `Log ${dayLabel(before.date)}'s ${String(before.entries.length)} entries, ${amount(before.logged, undefined, "h")}, on today`,
+        : `Log ${dayLabel(before.date)}'s ${before.entries.length === 1 ? "one entry" : `${String(before.entries.length)} entries`}, ${amount(before.logged, undefined, "h")}, on today`,
+    copyEmpty: before !== undefined && before.entries.length === 0,
     today: {
       hours: todayHours,
       title:
@@ -128,7 +132,8 @@ function WeekActions({ hours }: { readonly hours: HoursOutput }): ReactElement {
           <Button
             variant="outline"
             size="sm"
-            title={shown.copy}
+            title={shown.copyEmpty ? "Nothing was logged the working day before" : shown.copy}
+            disabled={shown.copyEmpty}
             onClick={() => {
               log({ action: "copyYesterday", date: hours.today });
             }}

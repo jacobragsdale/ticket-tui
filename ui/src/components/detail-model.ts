@@ -10,6 +10,7 @@ import type {
   SnapshotOutput,
   TransitionOutput,
 } from "#api/client.ts";
+import { stateCategory } from "#board/rows.ts";
 
 type Category = RowOutput["category"];
 
@@ -147,11 +148,7 @@ function categoryOfState(
   if (snapshot === undefined || state === null) {
     return "Unknown";
   }
-  const own = snapshot.states.find((entry) => entry.type === type)?.states;
-  const found =
-    own?.find((option) => option.name === state) ??
-    snapshot.states.flatMap((entry) => entry.states).find((option) => option.name === state);
-  return found?.category ?? "Unknown";
+  return stateCategory(snapshot.states, type, state);
 }
 
 /** The rows under the same parent, in id order, and the ones before and after this one. */

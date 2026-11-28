@@ -25,9 +25,9 @@ import {
 import type { ReactElement, ReactNode } from "react";
 
 import type { InboxRowOutput, RowOutput, TypeStatesOutput } from "#api/client.ts";
-import { categoryOf, changedBy, piecesOf } from "#board/inbox-changes.ts";
+import { changedBy, piecesOf } from "#board/inbox-changes.ts";
 import type { ChangePiece } from "#board/inbox-changes.ts";
-import { initials } from "#board/rows.ts";
+import { initials, stateCategory } from "#board/rows.ts";
 import { StateChip } from "#components/chips.tsx";
 import { ItemLink, PersonLink, RelativeTime } from "#components/links.tsx";
 
@@ -72,7 +72,7 @@ function PieceView({
           // A path can pass through a state twice, so its place keys it.
           <span key={`${String(index)}-${state}`} className="inline-flex items-center gap-1.5">
             {index === 0 ? null : <ArrowRightIcon aria-label="to" className="size-3 shrink-0" />}
-            <StateChip state={state} category={categoryOf(states, type, state)} />
+            <StateChip state={state} category={stateCategory(states, type, state)} />
           </span>
         ))}
       </span>

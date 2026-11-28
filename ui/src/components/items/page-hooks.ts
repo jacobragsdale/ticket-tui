@@ -65,8 +65,12 @@ function targetsOf(
   });
 }
 
-/** The selection `x` builds, for an action on many items at once. */
-function useSelection(chosen: number | undefined): {
+/** The selection `x` builds, for an action on many items at once: only the rows the query still matches, so a ticked
+ * row a new query hid is neither counted nor edited. */
+function useSelection(
+  chosen: number | undefined,
+  rows: readonly RowOutput[],
+): {
   readonly selection: ReadonlySet<number>;
   readonly toggle: (id: number) => void;
   readonly clear: () => void;
@@ -92,7 +96,8 @@ function useSelection(chosen: number | undefined): {
     }
   });
   useShortcut("mod+a", "Clear the selection", clear);
-  return { clear, selection, toggle };
+  const matched = new Set(rows.map((row) => row.id));
+  return { clear, selection: new Set([...selection].filter((id) => matched.has(id))), toggle };
 }
 
 export { targetsOf, useItemKeys, useItemNavigation, useSelection };

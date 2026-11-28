@@ -4,14 +4,8 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import type { InboxRowOutput, ItemChangeOutput } from "#api/client.ts";
-import {
-  byDay,
-  categoryOf,
-  changedBy,
-  kindCounts,
-  piecesOf,
-  rowMatches,
-} from "#board/inbox-changes.ts";
+import { stateCategory } from "#board/rows.ts";
+import { byDay, changedBy, kindCounts, piecesOf, rowMatches } from "#board/inbox-changes.ts";
 
 function change(over: Partial<ItemChangeOutput>): ItemChangeOutput {
   return {
@@ -138,7 +132,7 @@ test("a state's category comes from the item's type, else any type with that sta
     },
     { states: [{ category: "Completed" as const, name: "Done" }], type: "Task" },
   ];
-  expect(categoryOf(states, "Bug", "Active")).toBe("InProgress");
-  expect(categoryOf(states, "Bug", "Done")).toBe("Completed");
-  expect(categoryOf(states, undefined, "Gone")).toBe("Unknown");
+  expect(stateCategory(states, "Bug", "Active")).toBe("InProgress");
+  expect(stateCategory(states, "Bug", "Done")).toBe("Completed");
+  expect(stateCategory(states, undefined, "Gone")).toBe("Unknown");
 });

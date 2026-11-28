@@ -81,9 +81,13 @@ function currentRevision(client: QueryClient, id: number): number | undefined {
   return current?.data.rows.find((row) => row.id === id)?.rev;
 }
 
+/** The work items an edit or an action is on, in words: `#12`, or `3 work items`. */
+function subjectOf(ids: readonly number[]): string {
+  return ids.length === 1 ? `#${String(ids[0])}` : `${String(ids.length)} work items`;
+}
+
 function said(field: Field, value: string | null, ids: readonly number[]): string {
-  const subject = ids.length === 1 ? `#${String(ids[0])}` : `${String(ids.length)} work items`;
-  return `Updated ${subject} · ${fieldLabels[field]} → ${value === null || value === "" ? "none" : value}`;
+  return `Updated ${subjectOf(ids)} · ${fieldLabels[field]} → ${value === null || value === "" ? "none" : value}`;
 }
 
 /** Copies a branch name where the browser allows it (a secure page: localhost, not a plain-HTTP address on the
@@ -147,8 +151,7 @@ function useEdits(revisionOf: (id: number) => number | undefined): Edits {
       undoStack.push(last);
       throw error;
     }
-    const items =
-      last.length === 1 ? `#${String(last[0]?.id)}` : `${String(last.length)} work items`;
+    const items = subjectOf(last.map((entry) => entry.id));
     toast.add({ title: `Undid ${fieldLabels[last[0]?.field ?? "state"]} on ${items}` });
   };
   return {
@@ -184,4 +187,4 @@ function useEdits(revisionOf: (id: number) => number | undefined): Edits {
   };
 }
 
-export { fieldLabels, useEdits, type Edits };
+export { fieldLabels, subjectOf, useEdits, type Edits };

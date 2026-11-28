@@ -113,7 +113,7 @@ function ItemsPage(): ReactElement {
   const go = useGo();
   const input = useRef<HTMLInputElement>(null);
   useItemKeys(shownRows, view.sel, input);
-  const { selection, toggle, clear } = useSelection(view.sel);
+  const { selection, toggle, clear } = useSelection(view.sel, rows);
   const actions = useItemActions(board.snapshot, targetsOf(selection, view.sel, board.byId));
   const views = useViews(board.snapshot?.seq);
   const { choose, close } = useItemNavigation();
@@ -149,7 +149,11 @@ function ItemsPage(): ReactElement {
       <ErrorAlert error={board.error ?? matches.error} />
       {view.summary && board.snapshot !== undefined && rows.length > 0 ? (
         <Suspense fallback={<Skeleton className="h-32 w-full" />}>
-          <SummaryStrip rows={rows} query={view.query} snapshot={board.snapshot} />
+          <SummaryStrip
+            rows={rows}
+            filter={{ chips, query: view.query }}
+            snapshot={board.snapshot}
+          />
         </Suspense>
       ) : null}
       {board.snapshot === undefined ? (

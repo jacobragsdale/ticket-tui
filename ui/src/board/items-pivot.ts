@@ -227,7 +227,20 @@ function totalsOf(rows: readonly RowOutput[], field: PivotField): Map<string, Pi
 
 /** The rows counted by one field down and another across, each cell's count and remaining hours, with the totals of
  * each row, each column and the whole. */
-function pivot(rows: readonly RowOutput[], down: PivotField, across: PivotField): Pivot {
+/** The rows a matrix counts: a stage axis has no row or column for removed work, so its totals leave it out too and
+ * the cells add up to them. */
+function pivotRows(
+  rows: readonly RowOutput[],
+  down: PivotField,
+  across: PivotField,
+): readonly RowOutput[] {
+  return down === "stage" || across === "stage"
+    ? rows.filter((row) => keyOf(row, "stage") !== noValue)
+    : rows;
+}
+
+function pivot(all: readonly RowOutput[], down: PivotField, across: PivotField): Pivot {
+  const rows = pivotRows(all, down, across);
   const whole = new Map<string, PivotCell>();
   for (const row of rows) {
     add(whole, "", row);

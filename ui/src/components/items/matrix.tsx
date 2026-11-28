@@ -8,16 +8,10 @@ import { ButtonLink, HeatCell, Num } from "@basis/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
-import type { RowOutput } from "#api/client.ts";
-import {
-  cellOf,
-  cellRows,
-  keyLabel,
-  keyQuery,
-  noValue,
-  pivot,
-  pivotLabels,
-} from "#board/items-pivot.ts";
+import type { ChipOutput, RowOutput } from "#api/client.ts";
+import { bothOf, keyNarrowing } from "#board/narrowing.ts";
+import type { Narrowing } from "#board/narrowing.ts";
+import { cellOf, cellRows, keyLabel, noValue, pivot, pivotLabels } from "#board/items-pivot.ts";
 import type { PivotCell, PivotField } from "#board/items-pivot.ts";
 import type { ItemsSearch, MatrixCell } from "#board/search.ts";
 import { FilterLink, PersonLink, SprintLink } from "#components/links.tsx";
@@ -33,6 +27,8 @@ interface MatrixProps {
   readonly selected: number | undefined;
   readonly choose: (id: number) => void;
   readonly open: (id: number) => void;
+  /** The query's chips, which say whether a heading's tokens narrow it or would widen it. */
+  readonly chips: readonly ChipOutput[];
 }
 
 /** A key's heading as the link its field takes: a person, a sprint, or Items filtered by the value. */
@@ -108,9 +104,10 @@ function Matrix({
   selected,
   choose,
   open,
+  chips,
 }: MatrixProps): ReactElement {
   const go = useGo();
-  const listOf = useListOf();
+  const listOf = useListOf(chips);
   const table = pivot(rows, down, across);
   const max = Math.max(
     0,
@@ -118,8 +115,8 @@ function Matrix({
       [...line.values()].map((entry) => valueOf(entry, measure)),
     ),
   );
-  const rowQuery = (key: string): string => keyQuery(down, key, rows);
-  const columnQuery = (key: string): string => keyQuery(across, key, rows);
+  const rowQuery = (key: string): Narrowing => keyNarrowing(down, key, rows);
+  const columnQuery = (key: string): Narrowing => keyNarrowing(across, key, rows);
   const chosen =
     cell !== undefined && table.rowKeys.includes(cell.row) && table.columnKeys.includes(cell.column)
       ? cell
@@ -277,7 +274,7 @@ function Matrix({
               render={
                 <Link
                   to="/items"
-                  search={listOf(`${rowQuery(chosen.row)} ${columnQuery(chosen.column)}`)}
+                  search={listOf(bothOf(rowQuery(chosen.row), columnQuery(chosen.column)))}
                 />
               }
             >

@@ -8,20 +8,12 @@ import type {
   SnapshotOutput,
   StateCategoryOutput,
 } from "#api/client.ts";
+import { stateCategory } from "#board/rows.ts";
 
-/** A state move's two ends, each with its category when the item's type names the state. */
+/** A state move's two ends, each with its category: by the item's type, else by any type with that state. */
 interface Move {
   readonly from: { readonly state: string; readonly category: StateCategoryOutput };
   readonly to: { readonly state: string; readonly category: StateCategoryOutput };
-}
-
-/** The category a state has for a type, `Unknown` when the type does not list it. */
-function categoryOf(snapshot: SnapshotOutput, type: string, state: string): StateCategoryOutput {
-  return (
-    snapshot.states
-      .find((entry) => entry.type === type)
-      ?.states.find((option) => option.name === state)?.category ?? "Unknown"
-  );
 }
 
 /** A state change's `Doing → Done` as its two ends; none for any other change or text. */
@@ -39,8 +31,8 @@ function moveOf(
   }
   const type = row?.type ?? "";
   return {
-    from: { category: categoryOf(snapshot, type, from), state: from },
-    to: { category: categoryOf(snapshot, type, to), state: to },
+    from: { category: stateCategory(snapshot.states, type, from), state: from },
+    to: { category: stateCategory(snapshot.states, type, to), state: to },
   };
 }
 
@@ -57,4 +49,4 @@ function byDay(
   return [...days].map(([day, list]) => ({ changes: list, day }));
 }
 
-export { byDay, categoryOf, moveOf, type Move };
+export { byDay, moveOf, type Move };

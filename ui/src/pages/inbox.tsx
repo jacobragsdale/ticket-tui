@@ -213,9 +213,8 @@ function InboxPage(): ReactElement {
             order={rows.map((row) => row.item)}
             onChoose={choose}
             onClose={() => {
-              navigate({ replace: true, search: (before) => ({ ...before, item: 0 }) }).catch(
-                reportError,
-              );
+              // Closing the panel is a step of its own, as on every page: Back opens it again.
+              navigate({ search: (before) => ({ ...before, item: 0 }) }).catch(reportError);
             }}
           />
         )}

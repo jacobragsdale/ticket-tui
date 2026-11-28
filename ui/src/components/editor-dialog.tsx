@@ -22,7 +22,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import type { Field, RowOutput, SnapshotOutput } from "#api/client.ts";
-import { fieldLabels } from "#board/edits.ts";
+import { fieldLabels, subjectOf } from "#board/edits.ts";
 import { leaf } from "#board/rows.ts";
 
 /** One value a field can take: what is shown, and what is written (`null` clears it). */
@@ -136,12 +136,16 @@ interface EditorProps {
   readonly onClose: () => void;
 }
 
-function subjectOf(rows: readonly RowOutput[]): string {
-  return rows.length === 1 ? `#${String(rows[0]?.id)}` : `${String(rows.length)} work items`;
+/** What a text field's editor starts from: the items' value when they share one, else nothing, so saving several
+ * items' title or tags never copies the first one's onto the rest unseen. */
+function sharedValue(field: Field, rows: readonly RowOutput[]): string {
+  const first = currentValue(field, rows[0]) ?? "";
+  return rows.every((row) => (currentValue(field, row) ?? "") === first) ? first : "";
 }
 
 function TextEditor({ field, rows, onPick, onClose }: Omit<EditorProps, "snapshot">): ReactElement {
-  const [text, setText] = useState(currentValue(field, rows[0]) ?? "");
+  const initial = sharedValue(field, rows);
+  const [text, setText] = useState(initial);
   return (
     <Dialog
       open
@@ -155,14 +159,18 @@ function TextEditor({ field, rows, onPick, onClose }: Omit<EditorProps, "snapsho
         <div className="contents proportional-nums">
           <DialogHeader>
             <DialogTitle>
-              {fieldLabels[field]} · {subjectOf(rows)}
+              {fieldLabels[field]} · {subjectOf(rows.map((row) => row.id))}
             </DialogTitle>
           </DialogHeader>
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {
               event.preventDefault();
-              onPick(text);
+              if (text === initial) {
+                onClose();
+              } else {
+                onPick(text);
+              }
             }}
           >
             <Input
@@ -202,7 +210,7 @@ function EditorDialog(props: EditorProps): ReactElement {
   return (
     <CommandDialog
       open
-      title={`${fieldLabels[props.field]} · ${subjectOf(props.rows)}`}
+      title={`${fieldLabels[props.field]} · ${subjectOf(props.rows.map((row) => row.id))}`}
       onOpenChange={(open) => {
         if (!open) {
           props.onClose();
@@ -210,8 +218,12 @@ function EditorDialog(props: EditorProps): ReactElement {
       }}
     >
       <div className="contents proportional-nums">
-        <Command label={`${fieldLabels[props.field]} · ${subjectOf(props.rows)}`}>
-          <CommandInput placeholder={`${fieldLabels[props.field]} for ${subjectOf(props.rows)}`} />
+        <Command
+          label={`${fieldLabels[props.field]} · ${subjectOf(props.rows.map((row) => row.id))}`}
+        >
+          <CommandInput
+            placeholder={`${fieldLabels[props.field]} for ${subjectOf(props.rows.map((row) => row.id))}`}
+          />
           <CommandList>
             <CommandEmpty>Nothing matches.</CommandEmpty>
             <CommandGroup heading={fieldLabels[props.field]}>

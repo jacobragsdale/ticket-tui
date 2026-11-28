@@ -259,9 +259,8 @@ function AttentionPage(): ReactElement {
               }
             }}
             onClose={() => {
-              navigate({ replace: true, search: (before) => ({ ...before, entry: "" }) }).catch(
-                reportError,
-              );
+              // Closing the panel is a step of its own, as on every page: Back opens it again.
+              navigate({ search: (before) => ({ ...before, entry: "" }) }).catch(reportError);
             }}
           />
         )}

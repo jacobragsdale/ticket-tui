@@ -129,12 +129,16 @@ function FullFields({
       <Select
         label="Sprint"
         value={body.iteration ?? ""}
-        options={snapshot.iterations.map((iteration) => ({
-          label: `${iteration.name}${iteration.bucket === null ? "" : ` · ${iteration.bucket}`}`,
-          value: iteration.path,
-        }))}
+        options={[
+          // With no current sprint the item is filed with none, which the select says rather than showing a sprint.
+          { label: "No sprint", value: "" },
+          ...snapshot.iterations.map((iteration) => ({
+            label: `${iteration.name}${iteration.bucket === null ? "" : ` · ${iteration.bucket}`}`,
+            value: iteration.path,
+          })),
+        ]}
         onChange={(iteration) => {
-          change({ iteration });
+          change({ iteration: iteration === "" ? null : iteration });
         }}
       />
       <Select

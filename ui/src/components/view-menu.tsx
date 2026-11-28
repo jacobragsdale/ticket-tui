@@ -104,7 +104,8 @@ function ViewMenu({
   const [naming, setNaming] = useState(false);
   const saveAs = (name: string): void => {
     setNaming(false);
-    report(writes.save(name, view.query, webOf(view, saved?.pinned ?? false)));
+    // A copy starts unpinned, whatever the view it was saved from.
+    report(writes.save(name, view.query, webOf(view, false)));
     navigate({ search: (before) => ({ ...before, view: name }) }).catch(reportError);
   };
   return (

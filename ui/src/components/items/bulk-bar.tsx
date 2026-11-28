@@ -1,5 +1,5 @@
 /* The slim bar that shows while rows are ticked: how many, and what to do to all of them at once, the same editors the
- * keys open (S state, a assignee, e for the rest), and Clear (⌃A). */
+ * keys open (S state, a assignee, e for the rest), and Clear (Ctrl A, ⌘A on a Mac). */
 
 import {
   Button,

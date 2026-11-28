@@ -1,12 +1,7 @@
 /* What the Inbox page works out from its rows: the kinds of change it filters by and their counts, each row's changes
- * as readable pieces, who made them, the days the rows fall on, and the category of a state, for its dot. */
+ * as readable pieces, who made them, and the days the rows fall on. */
 
-import type {
-  InboxRowOutput,
-  ItemChangeOutput as ChangeOutput,
-  RowOutput,
-  TypeStatesOutput,
-} from "#api/client.ts";
+import type { InboxRowOutput, ItemChangeOutput as ChangeOutput } from "#api/client.ts";
 
 /** The kinds of change the Inbox filters by: a pull request's opening and closing are one kind. */
 const changeKinds = ["state", "assigned", "sprint", "comments", "pr"] as const;
@@ -188,26 +183,8 @@ function byDay(
     }));
 }
 
-/** A state's category, by the item's type when the page holds its row, else by the first type with a state of that
- * name. */
-function categoryOf(
-  states: readonly TypeStatesOutput[],
-  type: string | undefined,
-  name: string,
-): RowOutput["category"] {
-  const find = (entry: TypeStatesOutput): RowOutput["category"] | undefined =>
-    entry.states.find((state) => state.name === name)?.category;
-  const own = states.find((entry) => entry.type === type);
-  return (
-    (own === undefined ? undefined : find(own)) ??
-    states.flatMap((entry) => find(entry) ?? [])[0] ??
-    "Unknown"
-  );
-}
-
 export {
   byDay,
-  categoryOf,
   changeKindLabels,
   changeKindOf,
   changeKinds,

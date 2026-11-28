@@ -78,7 +78,8 @@ function Cell({
         }
       }}
       onBlur={(event) => {
-        const hours = Number(event.target.value.trim() || "0");
+        // A decimal comma reads as a point: "1,5" is an hour and a half.
+        const hours = Number(event.target.value.trim().replace(",", ".") || "0");
         if (Number.isNaN(hours) || hours < 0) {
           event.target.value = logged === 0 ? "" : String(logged);
         } else if (hours !== logged) {

@@ -9,6 +9,9 @@ import type { UseQueryResult } from "@tanstack/react-query";
 interface SeqQueryOptions<Answer> {
   /** Further conditions for asking, beside the snapshot having landed. */
   readonly enabled?: boolean;
+  /** How many of the key's last parts may change with the answer before still shown, as a week of the same person's
+   * hours stays while the next week's loads; none unless set. */
+  readonly varying?: number;
   /** Whether an answer asked under another key is for the same thing all the same, as the current sprint's answer is
    * for the address that names its path. */
   readonly sameAs?: (previous: Answer) => boolean;
@@ -23,12 +26,15 @@ function useSeqQuery<Answer>(
   fetch: () => Promise<Answer>,
   options: SeqQueryOptions<Answer> = {},
 ): UseQueryResult<Answer> {
-  const subject = hashKey(key);
+  const subjectOf = (whole: readonly unknown[]): string =>
+    hashKey(whole.slice(0, whole.length - (options.varying ?? 0)));
+  const subject = subjectOf(key);
   return useQuery({
     enabled: (options.enabled ?? true) && seq !== undefined,
     placeholderData: (previous, previousQuery) =>
       previous !== undefined &&
-      ((previousQuery !== undefined && hashKey(previousQuery.queryKey.slice(0, -1)) === subject) ||
+      ((previousQuery !== undefined &&
+        subjectOf(previousQuery.queryKey.slice(0, -1)) === subject) ||
         options.sameAs?.(previous) === true)
         ? previous
         : undefined,

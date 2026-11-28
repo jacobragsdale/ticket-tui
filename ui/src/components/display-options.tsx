@@ -1,9 +1,8 @@
-/* The Items page's display options, the inside of its popover, loaded when it is first opened: the order, the fields a row shows, the density, how long finished
- * work stays on a board, and highlight rules, each a query and a colour for the rows it matches. Every choice is in
- * the address, so a view saves it and a link carries it. */
+/* The Items page's display options, the inside of its popover, loaded when it is first opened: the order, the fields
+ * a row shows, the density, how long finished work stays on a board, and highlight rules, each a query and a colour
+ * for the rows it matches. Every choice is in the address, so a view saves it and a link carries it. */
 
 import { Button, Checkbox, Input, Label, NativeSelect, NativeSelectOption } from "@basis/ui";
-import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
@@ -12,13 +11,24 @@ import { columnIds, columnLabels, columnsText } from "#board/columns.ts";
 import type { ColumnId } from "#board/columns.ts";
 import { sortLabel, sortText, sortTextOf, tones } from "#board/display.ts";
 import type { ItemsView } from "#board/search.ts";
+import { useGo } from "#components/items/go.ts";
+import type { Go } from "#components/items/go.ts";
 
 const daysInWeek = 7;
 const fewDays = 3;
 /** Days finished work may stay on a board: none, a day, three, a week, two weeks. */
 const doneChoices = [0, 1, fewDays, daysInWeek, daysInWeek * 2] as const;
 
-type Go = (change: Readonly<Record<string, unknown>>) => void;
+/** The choices of how long finished work stays, with the address's own when it is none of them, as a saved view's 5. */
+function doneOptions(done: number): readonly { readonly label: string; readonly value: string }[] {
+  const days = doneChoices.some((choice) => choice === done)
+    ? doneChoices
+    : [...doneChoices, done].toSorted((left, right) => left - right);
+  return days.map((count) => ({
+    label: count === 0 ? "No time" : `${String(count)} day${count === 1 ? "" : "s"}`,
+    value: String(count),
+  }));
+}
 
 function Choice({
   label,
@@ -169,10 +179,7 @@ function Highlights({ view, go }: { readonly view: ItemsView; readonly go: Go })
 }
 
 function DisplayPanel({ view }: { readonly view: ItemsView }): ReactElement {
-  const navigate = useNavigate({ from: "/items" });
-  const go: Go = (change) => {
-    navigate({ search: (before) => ({ ...before, ...change }) }).catch(reportError);
-  };
+  const go = useGo();
   return (
     <div className="flex flex-col gap-3">
       <Choice
@@ -197,10 +204,7 @@ function DisplayPanel({ view }: { readonly view: ItemsView }): ReactElement {
       <Choice
         label="Done stays on a board for"
         value={String(view.done)}
-        options={doneChoices.map((days) => ({
-          label: days === 0 ? "No time" : `${String(days)} days`,
-          value: String(days),
-        }))}
+        options={doneOptions(view.done)}
         onChange={(value) => {
           go({ done: Number(value) });
         }}

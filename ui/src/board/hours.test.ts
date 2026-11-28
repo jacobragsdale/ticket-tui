@@ -99,9 +99,9 @@ describe("a week's rows and totals", () => {
     expect(taskHours(days[2] ?? dayOf({ date: "" }), 20)).toEqual({ logged: 0, proposed: 5 });
   });
 
-  test("totals the days, counting what is required only to the day given", () => {
+  test("totals the days, counting what is required only before the day given", () => {
     expect(totalsOf(days)).toEqual({ logged: 16, proposed: 8, required: 32 });
-    expect(totalsOf(days, today)).toEqual({ logged: 16, proposed: 8, required: 24 });
+    expect(totalsOf(days, today)).toEqual({ logged: 16, proposed: 8, required: 16 });
   });
 
   test("finds the working day before a day among those shown", () => {

@@ -2,7 +2,7 @@
  * groups by, the order rows are listed in, and the TUI's built-in views. Nothing here decides what a row means: the
  * server sends each row's category and code chip, and which rows a query matches. */
 
-import type { RowOutput } from "#api/client.ts";
+import type { RowOutput, TypeStatesOutput } from "#api/client.ts";
 
 /** A board's columns, by state category, the same in every area whatever its process calls its states. In review is
  * work in progress with an open pull request linked. */
@@ -199,6 +199,23 @@ function initials(name: string): string {
 /** Quiet working days from which a card fades, as the server's quiet rule counts them. */
 const quietFrom = 5;
 
+/** A state's category, by the item's type when it is known and lists the state, else by the first type with a state of
+ * that name, else `Unknown`. */
+function stateCategory(
+  states: readonly TypeStatesOutput[],
+  type: string | undefined,
+  name: string,
+): RowOutput["category"] {
+  const find = (entry: TypeStatesOutput): RowOutput["category"] | undefined =>
+    entry.states.find((state) => state.name === name)?.category;
+  const own = states.find((entry) => entry.type === type);
+  return (
+    (own === undefined ? undefined : find(own)) ??
+    states.flatMap((entry) => find(entry) ?? [])[0] ??
+    "Unknown"
+  );
+}
+
 /** Whether a row is open work: neither finished nor removed. */
 function isOpen(row: RowOutput): boolean {
   return row.category !== "Completed" && row.category !== "Removed";
@@ -230,6 +247,7 @@ export {
   initials,
   isOpen,
   leaf,
+  stateCategory,
   workflow,
   type Grouping,
   type WorkflowColumn,

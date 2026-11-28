@@ -14,7 +14,7 @@ import { Suspense, lazy } from "react";
 import type { ReactElement } from "react";
 
 import type { RowOutput } from "#api/client.ts";
-import { boardColumnFields, fieldOfGrouping } from "#board/items-pivot.ts";
+import { boardColumnFieldOf, fieldOfGrouping } from "#board/items-pivot.ts";
 import type { useItemActions } from "#board/item-actions.ts";
 import type { useMatches } from "#board/matches.ts";
 import type { ItemsView } from "#board/search.ts";
@@ -98,7 +98,7 @@ function ShownLayout({ props }: { readonly props: LayoutProps }): ReactElement |
         snapshot={board.snapshot}
         edit={actions.edit}
         rows={rows}
-        across={boardColumnFields.find((field) => field === view.across) ?? "stage"}
+        across={boardColumnFieldOf(view.across) ?? "stage"}
         grouping={view.group}
         selected={view.sel}
         choose={choose}
@@ -118,6 +118,7 @@ function ShownLayout({ props }: { readonly props: LayoutProps }): ReactElement |
           selected={view.sel}
           choose={choose}
           open={open}
+          chips={props.matches.result?.chips ?? []}
         />
       </Suspense>
     );
