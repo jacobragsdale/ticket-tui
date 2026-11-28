@@ -48,9 +48,12 @@ function KeysHelp(): ReactElement {
 
 function InboxToolbar({
   rows,
+  shown,
   filter,
 }: {
   readonly rows: readonly InboxRowOutput[];
+  /** The rows the filters leave, which "Mark all read" marks. */
+  readonly shown: readonly InboxRowOutput[];
   readonly filter: InboxFilter;
 }): ReactElement {
   const navigate = useNavigate({ from: "/inbox" });
@@ -101,9 +104,9 @@ function InboxToolbar({
         <Button
           variant="outline"
           size="sm"
-          disabled={unread === 0}
+          disabled={!shown.some((row) => row.unread)}
           onClick={() => {
-            markAll(rows);
+            markAll(shown);
           }}
         >
           <CheckIcon data-icon="inline-start" />

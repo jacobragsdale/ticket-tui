@@ -27,7 +27,6 @@ import type { ReactElement, ReactNode } from "react";
 import type { InboxRowOutput, RowOutput, TypeStatesOutput } from "#api/client.ts";
 import { categoryOf, changedBy, piecesOf } from "#board/inbox-changes.ts";
 import type { ChangePiece } from "#board/inbox-changes.ts";
-import { useMarkInbox } from "#board/inbox.ts";
 import { initials } from "#board/rows.ts";
 import { StateChip } from "#components/chips.tsx";
 import { ItemLink, PersonLink, RelativeTime } from "#components/links.tsx";
@@ -155,8 +154,13 @@ function Act({
   );
 }
 
-function RowActions({ item }: { readonly item: number }): ReactElement {
-  const mark = useMarkInbox();
+function RowActions({
+  item,
+  onAct,
+}: {
+  readonly item: number;
+  readonly onAct: (action: "done" | "snooze" | "mute", item: number) => void;
+}): ReactElement {
   return (
     <>
       <Act
@@ -164,7 +168,7 @@ function RowActions({ item }: { readonly item: number }): ReactElement {
         keys="Shift E"
         icon={<CheckIcon />}
         onAct={() => {
-          mark({ action: "done", item });
+          onAct("done", item);
         }}
       />
       <Act
@@ -172,7 +176,7 @@ function RowActions({ item }: { readonly item: number }): ReactElement {
         keys="Shift H"
         icon={<ClockIcon />}
         onAct={() => {
-          mark({ action: "snooze", item });
+          onAct("snooze", item);
         }}
       />
       <Act
@@ -180,7 +184,7 @@ function RowActions({ item }: { readonly item: number }): ReactElement {
         keys="Shift M"
         icon={<EyeOffIcon />}
         onAct={() => {
-          mark({ action: "mute", item });
+          onAct("mute", item);
         }}
       />
     </>
@@ -209,6 +213,7 @@ function InboxLine({
   states,
   chosen,
   onChoose,
+  onAct,
 }: {
   readonly row: InboxRowOutput;
   /** The work item's row, when the page holds it, for its type. */
@@ -216,6 +221,7 @@ function InboxLine({
   readonly states: readonly TypeStatesOutput[];
   readonly chosen: boolean;
   readonly onChoose: (item: number) => void;
+  readonly onAct: (action: "done" | "snooze" | "mute", item: number) => void;
 }): ReactElement {
   return (
     <li data-item={row.item} className={rowLooks[chosen ? "chosen" : "plain"]}>
@@ -259,7 +265,7 @@ function InboxLine({
         </span>
       </span>
       <span className={actionLooks[chosen ? "chosen" : "plain"]}>
-        <RowActions item={row.item} />
+        <RowActions item={row.item} onAct={onAct} />
       </span>
     </li>
   );

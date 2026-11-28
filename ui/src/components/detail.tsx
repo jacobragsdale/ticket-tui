@@ -239,7 +239,12 @@ function Detail({
           },
     snapshot: board.snapshot,
   };
-  return layout === "page" ? <PageLayout parts={parts} /> : <PanelLayout parts={parts} />;
+  /* Keyed by the item, so a draft open in one item's details never carries over to the next item's. */
+  return layout === "page" ? (
+    <PageLayout key={id} parts={parts} />
+  ) : (
+    <PanelLayout key={id} parts={parts} />
+  );
 }
 
 export { Detail, NotFound };

@@ -236,18 +236,17 @@ async function sprintOrNone(path: string | undefined): Promise<SprintOutput | nu
 function useSprintAnswer(
   path: string | undefined,
   seq: number | undefined,
+  enabled = true,
 ): { readonly sprint: SprintOutput | undefined; readonly done: boolean } {
   const answer = useSeqQuery(["sprint", path], seq, async () => sprintOrNone(path), {
+    enabled,
     retry: false,
+    sameAs: (previous) => previous !== null && previous.path === path,
   });
   return {
     done: answer.data !== undefined || answer.isError,
     sprint: answer.data ?? undefined,
   };
-}
-
-function useSprint(path: string | undefined, seq: number | undefined): SprintOutput | undefined {
-  return useSprintAnswer(path, seq).sprint;
 }
 
 function sprintListOf(raw: unknown): SprintList | undefined {
@@ -272,7 +271,6 @@ export {
   sprintQuery,
   stateLists,
   todayMark,
-  useSprint,
   useSprintAnswer,
   type SprintList,
   type StateList,

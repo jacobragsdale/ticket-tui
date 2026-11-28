@@ -22,6 +22,7 @@ import type { InboxFilter } from "#board/inbox-changes.ts";
 import { useInbox, useMarkInbox } from "#board/inbox.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useWide } from "#board/attention-screen.ts";
+import { useStepKeys } from "#board/walk.ts";
 import { useBoard } from "#board/store.ts";
 import { InboxLine } from "#components/inbox-parts.tsx";
 import { InboxToolbar } from "#components/inbox-toolbar.tsx";
@@ -40,22 +41,8 @@ interface InboxState {
   readonly filter: InboxFilter;
   readonly chosen: InboxRowOutput | undefined;
   readonly choose: (item: number) => void;
-  readonly step: (by: number) => void;
-}
-
-/** Moves the choice `by` rows through those shown, stopping at either end. */
-function stepper(
-  rows: readonly InboxRowOutput[],
-  chosen: InboxRowOutput | undefined,
-  choose: (item: number) => void,
-): (by: number) => void {
-  return (by) => {
-    const at = chosen === undefined ? -1 : rows.indexOf(chosen);
-    const next = rows[Math.min(rows.length - 1, Math.max(0, at + by))];
-    if (next !== undefined) {
-      choose(next.item);
-    }
-  };
+  /** Marks a row done, snoozed or muted; the chosen row hands the choice to the next one first, since it leaves. */
+  readonly handleAct: (action: "done" | "snooze" | "mute", item: number) => void;
 }
 
 /** The chosen row: the address's; none for item 0, the panel closed; else the first shown, on a screen wide enough to
@@ -80,7 +67,8 @@ function useInboxState(): InboxState {
   const inbox = useInbox(useBoard().snapshot?.seq);
   const all = inbox?.rows ?? [];
   const filter: InboxFilter = { kind: search.kind, unread: search.show === "unread" };
-  const rows = all.filter((row) => rowMatches(row, filter));
+  // The chosen row stays where it is while it is chosen, though reading it took it out of Unread.
+  const rows = all.filter((row) => rowMatches(row, filter) || row.item === search.item);
   const chosen = chosenOf(all, rows, search.item, useWide());
   const choose = (item: number): void => {
     navigate({ replace: true, search: (before) => ({ ...before, item }) }).catch(reportError);
@@ -89,29 +77,39 @@ function useInboxState(): InboxState {
     }
   };
   return {
+    handleAct: (action, item) => {
+      if (item === chosen?.item) {
+        const at = rows.indexOf(chosen);
+        const next = rows[at + 1] ?? rows[at - 1];
+        if (next !== undefined) {
+          choose(next.item);
+        }
+      }
+      mark({ action, item });
+    },
     all,
     choose,
     chosen,
     filter,
     now: inbox?.now,
     rows,
-    step: stepper(rows, chosen, choose),
   };
 }
 
-function useInboxKeys(chosen: InboxRowOutput | undefined, step: (by: number) => void): void {
-  const mark = useMarkInbox();
+function useInboxKeys(state: InboxState): void {
   const act = (action: "done" | "snooze" | "mute"): void => {
-    if (chosen !== undefined) {
-      mark({ action, item: chosen.item });
+    if (state.chosen !== undefined) {
+      state.handleAct(action, state.chosen.item);
     }
   };
-  useShortcut("j", "Next row", () => {
-    step(1);
-  });
-  useShortcut("k", "Previous row", () => {
-    step(-1);
-  });
+  useStepKeys(
+    state.rows,
+    state.chosen,
+    (row) => {
+      state.choose(row.item);
+    },
+    "row",
+  );
   useShortcut("shift+e", "Done", () => {
     act("done");
   });
@@ -155,11 +153,14 @@ function InboxList({
 }: {
   readonly state: InboxState;
   readonly zone: string;
-}): ReactElement {
+}): ReactElement | null {
   const board = useBoard();
   const states = board.snapshot?.states ?? [];
   const handleChoose = state.choose;
-  if (state.rows.length === 0 || state.now === undefined) {
+  if (state.now === undefined) {
+    return null;
+  }
+  if (state.rows.length === 0) {
     return <Nothing state={state} />;
   }
   return (
@@ -178,6 +179,7 @@ function InboxList({
                 states={states}
                 chosen={row.item === state.chosen?.item}
                 onChoose={handleChoose}
+                onAct={state.handleAct}
               />
             ))}
           </ul>
@@ -191,7 +193,7 @@ function InboxPage(): ReactElement {
   const state = useInboxState();
   const { chosen, choose, rows } = state;
   const board = useBoard();
-  useInboxKeys(chosen, state.step);
+  useInboxKeys(state);
   const chosenRow = chosen === undefined ? undefined : board.byId.get(chosen.item);
   const actions = useItemActions(board.snapshot, chosenRow === undefined ? [] : [chosenRow]);
   const navigate = useNavigate({ from: "/inbox" });
@@ -200,7 +202,7 @@ function InboxPage(): ReactElement {
       {actions.dialog}
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto pb-4">
-          <InboxToolbar rows={state.all} filter={state.filter} />
+          <InboxToolbar rows={state.all} shown={rows} filter={state.filter} />
           <InboxList state={state} zone={defaultZone} />
         </div>
         {chosen === undefined ? null : (

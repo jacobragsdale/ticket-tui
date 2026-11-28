@@ -36,7 +36,8 @@ function openedIn(
   }
   const chosen = search["sel"] ?? search["item"];
   return {
-    id: typeof chosen === "number" && Number.isInteger(chosen) ? chosen : undefined,
+    // Inbox writes `item: 0` once its panel is closed: no item.
+    id: typeof chosen === "number" && Number.isInteger(chosen) && chosen > 0 ? chosen : undefined,
     page: false,
   };
 }

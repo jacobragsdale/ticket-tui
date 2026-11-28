@@ -7,7 +7,7 @@
  * and features I own, those two folded. Each section's name opens the same rows in Items. Seen, or any edit, takes an
  * item out of New to me. */
 
-import { Page, useShortcut } from "@basis/ui";
+import { Page } from "@basis/ui";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -18,6 +18,8 @@ import { itemsSearch } from "#board/filters.ts";
 import { useHours } from "#board/hours.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useToday } from "#board/queues.ts";
+import { useOwnSort, useStepKeys } from "#board/walk.ts";
+import type { OwnSort } from "#board/walk.ts";
 import { useBoard } from "#board/store.ts";
 import { sectionsOf } from "#board/today-sections.ts";
 import type { Section } from "#board/today-sections.ts";
@@ -61,13 +63,13 @@ function dayInWords(day: Temporal.PlainDate): string {
   return `${weekdays[day.dayOfWeek - 1] ?? ""} ${String(day.day)} ${months[day.month - 1] ?? ""}`;
 }
 
-/** A section as the table's group: its name a link to the same rows in Items. */
-function groupOf(section: Section): RowGroup {
+/** A section as the table's group, its rows in the table's sort: its name a link to the same rows in Items. */
+function groupOf(section: Section, sorted: OwnSort["sorted"]): RowGroup {
   return {
     collapsed: section.collapsed,
     key: section.key,
     note: section.note,
-    rows: section.rows,
+    rows: sorted(section.rows),
     title: (
       <Link
         to="/items"
@@ -105,42 +107,18 @@ function useTodayNavigation(): Navigation {
   };
 }
 
-/** `j` and `k` move the choice through the page's order, as on Items; Escape closes the panel. */
-function useTodayKeys(
-  order: readonly number[],
-  selected: number | undefined,
-  navigation: Navigation,
-): void {
-  const step = (by: number): void => {
-    const at = selected === undefined ? -1 : order.indexOf(selected);
-    const next = order[Math.min(order.length - 1, Math.max(0, at + by))];
-    if (next !== undefined) {
-      navigation.handleChoose(next);
-    }
-  };
-  useShortcut("j", "Next item", () => {
-    step(1);
-  });
-  useShortcut("k", "Previous item", () => {
-    step(-1);
-  });
-  useShortcut("Escape", "Close the panel", () => {
-    if (selected !== undefined) {
-      navigation.handleClose();
-    }
-  });
-}
-
 function MyWork({
   snapshot,
   sections,
   selected,
   navigation,
+  tableSort,
 }: {
   readonly snapshot: SnapshotOutput | undefined;
   readonly sections: readonly Section[];
   readonly selected: number | undefined;
   readonly navigation: Navigation;
+  readonly tableSort: OwnSort;
 }): ReactElement | null {
   if (snapshot === undefined) {
     return null;
@@ -156,7 +134,9 @@ function MyWork({
       <RowTable
         label="My open work"
         columns={ownColumns}
-        groups={sections.map((section) => groupOf(section))}
+        groups={sections.map((section) => groupOf(section, tableSort.sorted))}
+        sort={tableSort.sort}
+        onSortChange={tableSort.handleSortChange}
         selected={selected}
         onChoose={navigation.handleChoose}
         onOpen={navigation.handleOpen}
@@ -167,7 +147,7 @@ function MyWork({
 }
 
 /** The page's data: the board, Today's queues, my week's hours, the current sprint, my sections and their order. */
-function useTodayData(sel: number | undefined) {
+function useTodayData(sel: number | undefined, tableSort: OwnSort) {
   const board = useBoard();
   const { snapshot } = board;
   const sections = snapshot === undefined ? [] : sectionsOf(snapshot);
@@ -179,7 +159,7 @@ function useTodayData(sel: number | undefined) {
     hours: useHours("me", "week", snapshot?.seq),
     order: sections
       .filter((section) => section.collapsed !== true)
-      .flatMap((section) => section.rows.map((row) => row.id)),
+      .flatMap((section) => tableSort.sorted(section.rows).map((row) => row.id)),
     sections,
     sprint: useCurrentSprint(),
     today: useToday(snapshot?.seq),
@@ -188,10 +168,14 @@ function useTodayData(sel: number | undefined) {
 
 function TodayPage(): ReactElement {
   const { sel } = route.useSearch();
-  const { actions, board, chosen, hours, order, sections, sprint, today } = useTodayData(sel);
+  const tableSort = useOwnSort();
+  const { actions, board, chosen, hours, order, sections, sprint, today } = useTodayData(
+    sel,
+    tableSort,
+  );
   const { snapshot } = board;
   const navigation = useTodayNavigation();
-  useTodayKeys(order, sel, navigation);
+  useStepKeys(order, sel, navigation.handleChoose);
   return (
     <Page
       title="Today"
@@ -215,7 +199,13 @@ function TodayPage(): ReactElement {
             </div>
             {snapshot === undefined ? null : <TodayWeek snapshot={snapshot} hours={hours} />}
           </div>
-          <MyWork snapshot={snapshot} sections={sections} selected={sel} navigation={navigation} />
+          <MyWork
+            snapshot={snapshot}
+            sections={sections}
+            selected={sel}
+            navigation={navigation}
+            tableSort={tableSort}
+          />
         </div>
         {sel === undefined ? null : (
           <ItemPanel

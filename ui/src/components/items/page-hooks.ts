@@ -1,4 +1,4 @@
-/* The Items page's keys and choices: the TUI's j and k, / to search, Escape, o and r; choosing an item for the panel
+/* The Items page's keys and choices: the TUI's j and k, / to search and r (the panel keeps Escape and o); choosing an item for the panel
  * (which replaces the history entry) and opening its page; and the selection x builds, which actions act on. */
 
 import { useShortcut } from "@basis/ui";
@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { useSyncNow } from "#api/client.ts";
 import type { RowOutput } from "#api/client.ts";
+import { useStepKeys } from "#board/walk.ts";
 
 function useItemKeys(
   rows: readonly RowOutput[],
@@ -15,32 +16,15 @@ function useItemKeys(
 ): void {
   const navigate = useNavigate({ from: "/items" });
   const sync = useSyncNow();
-  const step = (by: number): void => {
-    const at = rows.findIndex((row) => row.id === selected);
-    const next = rows[Math.max(0, Math.min(rows.length - 1, at + by))];
-    if (next !== undefined) {
-      navigate({ replace: true, search: (before) => ({ ...before, sel: next.id }) }).catch(
-        reportError,
-      );
-    }
-  };
-  useShortcut("j", "Next item", () => {
-    step(1);
-  });
-  useShortcut("k", "Previous item", () => {
-    step(-1);
-  });
+  useStepKeys(
+    rows.map((row) => row.id),
+    selected,
+    (id) => {
+      navigate({ replace: true, search: (before) => ({ ...before, sel: id }) }).catch(reportError);
+    },
+  );
   useShortcut("/", "Search", () => {
     input.current?.focus();
-  });
-  useShortcut("Escape", "Close the panel", () => {
-    navigate({ search: (before) => ({ ...before, sel: undefined }) }).catch(reportError);
-  });
-  useShortcut("o", "Open in Azure DevOps", () => {
-    const row = rows.find((entry) => entry.id === selected);
-    if (row !== undefined) {
-      window.open(row.url, "_blank", "noreferrer");
-    }
   });
   useShortcut("r", "Sync now", () => {
     sync.mutate();

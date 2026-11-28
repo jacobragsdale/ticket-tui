@@ -6,9 +6,12 @@
 import { hashKey, useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 
-interface SeqQueryOptions {
+interface SeqQueryOptions<Answer> {
   /** Further conditions for asking, beside the snapshot having landed. */
   readonly enabled?: boolean;
+  /** Whether an answer asked under another key is for the same thing all the same, as the current sprint's answer is
+   * for the address that names its path. */
+  readonly sameAs?: (previous: Answer) => boolean;
   readonly retry?: boolean;
   /** How long an answer for the same sequence number stays fresh: for ever by default. */
   readonly staleTime?: number;
@@ -18,13 +21,15 @@ function useSeqQuery<Answer>(
   key: readonly unknown[],
   seq: number | undefined,
   fetch: () => Promise<Answer>,
-  options: SeqQueryOptions = {},
+  options: SeqQueryOptions<Answer> = {},
 ): UseQueryResult<Answer> {
   const subject = hashKey(key);
   return useQuery({
     enabled: (options.enabled ?? true) && seq !== undefined,
     placeholderData: (previous, previousQuery) =>
-      previousQuery !== undefined && hashKey(previousQuery.queryKey.slice(0, -1)) === subject
+      previous !== undefined &&
+      ((previousQuery !== undefined && hashKey(previousQuery.queryKey.slice(0, -1)) === subject) ||
+        options.sameAs?.(previous) === true)
         ? previous
         : undefined,
     queryFn: fetch,

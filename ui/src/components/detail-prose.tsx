@@ -9,6 +9,7 @@ import type { ReactElement } from "react";
 import { isLong, proseBlocks, proseRuns } from "#components/detail-prose-model.ts";
 import type { ProseBlock } from "#components/detail-prose-model.ts";
 import { Composer } from "#components/composer.tsx";
+import { useReturnFocus } from "#components/return-focus.ts";
 import { Section } from "#components/detail-section.tsx";
 import type { DetailEdits } from "#components/detail-actions.ts";
 
@@ -139,6 +140,7 @@ function LongField({
   readonly folds: boolean;
 }): ReactElement {
   const [editing, setEditing] = useState(false);
+  const trigger = useReturnFocus(editing);
   const save = edits.onSaveText;
   // The Markdown is read from the field's HTML; a field with text and no Markdown shows its text.
   const shown = markdown.trim() === "" ? text : markdown;
@@ -150,6 +152,7 @@ function LongField({
       aside={
         save === undefined || editing ? null : (
           <Button
+            ref={trigger}
             variant="ghost"
             size="xs"
             aria-label={`Edit ${title.toLowerCase()}`}
@@ -165,7 +168,7 @@ function LongField({
       {editing && save !== undefined ? (
         <Composer
           label={title}
-          initial={markdown}
+          initial={shown}
           action="Save"
           onCancel={() => {
             setEditing(false);

@@ -79,14 +79,15 @@ function personal(entry: AttentionEntryOutput): boolean {
 
 /** The filters the address holds; each narrows the list, and none set is everything open. */
 interface AttentionFilter {
-  readonly status: Status;
+  /** The entries' status, or every status. */
+  readonly status: Status | undefined;
   readonly reason: Reason | undefined;
   readonly person: string | undefined;
 }
 
 function matches(entry: AttentionEntryOutput, filter: AttentionFilter): boolean {
   return (
-    entry.status === filter.status &&
+    (filter.status === undefined || entry.status === filter.status) &&
     (filter.person === undefined || entry.person === filter.person)
   );
 }
@@ -167,6 +168,31 @@ function groupLines(lines: readonly Line[], by: "person" | "reason"): readonly L
   });
 }
 
+/** The line to choose once the chosen one has left the list, as acknowledging or snoozing it does: the one shown next
+ * after where it stood, else the one before, read from the list as it would be with every status in it. */
+function followingLine(
+  list: {
+    readonly entries: readonly AttentionEntryOutput[];
+    readonly filter: AttentionFilter;
+    readonly by: "person" | "reason";
+  },
+  key: string,
+  shown: readonly Line[],
+): Line | undefined {
+  const { entries, filter, by } = list;
+  const keys = groupLines(filteredLines(entries, { ...filter, status: undefined }), by).flatMap(
+    (group) => group.lines.map((line) => line.key),
+  );
+  const at = keys.indexOf(key);
+  const listed = new Set(shown.map((line) => line.key));
+  const next =
+    at === -1
+      ? undefined
+      : (keys.slice(at + 1).find((other) => listed.has(other)) ??
+        keys.slice(0, at).findLast((other) => listed.has(other)));
+  return shown.find((line) => line.key === next);
+}
+
 /** A chip's tone: destructive for what is stuck, blocked or failing, warning for what has slipped, quiet for the rest. */
 type ChipTone = "destructive" | "warning" | "quiet";
 
@@ -222,6 +248,7 @@ function chipOf(entry: AttentionEntryOutput): Chip {
 export {
   chipOf,
   filteredLines,
+  followingLine,
   groupLines,
   grouped,
   keyOf,

@@ -18,7 +18,7 @@ import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import type { AttentionEntryOutput, RowOutput } from "#api/client.ts";
-import { filteredLines, groupLines, reasonLabels } from "#board/attention.ts";
+import { filteredLines, followingLine, groupLines, reasonLabels } from "#board/attention.ts";
 import type { AttentionFilter, Line, LineGroup } from "#board/attention.ts";
 import { filterQuery } from "#board/filters.ts";
 import type { AttentionSearch } from "#board/page-search.ts";
@@ -26,6 +26,7 @@ import type { ItemActions } from "#board/item-actions.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useAttention, useMark, workingDaysFromNow } from "#board/queues.ts";
 import { useWide } from "#board/attention-screen.ts";
+import { useStepKeys } from "#board/walk.ts";
 import { useBoard } from "#board/store.ts";
 import { AttentionRow } from "#components/attention-parts.tsx";
 import { AttentionSummary } from "#components/attention-summary.tsx";
@@ -56,9 +57,25 @@ function filterOf(search: AttentionSearch): AttentionFilter {
   return { person: search.person, reason: search.reason, status: search.status ?? "open" };
 }
 
+function chosenLine(
+  list: Parameters<typeof followingLine>[0],
+  lines: readonly Line[],
+  entry: string | undefined,
+  wide: boolean,
+): Line | undefined {
+  if (entry === "") {
+    return undefined;
+  }
+  const first = wide ? lines[0] : undefined;
+  if (entry === undefined) {
+    return first;
+  }
+  return lines.find((line) => line.key === entry) ?? followingLine(list, entry, lines) ?? first;
+}
+
 /** What the address shows of the entries: the filter, the grouping, the groups and their lines in order, and the
- * chosen line: the address's, else the first on a screen wide enough for the panel to sit beside the list, or none
- * once the panel is closed (an empty `entry`). */
+ * chosen line: the address's, or the one after it once it has left the list (acknowledged or snoozed), else the first
+ * on a screen wide enough for the panel to sit beside the list, or none once the panel is closed (an empty `entry`). */
 function shownOf(
   entries: readonly AttentionEntryOutput[] | undefined,
   search: AttentionSearch,
@@ -68,11 +85,13 @@ function shownOf(
   const by = search.group ?? "person";
   const groups = groupLines(filteredLines(entries ?? [], filter), by);
   const lines = groups.flatMap((group) => group.lines);
-  const chosen =
-    search.entry === ""
-      ? undefined
-      : (lines.find((line) => line.key === search.entry) ?? (wide ? lines[0] : undefined));
-  return { by, chosen, filter, groups, lines };
+  return {
+    by,
+    chosen: chosenLine({ by, entries: entries ?? [], filter }, lines, search.entry, wide),
+    filter,
+    groups,
+    lines,
+  };
 }
 
 function useAttentionState(): AttentionState {
@@ -103,27 +122,17 @@ function useAttentionState(): AttentionState {
 
 function useAttentionKeys(state: AttentionState): void {
   const mark = useMark();
-  const step = (by: number): void => {
-    const at = state.chosen === undefined ? -1 : state.lines.indexOf(state.chosen);
-    const next = state.lines[Math.max(0, Math.min(state.lines.length - 1, at + by))];
-    if (next !== undefined) {
-      state.choose(next);
-    }
-  };
-  useShortcut("j", "Next entry", () => {
-    step(1);
-  });
-  useShortcut("k", "Previous entry", () => {
-    step(-1);
-  });
+  useStepKeys(state.lines, state.chosen, state.choose, "entry");
+  // Acknowledged and snoozed lines offer only Bring back, so the keys act on open lines alone.
+  const open = state.filter.status === "open";
   useShortcut("shift+a", "Acknowledge", () => {
-    for (const entry of state.chosen?.entries ?? []) {
+    for (const entry of open ? (state.chosen?.entries ?? []) : []) {
       mark({ kind: "ack", reason: entry.reason, subject: entry.subject });
     }
   });
   useShortcut("shift+h", "Snooze", () => {
     const first = state.chosen?.entries[0];
-    if (first !== undefined) {
+    if (open && first !== undefined) {
       mark({ kind: "snooze", subject: first.subject, until: workingDaysFromNow(keySnoozeDays) });
     }
   });
@@ -240,7 +249,12 @@ function AttentionPage(): ReactElement {
             order={[...new Set(state.lines.flatMap((line) => line.entries[0]?.item ?? []))]}
             onChoose={(id) => {
               const line = state.lines.find((entry) => entry.entries[0]?.item === id);
-              if (line !== undefined) {
+              if (line === undefined) {
+                // A parent or child named in the details, with no line of its own here: its page.
+                navigate({ params: { id: String(id) }, replace: true, to: "/items/$id" }).catch(
+                  reportError,
+                );
+              } else {
                 choose(line);
               }
             }}

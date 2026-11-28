@@ -1,9 +1,10 @@
 /* The detail panel's own editor, standing where a long field or the comments are read rather than over them: a
  * description or acceptance criteria opened on their Markdown, or an empty comment. Ctrl+Enter saves and Escape
- * closes without a change, as the TUI's composer does with Ctrl+S and Escape. */
+ * closes without a change, as the TUI's composer does with Ctrl+S and Escape. The text area takes the focus when it
+ * opens. */
 
 import { Button, Textarea } from "@basis/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 interface ComposerProps {
@@ -18,8 +19,14 @@ interface ComposerProps {
 
 function Composer({ label, initial, action, onSave, onCancel }: ComposerProps): ReactElement {
   const [text, setText] = useState(initial);
+  const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    area.current?.focus();
+  }, []);
   const save = (): void => {
-    if (text.trim() !== "" || initial !== "") {
+    if (text === initial) {
+      onCancel();
+    } else if (text.trim() !== "" || initial !== "") {
       onSave(text);
     }
   };
@@ -32,6 +39,7 @@ function Composer({ label, initial, action, onSave, onCancel }: ComposerProps): 
       }}
     >
       <Textarea
+        ref={area}
         aria-label={label}
         value={text}
         rows={6}

@@ -136,7 +136,7 @@ function Controls({
         aria-label="Show"
         variant="outline"
         size="sm"
-        value={[filter.status]}
+        value={[filter.status ?? "open"]}
         onValueChange={(value) => {
           const [next] = value;
           change({ status: next === "snoozed" || next === "acked" ? next : undefined });

@@ -14,7 +14,6 @@ import {
   EmptyTitle,
   Page,
   Skeleton,
-  useShortcut,
 } from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
@@ -22,6 +21,7 @@ import type { ReactElement } from "react";
 import type { IterationOutput, SprintOutput } from "#api/client.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { idsFor, useSprintAnswer } from "#board/sprint.ts";
+import { useOwnSort, useStepKeys } from "#board/walk.ts";
 import { useBoard } from "#board/store.ts";
 import { ItemPanel } from "#components/item-panel.tsx";
 import { SprintLink } from "#components/links.tsx";
@@ -76,19 +76,7 @@ function useChoice(ids: readonly number[], sel: number | undefined): (id: number
   const choose = (id: number): void => {
     navigate({ replace: true, search: (before) => ({ ...before, sel: id }) }).catch(reportError);
   };
-  const step = (by: number): void => {
-    const at = sel === undefined ? -1 : ids.indexOf(sel);
-    const next = ids[Math.max(0, Math.min(ids.length - 1, at + by))];
-    if (next !== undefined) {
-      choose(next);
-    }
-  };
-  useShortcut("j", "Next item", () => {
-    step(1);
-  });
-  useShortcut("k", "Previous item", () => {
-    step(-1);
-  });
+  useStepKeys(ids, sel, choose);
   return choose;
 }
 
@@ -97,10 +85,16 @@ function SprintBody({ sprint }: { readonly sprint: SprintOutput }): ReactElement
   const navigate = useNavigate({ from: "/sprint" });
   const board = useBoard();
   const list = search.list ?? "noActivity";
-  const ids = idsFor(sprint, list, search.person, board.byId);
+  const tableSort = useOwnSort();
+  // The open list's rows as its table shows them, which `j`, `k` and the panel walk.
+  const order = tableSort
+    .sorted(
+      idsFor(sprint, list, search.person, board.byId).flatMap((id) => board.byId.get(id) ?? []),
+    )
+    .map((row) => row.id);
   const chosen = search.sel === undefined ? undefined : board.byId.get(search.sel);
   const actions = useItemActions(board.snapshot, chosen === undefined ? [] : [chosen]);
-  const choose = useChoice(ids, search.sel);
+  const choose = useChoice(order, search.sel);
   return (
     <div className="flex min-h-0 flex-1 gap-3">
       {actions.dialog}
@@ -120,6 +114,7 @@ function SprintBody({ sprint }: { readonly sprint: SprintOutput }): ReactElement
           byId={board.byId}
           selected={search.sel}
           onChoose={choose}
+          tableSort={tableSort}
         />
       </div>
       {search.sel === undefined ? null : (
@@ -127,7 +122,7 @@ function SprintBody({ sprint }: { readonly sprint: SprintOutput }): ReactElement
           id={search.sel}
           row={chosen}
           actions={actions}
-          order={ids}
+          order={order}
           onChoose={choose}
           onClose={() => {
             navigate({ replace: true, search: (before) => ({ ...before, sel: undefined }) }).catch(

@@ -6,6 +6,8 @@ import { Avatar, AvatarFallback, ButtonLink, ChevronLeftIcon, ChevronRightIcon }
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
+import type { AttentionEntryOutput } from "#api/client.ts";
+import { linesOf } from "#board/attention.ts";
 import { itemsSearch } from "#board/filters.ts";
 import { neighbours } from "#board/people.ts";
 import { initials } from "#board/rows.ts";
@@ -54,19 +56,20 @@ function PersonHeader({
   name,
   me,
   firstOpen,
-  firstEntry,
+  entries,
   inSprint,
 }: {
   readonly name: string;
   readonly me: boolean;
   /** Their first open item, which walking their work starts at. */
   readonly firstOpen: number | undefined;
-  /** Their first open Attention entry's key, which opens it there. */
-  readonly firstEntry: string | undefined;
+  /** Their entries on Attention; "In Attention" lists theirs, their first open line chosen. */
+  readonly entries: readonly AttentionEntryOutput[];
   /** Whether they hold work in the current sprint. */
   readonly inSprint: boolean;
 }): ReactElement {
   const queries = personQueries(name);
+  const firstEntry = linesOf(entries.filter((entry) => entry.status === "open"))[0]?.key;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Avatar size="lg" aria-hidden>
@@ -88,7 +91,7 @@ function PersonHeader({
         </Link>
         <Link
           to="/attention"
-          search={firstEntry === undefined ? {} : { entry: firstEntry }}
+          search={{ person: name, ...(firstEntry === undefined ? {} : { entry: firstEntry }) }}
           className={nextStep}
         >
           In Attention

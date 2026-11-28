@@ -95,6 +95,32 @@ function useTableState(props: RowTableProps): TableState {
   };
 }
 
+/** Whether a group shows all its rows and whether it is open: a choice that moves into it (a key, Next in the panel,
+ * an address) opens it and shows the row. */
+function useGroupFolds(
+  group: ShownGroup,
+  selected: number | undefined,
+): {
+  readonly all: boolean;
+  readonly setAll: (all: boolean) => void;
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+} {
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(group.collapsed !== true);
+  // Nothing seen at first, so an address that names a row in a folded group opens it too.
+  const [seen, setSeen] = useState<number | undefined>(undefined);
+  if (seen !== selected) {
+    setSeen(selected);
+    const at = group.rows.findIndex((row) => row.id === selected);
+    if (at !== -1) {
+      setOpen(true);
+      setAll(all || at >= shownFirst);
+    }
+  }
+  return { all, open, setAll, setOpen };
+}
+
 function Group({
   group,
   look,
@@ -106,8 +132,7 @@ function Group({
   readonly props: RowTableProps;
   readonly span: number;
 }): ReactElement {
-  const [all, setAll] = useState(false);
-  const [open, setOpen] = useState(group.collapsed !== true);
+  const { all, setAll, open, setOpen } = useGroupFolds(group, props.selected);
   const shown = all ? group.rows : group.rows.slice(0, shownFirst);
   return (
     <tbody className="flex flex-col">
@@ -189,23 +214,31 @@ function groupsOf(props: RowTableProps, state: TableState): readonly ShownGroup[
   });
 }
 
-/** Keeps the chosen row in view as the keyboard moves the choice. */
-function useChosenInView(selected: number | undefined): RefObject<HTMLDivElement | null> {
+/** Keeps the chosen row in view as the keyboard moves the choice, and brings it into view once its row is drawn, as
+ * when the address names it before the rows have come; never again for the same choice, so the list does not scroll
+ * back under the pointer as the board refreshes. */
+function useChosenInView(
+  selected: number | undefined,
+  present: boolean,
+): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (selected !== undefined) {
+    if (selected !== undefined && present) {
       box.current
         ?.querySelector(`[data-row="${String(selected)}"]`)
         ?.scrollIntoView({ block: "nearest" });
     }
-  }, [selected]);
+  }, [selected, present]);
   return box;
 }
 
 function RowTable(props: RowTableProps): ReactElement {
   const state = useTableState(props);
-  const box = useChosenInView(props.selected);
   const groups = groupsOf(props, state);
+  const box = useChosenInView(
+    props.selected,
+    groups.some((group) => group.rows.some((row) => row.id === props.selected)),
+  );
   const ticks = props.onToggle !== undefined;
   const look: RowLook = {
     anyTicked: (props.selection?.size ?? 0) > 0,

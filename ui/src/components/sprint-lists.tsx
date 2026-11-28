@@ -17,6 +17,7 @@ import {
   sprintListOf,
 } from "#board/sprint.ts";
 import type { SprintList } from "#board/sprint.ts";
+import type { OwnSort } from "#board/walk.ts";
 import { RowTable } from "#components/row-table.tsx";
 
 /** The two lists always offered. */
@@ -36,6 +37,7 @@ function SprintLists({
   byId,
   selected,
   onChoose,
+  tableSort,
 }: {
   readonly sprint: SprintOutput;
   readonly list: SprintList;
@@ -43,11 +45,13 @@ function SprintLists({
   readonly byId: ReadonlyMap<number, RowOutput>;
   readonly selected: number | undefined;
   readonly onChoose: (id: number) => void;
+  /** The table's sort, the page's, so `j` and `k` and the panel walk the rows as shown. */
+  readonly tableSort: OwnSort;
 }): ReactElement {
   const navigate = useNavigate({ from: "/sprint" });
   const extra = standing.includes(list) && person === undefined ? undefined : list;
   const ids = idsFor(sprint, list, person, byId);
-  const rows = ids.flatMap((id) => byId.get(id) ?? []);
+  const rows = tableSort.sorted(ids.flatMap((id) => byId.get(id) ?? []));
   const query = idsQuery(ids);
   const tabs = [
     ...standing.map((entry) => ({
@@ -112,6 +116,8 @@ function SprintLists({
       <RowTable
         label={tabLabel(list, person)}
         rows={rows}
+        sort={tableSort.sort}
+        onSortChange={tableSort.handleSortChange}
         selected={selected}
         empty="Nothing in this list."
         onChoose={onChoose}

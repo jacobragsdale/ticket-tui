@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 
 import type { RowOutput, SnapshotOutput } from "#api/client.ts";
 import { ownColumns } from "#board/columns.ts";
+import type { OwnSort } from "#board/walk.ts";
 import type { ItemActions } from "#board/item-actions.ts";
 import { stateFor } from "#board/moves.ts";
 import { stagesOf } from "#board/person-stages.ts";
@@ -24,6 +25,8 @@ interface PersonWorkProps {
   readonly actions: ItemActions;
   readonly onChoose: (id: number) => void;
   readonly onOpen: (id: number) => void;
+  /** The list's sort, the page's, so `j` and `k` and the panel walk the rows as shown. */
+  readonly tableSort: OwnSort;
 }
 
 function PersonWork(props: PersonWorkProps): ReactElement {
@@ -33,7 +36,13 @@ function PersonWork(props: PersonWorkProps): ReactElement {
     return (
       <RowTable
         label={`${props.name}'s work`}
-        groups={stagesOf(rows)}
+        groups={stagesOf(rows).map((stage) => ({
+          key: stage.key,
+          rows: props.tableSort.sorted(stage.rows),
+          title: stage.title,
+        }))}
+        sort={props.tableSort.sort}
+        onSortChange={props.tableSort.handleSortChange}
         columns={ownColumns}
         selected={props.selected}
         onChoose={props.onChoose}

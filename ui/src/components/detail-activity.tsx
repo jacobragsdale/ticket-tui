@@ -7,6 +7,7 @@ import {
   Avatar,
   AvatarFallback,
   Button,
+  cn,
   Spinner,
   ToggleGroup,
   ToggleGroupItem,
@@ -18,6 +19,7 @@ import type { ChangeOutput, ItemDetailOutput, SnapshotOutput } from "#api/client
 import { initials } from "#board/rows.ts";
 import { StateChip } from "#components/chips.tsx";
 import { Composer } from "#components/composer.tsx";
+import { useReturnFocus } from "#components/return-focus.ts";
 import { categoryOfState, timeline } from "#components/detail-model.ts";
 import type {
   ChangeGroup,
@@ -148,29 +150,44 @@ function Entry({
   );
 }
 
-function CommentBox({ edits }: { readonly edits: DetailEdits }): ReactElement | null {
+/** "Add a comment…", or the composer once it is opened; `last` draws it after the timeline, as the oldest-first order
+ * reads, without drawing it anew, so a draft survives the order's flip. */
+function CommentBox({
+  edits,
+  last,
+}: {
+  readonly edits: DetailEdits;
+  readonly last: boolean;
+}): ReactElement | null {
   const [open, setOpen] = useState(false);
+  const trigger = useReturnFocus(open);
   const post = edits.onComment;
   if (post === undefined) {
     return null;
   }
   return open ? (
-    <Composer
-      label="Comment"
-      initial=""
-      action="Post"
-      onCancel={() => {
-        setOpen(false);
-      }}
-      onSave={(text) => {
-        setOpen(false);
-        post(text);
-      }}
-    />
+    <div className={last ? "order-last" : undefined}>
+      <Composer
+        label="Comment"
+        initial=""
+        action="Post"
+        onCancel={() => {
+          setOpen(false);
+        }}
+        onSave={(text) => {
+          setOpen(false);
+          post(text);
+        }}
+      />
+    </div>
   ) : (
     <button
+      ref={trigger}
       type="button"
-      className="flex min-h-8 w-full cursor-text items-center rounded-md border border-border px-3 text-left text-sm text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        last && "order-last",
+        "flex min-h-8 w-full cursor-text items-center rounded-md border border-border px-3 text-left text-sm text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+      )}
       onClick={() => {
         setOpen(true);
       }}
@@ -253,21 +270,22 @@ function DetailActivity({
           {order === "newest" ? "Newest" : "Oldest"}
         </Button>
       </div>
-      {order === "newest" ? <CommentBox edits={edits} /> : null}
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {detail.detailsLoading
-            ? "Nothing read yet."
-            : `No ${filter === "all" ? "comments or changes" : filter} yet.`}
-        </p>
-      ) : (
-        <ol aria-label="Timeline" className="flex min-w-0 flex-col gap-3">
-          {entries.map((entry) => (
-            <Entry key={entry.key} entry={entry} type={detail.row.type} snapshot={snapshot} />
-          ))}
-        </ol>
-      )}
-      {order === "oldest" ? <CommentBox edits={edits} /> : null}
+      <div className="flex min-w-0 flex-col gap-3">
+        <CommentBox edits={edits} last={order === "oldest"} />
+        {entries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {detail.detailsLoading
+              ? "Nothing read yet."
+              : `No ${filter === "all" ? "comments or changes" : filter} yet.`}
+          </p>
+        ) : (
+          <ol aria-label="Timeline" className="flex min-w-0 flex-col gap-3">
+            {entries.map((entry) => (
+              <Entry key={entry.key} entry={entry} type={detail.row.type} snapshot={snapshot} />
+            ))}
+          </ol>
+        )}
+      </div>
     </Section>
   );
 }
