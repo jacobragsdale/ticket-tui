@@ -179,36 +179,40 @@ function CaptureDialog({ snapshot, full, parent, onCreate, onClose }: CapturePro
       }}
     >
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{heading}</DialogTitle>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onCreate(full ? body : { ...body, tags: "inbox" });
-          }}
-        >
-          <Input
-            aria-label="Title"
-            placeholder={
-              full ? "Title" : "An Issue on you, in the current sprint, tagged inbox — type a title"
-            }
-            value={body.title}
-            onChange={(event) => {
-              change({ title: event.target.value });
+        <div className="contents proportional-nums">
+          <DialogHeader>
+            <DialogTitle>{heading}</DialogTitle>
+          </DialogHeader>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onCreate(full ? body : { ...body, tags: "inbox" });
             }}
-          />
-          {full ? <FullFields snapshot={snapshot} body={body} change={change} /> : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={body.title.trim() === ""}>
-              Create
-            </Button>
-          </DialogFooter>
-        </form>
+          >
+            <Input
+              aria-label="Title"
+              placeholder={
+                full
+                  ? "Title"
+                  : "An Issue on you, in the current sprint, tagged inbox — type a title"
+              }
+              value={body.title}
+              onChange={(event) => {
+                change({ title: event.target.value });
+              }}
+            />
+            {full ? <FullFields snapshot={snapshot} body={body} change={change} /> : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={body.title.trim() === ""}>
+                Create
+              </Button>
+            </DialogFooter>
+          </form>
+        </div>
       </DialogContent>
     </Dialog>
   );

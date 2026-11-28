@@ -47,49 +47,51 @@ function ActionsMenu({
         }
       }}
     >
-      <Command label={`Actions · ${subject}`}>
-        <CommandInput placeholder={`Change ${subject}`} />
-        <CommandList>
-          <CommandGroup heading={`Actions · ${subject}`}>
-            {menuFields.map(({ field, key }) => (
-              <CommandItem
-                key={field}
-                onSelect={() => {
-                  pick(field);
-                }}
-              >
-                {fieldLabels[field]}
-                {key === undefined ? null : <CommandShortcut>{key}</CommandShortcut>}
-              </CommandItem>
-            ))}
-            <CommandItem
-              onSelect={() => {
-                pick("me");
-              }}
-            >
-              Assign to me<CommandShortcut>I</CommandShortcut>
-            </CommandItem>
-            {targets.length === 1 ? (
+      <div className="contents proportional-nums">
+        <Command label={`Actions · ${subject}`}>
+          <CommandInput placeholder={`Change ${subject}`} />
+          <CommandList>
+            <CommandGroup heading={`Actions · ${subject}`}>
+              {menuFields.map(({ field, key }) => (
+                <CommandItem
+                  key={field}
+                  onSelect={() => {
+                    pick(field);
+                  }}
+                >
+                  {fieldLabels[field]}
+                  {key === undefined ? null : <CommandShortcut>{key}</CommandShortcut>}
+                </CommandItem>
+              ))}
               <CommandItem
                 onSelect={() => {
-                  pick("child");
+                  pick("me");
                 }}
               >
-                New child<CommandShortcut>N</CommandShortcut>
+                Assign to me<CommandShortcut>I</CommandShortcut>
               </CommandItem>
-            ) : null}
-            {targets.length === 1 ? (
-              <CommandItem
-                onSelect={() => {
-                  pick("start");
-                }}
-              >
-                Copy branch and start<CommandShortcut>B</CommandShortcut>
-              </CommandItem>
-            ) : null}
-          </CommandGroup>
-        </CommandList>
-      </Command>
+              {targets.length === 1 ? (
+                <CommandItem
+                  onSelect={() => {
+                    pick("child");
+                  }}
+                >
+                  New child<CommandShortcut>N</CommandShortcut>
+                </CommandItem>
+              ) : null}
+              {targets.length === 1 ? (
+                <CommandItem
+                  onSelect={() => {
+                    pick("start");
+                  }}
+                >
+                  Copy branch and start<CommandShortcut>B</CommandShortcut>
+                </CommandItem>
+              ) : null}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </div>
     </CommandDialog>
   );
 }

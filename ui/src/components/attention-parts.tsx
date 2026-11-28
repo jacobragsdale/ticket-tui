@@ -32,34 +32,36 @@ function SnoozeMenu({ entry }: { readonly entry: AttentionEntryOutput }): ReactE
         Snooze
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          onClick={() => {
-            snooze(null);
-          }}
-        >
-          Until something happens
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            snooze(workingDaysFromNow(snoozeDays.day));
-          }}
-        >
-          Tomorrow
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            snooze(workingDaysFromNow(snoozeDays.few));
-          }}
-        >
-          3 working days
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            snooze(workingDaysFromNow(snoozeDays.week));
-          }}
-        >
-          A week
-        </DropdownMenuItem>
+        <div className="contents proportional-nums">
+          <DropdownMenuItem
+            onClick={() => {
+              snooze(null);
+            }}
+          >
+            Until something happens
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              snooze(workingDaysFromNow(snoozeDays.day));
+            }}
+          >
+            Tomorrow
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              snooze(workingDaysFromNow(snoozeDays.few));
+            }}
+          >
+            3 working days
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              snooze(workingDaysFromNow(snoozeDays.week));
+            }}
+          >
+            A week
+          </DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

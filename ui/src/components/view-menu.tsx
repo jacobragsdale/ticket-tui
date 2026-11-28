@@ -48,34 +48,36 @@ function NameDialog({
       }}
     >
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Save the view as</DialogTitle>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (name.trim() !== "") {
-              onSave(name.trim());
-            }
-          }}
-        >
-          <Input
-            aria-label="View name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
+        <div className="contents proportional-nums">
+          <DialogHeader>
+            <DialogTitle>Save the view as</DialogTitle>
+          </DialogHeader>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (name.trim() !== "") {
+                onSave(name.trim());
+              }
             }}
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={name.trim() === ""}>
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
+          >
+            <Input
+              aria-label="View name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={name.trim() === ""}>
+                Save
+              </Button>
+            </DialogFooter>
+          </form>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -123,90 +125,95 @@ function ViewMenu({
           <ChevronDownIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Built-in</DropdownMenuLabel>
-            {builtInViews.map((entry) => (
-              <DropdownMenuItem
-                key={entry.name}
-                onClick={() => {
-                  navigate({ search: { query: entry.query } }).catch(reportError);
-                }}
-              >
-                {entry.name}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-          {views.length > 0 ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Saved</DropdownMenuLabel>
-                {views.map((entry) => (
-                  <DropdownMenuItem
-                    key={entry.name}
-                    onClick={() => {
-                      navigate({ search: searchOf(entry) }).catch(reportError);
-                    }}
-                  >
-                    {entry.name}
-                    {entry.pinned ? " · pinned" : ""}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            {saved === undefined ? null : (
-              <DropdownMenuItem
-                disabled={!unsaved}
-                onClick={() => {
-                  report(writes.save(saved.name, view.query, webOf(view, saved.pinned)));
-                }}
-              >
-                Save “{saved.name}”
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem
-              onClick={() => {
-                setNaming(true);
-              }}
-            >
-              Save as…
-            </DropdownMenuItem>
-            {saved === undefined ? null : (
+          <div className="contents proportional-nums">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Built-in</DropdownMenuLabel>
+              {builtInViews.map((entry) => (
+                <DropdownMenuItem
+                  key={entry.name}
+                  onClick={() => {
+                    navigate({ search: { query: entry.query } }).catch(reportError);
+                  }}
+                >
+                  {entry.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+            {views.length > 0 ? (
               <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Saved</DropdownMenuLabel>
+                  {views.map((entry) => (
+                    <DropdownMenuItem
+                      key={entry.name}
+                      onClick={() => {
+                        navigate({ search: searchOf(entry) }).catch(reportError);
+                      }}
+                    >
+                      {entry.name}
+                      {entry.pinned ? " · pinned" : ""}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </>
+            ) : null}
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {saved === undefined ? null : (
                 <DropdownMenuItem
                   disabled={!unsaved}
                   onClick={() => {
-                    navigate({ search: searchOf(saved) }).catch(reportError);
+                    report(writes.save(saved.name, view.query, webOf(view, saved.pinned)));
                   }}
                 >
-                  Revert
+                  Save “{saved.name}”
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    report(
-                      writes.save(saved.name, saved.query, { ...saved.web, pinned: !saved.pinned }),
-                    );
-                  }}
-                >
-                  {saved.pinned ? "Unpin from the sidebar" : "Pin to the sidebar"}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => {
-                    report(writes.remove(saved.name));
-                    navigate({ search: (before) => ({ ...before, view: undefined }) }).catch(
-                      reportError,
-                    );
-                  }}
-                >
-                  Delete “{saved.name}”
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuGroup>
+              )}
+              <DropdownMenuItem
+                onClick={() => {
+                  setNaming(true);
+                }}
+              >
+                Save as…
+              </DropdownMenuItem>
+              {saved === undefined ? null : (
+                <>
+                  <DropdownMenuItem
+                    disabled={!unsaved}
+                    onClick={() => {
+                      navigate({ search: searchOf(saved) }).catch(reportError);
+                    }}
+                  >
+                    Revert
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      report(
+                        writes.save(saved.name, saved.query, {
+                          ...saved.web,
+                          pinned: !saved.pinned,
+                        }),
+                      );
+                    }}
+                  >
+                    {saved.pinned ? "Unpin from the sidebar" : "Pin to the sidebar"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => {
+                      report(writes.remove(saved.name));
+                      navigate({ search: (before) => ({ ...before, view: undefined }) }).catch(
+                        reportError,
+                      );
+                    }}
+                  >
+                    Delete “{saved.name}”
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuGroup>
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
     </>

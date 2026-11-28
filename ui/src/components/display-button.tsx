@@ -19,10 +19,12 @@ function DisplayOptions({ view }: { readonly view: ItemsView }): ReactElement {
         <SettingsIcon />
         Display
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96">
-        <Suspense fallback={null}>
-          <DisplayPanel view={view} />
-        </Suspense>
+      <PopoverContent align="end" className="w-96" aria-label="Display options">
+        <div className="contents proportional-nums">
+          <Suspense fallback={null}>
+            <DisplayPanel view={view} />
+          </Suspense>
+        </div>
       </PopoverContent>
     </Popover>
   );

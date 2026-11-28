@@ -55,10 +55,12 @@ function DigestButton(): ReactElement {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>This week</DialogTitle>
-          </DialogHeader>
-          {open ? <DigestBody /> : null}
+          <div className="contents proportional-nums">
+            <DialogHeader>
+              <DialogTitle>This week</DialogTitle>
+            </DialogHeader>
+            {open ? <DigestBody /> : null}
+          </div>
         </DialogContent>
       </Dialog>
     </>

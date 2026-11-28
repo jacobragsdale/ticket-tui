@@ -14,12 +14,15 @@ import {
   UsersIcon,
 } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
-import { Fragment, createElement } from "react";
+import { Fragment, createElement, useMemo } from "react";
 
 import { useBadges } from "#board/badges.ts";
+import { usePageCommands, useShellCommands } from "#board/commands.ts";
 import { useNavKeys } from "#board/nav-keys.ts";
 import { PinnedViews } from "#components/pinned-views.tsx";
-import { usePageCommands } from "#board/commands.ts";
+import { ShellHeader } from "#components/shell-header.tsx";
+import { SidebarPeople } from "#components/sidebar-people.tsx";
+import { RecentWatcher, SidebarRecent } from "#components/sidebar-recent.tsx";
 import {
   validateAttentionSearch,
   validateHoursSearch,
@@ -36,18 +39,37 @@ function NavKeys(): null {
   return null;
 }
 
-function Shell(): ReturnType<typeof AppShell> {
-  return createElement(AppShell, {
-    appName: "ticket-tui",
-    badges: useBadges(),
-    commands: usePageCommands(),
-    sidebarSections: createElement(
-      Fragment,
-      null,
-      createElement(NavKeys),
-      createElement(PinnedViews),
-    ),
-  });
+/** What the sidebar holds below the pages: the digits' keys, the watcher that fills Recent, then the pinned views,
+ * the people and the items opened lately. */
+function SidebarSections(): ReturnType<typeof createElement> {
+  return createElement(
+    Fragment,
+    null,
+    createElement(NavKeys),
+    createElement(RecentWatcher),
+    createElement(PinnedViews),
+    createElement(SidebarPeople),
+    createElement(SidebarRecent),
+  );
+}
+
+/* The shell sets proportional figures on everything inside it: the framework's body text is tabular, which widens
+ * hyphens, colons and digits in prose. Numeric columns, ids and counts set tabular-nums again where they stand. */
+function Shell(): ReturnType<typeof createElement> {
+  const page = usePageCommands();
+  const shell = useShellCommands();
+  const commands = useMemo(() => [...shell, ...page], [shell, page]);
+  return createElement(
+    "div",
+    { className: "contents proportional-nums" },
+    createElement(AppShell, {
+      appName: "ticket-tui",
+      badges: useBadges(),
+      commands,
+      header: createElement(ShellHeader),
+      sidebarSections: createElement(SidebarSections),
+    }),
+  );
 }
 
 const rootRoute = createRootRoute({ component: Shell });

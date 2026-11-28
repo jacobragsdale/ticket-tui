@@ -152,33 +152,35 @@ function TextEditor({ field, rows, onPick, onClose }: Omit<EditorProps, "snapsho
       }}
     >
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {fieldLabels[field]} · {subjectOf(rows)}
-          </DialogTitle>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onPick(text);
-          }}
-        >
-          <Input
-            aria-label={fieldLabels[field]}
-            value={text}
-            placeholder={field === "tags" ? "a; b; c" : ""}
-            onChange={(event) => {
-              setText(event.target.value);
+        <div className="contents proportional-nums">
+          <DialogHeader>
+            <DialogTitle>
+              {fieldLabels[field]} · {subjectOf(rows)}
+            </DialogTitle>
+          </DialogHeader>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onPick(text);
             }}
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit">Save</Button>
-          </DialogFooter>
-        </form>
+          >
+            <Input
+              aria-label={fieldLabels[field]}
+              value={text}
+              placeholder={field === "tags" ? "a; b; c" : ""}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit">Save</Button>
+            </DialogFooter>
+          </form>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -207,31 +209,33 @@ function EditorDialog(props: EditorProps): ReactElement {
         }
       }}
     >
-      <Command label={`${fieldLabels[props.field]} · ${subjectOf(props.rows)}`}>
-        <CommandInput placeholder={`${fieldLabels[props.field]} for ${subjectOf(props.rows)}`} />
-        <CommandList>
-          <CommandEmpty>Nothing matches.</CommandEmpty>
-          <CommandGroup heading={fieldLabels[props.field]}>
-            {choices.map((choice) => (
-              <CommandItem
-                key={choice.value ?? "\u0000none"}
-                value={`${choice.label} ${choice.hint ?? ""}`}
-                onSelect={() => {
-                  props.onPick(choice.value);
-                }}
-              >
-                <span className="flex-1">
-                  {choice.label}
-                  {choice.value === now ? " ✓" : ""}
-                </span>
-                {choice.hint === undefined ? null : (
-                  <span className="text-xs text-muted-foreground">{choice.hint}</span>
-                )}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
+      <div className="contents proportional-nums">
+        <Command label={`${fieldLabels[props.field]} · ${subjectOf(props.rows)}`}>
+          <CommandInput placeholder={`${fieldLabels[props.field]} for ${subjectOf(props.rows)}`} />
+          <CommandList>
+            <CommandEmpty>Nothing matches.</CommandEmpty>
+            <CommandGroup heading={fieldLabels[props.field]}>
+              {choices.map((choice) => (
+                <CommandItem
+                  key={choice.value ?? "\u0000none"}
+                  value={`${choice.label} ${choice.hint ?? ""}`}
+                  onSelect={() => {
+                    props.onPick(choice.value);
+                  }}
+                >
+                  <span className="flex-1">
+                    {choice.label}
+                    {choice.value === now ? " ✓" : ""}
+                  </span>
+                  {choice.hint === undefined ? null : (
+                    <span className="text-xs text-muted-foreground">{choice.hint}</span>
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </div>
     </CommandDialog>
   );
 }
