@@ -5,12 +5,12 @@
  * OpenAPI spec version: 1
  */
 import * as zod from 'zod';
-import { WebView } from './webView.zod.ts';
+import { SavedWebView } from './savedWebView.zod.ts';
 
 export const View = zod.object({
   "name": zod.string(),
   "query": zod.string(),
-  "web": zod.union([WebView,zod.null()]),
+  "web": zod.union([SavedWebView,zod.null()]),
   "pinned": zod.boolean(),
   "count": zod.int()
 });

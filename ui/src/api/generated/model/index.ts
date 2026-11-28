@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 
+export * from './activityDay.zod.ts';
 export * from './ageHistory.zod.ts';
 export * from './attention.zod.ts';
 export * from './attentionEntry.zod.ts';
@@ -12,6 +13,7 @@ export * from './attentionReason.zod.ts';
 export * from './attentionStatus.zod.ts';
 export * from './branchRef.zod.ts';
 export * from './bulkBody.zod.ts';
+export * from './burnupDay.zod.ts';
 export * from './change.zod.ts';
 export * from './changeKind.zod.ts';
 export * from './changes.zod.ts';
@@ -20,6 +22,7 @@ export * from './codeState.zod.ts';
 export * from './comment.zod.ts';
 export * from './commentBody.zod.ts';
 export * from './createBody.zod.ts';
+export * from './cycleBucket.zod.ts';
 export * from './dayHours.zod.ts';
 export * from './digest.zod.ts';
 export * from './editBody.zod.ts';
@@ -27,6 +30,7 @@ export * from './editResult.zod.ts';
 export * from './facet.zod.ts';
 export * from './facetValue.zod.ts';
 export * from './field.zod.ts';
+export * from './flowDay.zod.ts';
 export * from './getChangesParams.zod.ts';
 export * from './getDigestParams.zod.ts';
 export * from './getHoursParams.zod.ts';
@@ -62,6 +66,7 @@ export * from './pullRequestStatus.zod.ts';
 export * from './queryRequest.zod.ts';
 export * from './queryResult.zod.ts';
 export * from './row.zod.ts';
+export * from './savedWebView.zod.ts';
 export * from './settings.zod.ts';
 export * from './snapshot.zod.ts';
 export * from './sprint.zod.ts';
@@ -75,6 +80,7 @@ export * from './stateOption.zod.ts';
 export * from './syncState.zod.ts';
 export * from './syncStatus.zod.ts';
 export * from './today.zod.ts';
+export * from './transition.zod.ts';
 export * from './typeStates.zod.ts';
 export * from './undo.zod.ts';
 export * from './view.zod.ts';

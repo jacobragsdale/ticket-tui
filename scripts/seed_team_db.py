@@ -39,6 +39,8 @@ NOUNS = ("settlement job, position loader, pricing cache, vendor feed, ladder re
          "duplicate imports, audit columns, rounding, batch window, fee schedule, rate limiter, "
          "reconciliation report, holiday calendar, ledger snapshot, FX rates, payment retries").split(", ")
 REPOS = [("r-ledger", "ledger"), ("r-pricing", "pricing"), ("r-platform", "platform")]
+# Calendar days from start to finish of finished work: mostly a few, now and then weeks.
+CYCLE_DAYS = [0.3, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 11, 13, 16, 21, 28, 40]
 
 
 def schema() -> tuple[str, int]:
@@ -69,68 +71,102 @@ def parse(stamp_text: str) -> dt.datetime:
     return dt.datetime.strptime(stamp_text, "%Y-%m-%dT%H:%M:%S.000Z").replace(tzinfo=dt.timezone.utc)
 
 
+def working_day_at(day: dt.date, rng) -> dt.datetime:
+    """A time in working hours on `day`, or the Friday before when it is a weekend."""
+    while day.weekday() >= 5:
+        day -= dt.timedelta(days=1)
+    return dt.datetime.combine(day, dt.time(rng.randint(9, 16), rng.randint(0, 59)), dt.timezone.utc)
+
+
 def revisions_of(rows, rng, now, calendar, current, comments, never_touched, assigned_by):
     """Each work item's revisions, as the reporting-revisions feed would hold them, and its planning dates.
 
-    Filed by the manager into the backlog or a sprint; assigned; started by its assignee; commented on while it is
-    worked; moved through the sprints it was carried over; finished. Work that is quiet has nothing since it went
-    quiet, and work never touched has nothing by its assignee after the assignment.
+    Filed by the manager into the backlog; moved into a sprint at its planning, the morning of its first day (a few a
+    day or two late, which is work added after the start), or filed straight into one that had begun or is ahead;
+    carried work moved on through each sprint it sat in; assigned; started by its assignee; commented on while it is
+    worked; finished. Each revision holds the state, assignee and sprint after it, so the feed replays to the row as it
+    is now. Work that is quiet has nothing since it went quiet, and work never touched has nothing by its assignee
+    after the assignment.
     """
     revisions, plans = [], {}
     comment_counts = {}
     for comment in comments:
         comment_counts[comment[1]] = comment_counts.get(comment[1], 0) + 1
+    dated = {path: (start, finish) for path, start, finish in calendar}
     past_paths = [path for path, start, _ in calendar if start < now.date() and path != current]
+    latest = now - dt.timedelta(minutes=5)
+
+    def planning_of(path):
+        start = dated[path][0]
+        return dt.datetime.combine(start, dt.time(9, 30), dt.timezone.utc)
+
     for row in rows:
-        item, state, assignee, iteration, tags = row[2], row[6], row[8], row[11], row[12]
+        item, kind, state, assignee, iteration, tags = row[2], row[4], row[6], row[8], row[11], row[12]
         created, changed = parse(row[15]), parse(row[16])
         span = max((changed - created).total_seconds(), 3600)
-        events = []  # (when, by, state, assignee, iteration, comments)
-        count = 0
-        filer = ME
-        start_state = "To Do"
-        sprint = iteration if iteration != PROJECT else PROJECT
-        # Carried work sat in earlier sprints first.
-        carried_through = []
-        if state != "Done" and iteration in (current,) and "Blocked" not in tags and rng.random() < 0.12:
-            carried_through = past_paths[-2:]
-        first_sprint = carried_through[0] if carried_through else sprint
-        events.append((created, filer, start_state, None, first_sprint, 0))
-        assigned_at = created + dt.timedelta(seconds=span * 0.1)
         untouched = item in never_touched
+        # Where it sat: (when, path), the first at its creation.
+        places = [(created, iteration)]
+        carried_through = []
+        if state != "Done" and iteration == current and "Blocked" not in tags and rng.random() < 0.12:
+            carried_through = past_paths[-2:]
+        if carried_through:
+            chain = [*carried_through, iteration]
+            places = [(created, chain[0])]
+            for index, path in enumerate(chain[1:], start=1):
+                places.append((max(planning_of(path), created + dt.timedelta(hours=index)), path))
+        elif kind != "Epic" and iteration in dated and not untouched and planning_of(iteration) < now:
+            planned_at = planning_of(iteration)
+            if created < planned_at:
+                if state == "To Do" and iteration == current and rng.random() < 0.15:
+                    late = rng.choice([1, 1, 2, 3])
+                    planned_at = min(planned_at + dt.timedelta(days=late, hours=rng.randint(0, 5)), latest)
+                places = [(created, PROJECT), (planned_at, iteration)]
+        # What happened to it: (when, by, state, assignee, comments).
+        events = [(created, ME, "To Do", None, 0)]
+        assigned_at = created + dt.timedelta(seconds=span * 0.1)
+        count = 0
         if assignee is not None:
-            events.append((assigned_at, assigned_by.get(item, ME), start_state, assignee, first_sprint, 0))
-        for index, path in enumerate(carried_through[1:] + ([sprint] if carried_through else [])):
-            events.append((assigned_at + dt.timedelta(days=14 * (index + 1)), ME, start_state, assignee, path, 0))
+            events.append((assigned_at, assigned_by.get(item, ME), "To Do", assignee, 0))
         if state in ("Doing", "Done") and not untouched:
             if state == "Done":
-                activated = changed - dt.timedelta(days=rng.choice([2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 18, 21]))
+                activated = changed - dt.timedelta(days=rng.choice(CYCLE_DAYS), hours=rng.randint(0, 6))
             else:
                 activated = created + dt.timedelta(seconds=span * 0.6)
-            activated = max(activated, assigned_at + dt.timedelta(hours=1))
-            events.append((activated, assignee or ME, "Doing", assignee, sprint, count))
+                in_sprint = places[-1][0]
+                # Most work in progress in the sprint was started in it, at its own pace.
+                if iteration == current and in_sprint < changed and not carried_through and rng.random() < 0.6:
+                    activated = in_sprint + (changed - in_sprint) * rng.uniform(0.05, 0.7)
+            activated = min(max(activated, assigned_at + dt.timedelta(hours=1)), changed - dt.timedelta(minutes=30))
+            events.append((activated, assignee or ME, "Doing", assignee, count))
             for _ in range(comment_counts.get(item, 0)):
                 count += 1
                 when = activated + (changed - activated) * rng.random() if changed > activated else activated
-                events.append((when, assignee or ME, "Doing", assignee, sprint, count))
-            final_state = "Done" if state == "Done" else "Doing"
-            events.append((changed, assignee or ME, final_state, assignee, sprint, count))
+                events.append((when, assignee or ME, "Doing", assignee, count))
+            events.append((changed, assignee or ME, state, assignee, count))
             plans[item] = {"activated_at": stamp(activated), "state_changed_at": stamp(changed if state == "Done" else activated)}
             if state == "Done":
                 plans[item]["closed_at"] = stamp(changed)
             else:
                 plans[item]["remaining_work"] = rng.choice([100, 200, 300, 400, 600, 800])
         elif state == "Removed":
-            events.append((changed, ME, "Removed", assignee, sprint, 0))
+            events.append((changed, ME, "Removed", assignee, 0))
             plans[item] = {"state_changed_at": stamp(changed), "closed_at": stamp(changed)}
         elif not untouched and assignee is not None:
             # Planned work: its assignee has looked at it.
-            events.append((changed, assignee, "To Do", assignee, sprint, 0))
+            events.append((max(changed, assigned_at + dt.timedelta(minutes=30)), assignee, "To Do", assignee, 0))
             plans[item] = {"state_changed_at": stamp(created), "remaining_work": rng.choice([200, 400, 600])}
         else:
             plans[item] = {"state_changed_at": stamp(created)}
-        events.sort(key=lambda event: event[0])
-        for rev, (when, by, at_state, holder, path, comment_count) in enumerate(events, start=1):
+        # One revision a change, each holding everything after it.
+        merged = sorted([(when, 0, event) for when, *event in events] +
+                        [(when, 1, (ME, path)) for when, path in places[1:]], key=lambda entry: (entry[0], entry[1]))
+        path, at_state, holder, comment_count = places[0][1], "To Do", None, 0
+        for rev, (when, which, event) in enumerate(merged, start=1):
+            if which == 0:
+                by, at_state, holder, comment_count = event
+            else:
+                by, path = event
             revisions.append((ORG, item, rev, stamp(when), by, at_state, holder, path, comment_count))
     return revisions, plans
 
@@ -211,12 +247,28 @@ def main() -> int:
     never_touched = set()
     assigned_by = {}
 
+    dated = {path: (start, finish) for path, start, finish in calendar}
+
+    def finished_in(path):
+        """A working hour of a sprint's days so far, when finished work in it was finished."""
+        start, finish = dated[path]
+        last = min(finish, args.today)
+        if last < start:
+            return None
+        when = working_day_at(start + dt.timedelta(days=rng.randint(0, (last - start).days)), rng)
+        return min(when, now - dt.timedelta(minutes=rng.randint(10, 300)))
+
     def add(kind, title, *, state, assignee, area, iteration, parent=None, priority=None, tags="",
             created_days=30, changed_days=2):
         next_id[0] += 1
         item = next_id[0]
         created = now - dt.timedelta(days=created_days, hours=rng.randint(0, 8))
         changed = now - dt.timedelta(days=changed_days, hours=rng.randint(0, 5))
+        # Finished work in a sprint was finished during it; worked items were filed a while before.
+        if state == "Done" and kind != "Epic" and iteration in dated:
+            changed = finished_in(iteration) or changed
+        if state in ("Doing", "Done") and changed - created < dt.timedelta(days=2):
+            created = changed - dt.timedelta(days=rng.randint(2, 12), hours=rng.randint(0, 8))
         changed = max(changed, created)
         reason = {"Done": "Completed", "Removed": "Cut"}.get(state)
         description = f"{title}.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches."
@@ -312,7 +364,7 @@ def main() -> int:
     for row in [r for r in rows if r[4] == "Issue" and r[6] == "Doing"]:
         for _ in range(rng.randint(2, 4)):
             add("Task", f"{rng.choice(VERBS)} {rng.choice(NOUNS)}", state=rng.choice(["To Do", "Doing", "Done", "Done"]),
-                assignee=row[8], area=row[10], iteration=row[11], parent=row[2], created_days=10,
+                assignee=row[8], area=row[10], iteration=row[11], parent=row[2], created_days=rng.randint(6, 14),
                 changed_days=rng.randint(0, 6))
     # History behind the sprint: half a year of finished work for the age percentiles.
     for _ in range(250):
@@ -326,11 +378,12 @@ def main() -> int:
     # Pull requests: one per item in review, and a few elsewhere, with votes and builds.
     pr_id = [800]
 
-    def pull_request(author, item, *, status="active", draft=False, votes=(), build=None, days=2):
+    def pull_request(author, item, *, status="active", draft=False, votes=(), build=None, days=2, closed=None):
         pr_id[0] += 1
         repo_id, repo = rng.choice(REPOS)
+        opened = now - dt.timedelta(days=days) if closed is None else closed - dt.timedelta(days=days)
         prs.append((pr_id[0], repo_id, f"{item} {title()}", "", status, int(draft), author, None,
-                    stamp(now - dt.timedelta(days=days)), None if status == "active" else stamp(now),
+                    stamp(opened), None if status == "active" else stamp(closed or now),
                     f"refs/heads/{item}-work", "refs/heads/main", "succeeded", "abc123", None,
                     f"https://dev.azure.com/{ORG}/{PROJECT}/_git/{repo}/pullrequest/{pr_id[0]}",
                     build, None))
@@ -369,10 +422,10 @@ def main() -> int:
                          build=rng.choice(["approved", "approved", "rejected", None]), days=rng.randint(1, 7))
         elif roll < 0.7:
             links.append((ORG, row[2], "branch", rng.choice(REPOS)[0], f"refs/heads/{row[2]}-work", ""))
-    # Merged work behind the finished items.
+    # Merged work behind the finished items, each merged as its item finished.
     for row in [r for r in rows if r[6] == "Done"][:40]:
         pull_request(row[8] or ME, row[2], status="completed", votes=[(ME, 10, True)], build="approved",
-                     days=rng.randint(5, 60))
+                     days=rng.choice([0.2, 0.5, 1, 1, 2, 3]), closed=parse(row[16]))
 
     # Comments on a few of the active items.
     for index, row in enumerate(r for r in rows if r[6] == "Doing"):

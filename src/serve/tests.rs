@@ -21,17 +21,21 @@ struct Server {
 }
 
 fn start(tickets: Vec<Ticket>) -> Server {
+    start_with(Loaded {
+        tickets,
+        organization: "demo".into(),
+        project: "atlas".into(),
+        me: Some("Avery".into()),
+        ..Loaded::default()
+    })
+}
+
+fn start_with(loaded: Loaded) -> Server {
     let bound = http::bind(IpAddr::V4(Ipv4Addr::LOCALHOST), 0).unwrap();
     let port = bound.port();
     let (sender, commands) = mpsc::channel();
     let shared = Arc::new(Shared {
-        board: RwLock::new(Board::new(Loaded {
-            tickets,
-            organization: "demo".into(),
-            project: "atlas".into(),
-            me: Some("Avery".into()),
-            ..Loaded::default()
-        })),
+        board: RwLock::new(Board::new(loaded)),
         sync: Mutex::new(SyncStatusJson {
             state: "offline",
             last_synced_at: None,
@@ -545,6 +549,25 @@ fn a_view_saved_on_the_board_is_listed_with_its_count_and_keeps_the_tuis_fields(
         &[],
     );
     assert_eq!(status, 204);
+    let (_, views) = send(&server, "GET", "/api/views", None, &[]);
+    assert_eq!(
+        (&views[0]["web"]["columns"], &views[0]["web"]["summary"]),
+        (&Value::Null, &Value::Null),
+        "a view that never set them lists them as null"
+    );
+    // The board's newer choices go in and come back as they were sent.
+    let web = json!({
+        "pinned": true, "layout": "matrix", "columns": "assignee", "group": "area",
+        "summary": true, "order": "age:asc",
+    });
+    let (status, _) = send(
+        &server,
+        "PUT",
+        "/api/views/Mine%20open",
+        Some(json!({"query": "assignee:@me", "web": web})),
+        &[],
+    );
+    assert_eq!(status, 204);
     let (status, views) = send(&server, "GET", "/api/views", None, &[]);
     assert_eq!(status, 200);
     let view = &views[0];
@@ -552,6 +575,7 @@ fn a_view_saved_on_the_board_is_listed_with_its_count_and_keeps_the_tuis_fields(
     assert_eq!(view["name"], "Mine open");
     assert_eq!(view["count"], 1, "Avery's open work item");
     assert_eq!(view["pinned"], true);
+    assert_eq!(view["web"], web, "every web choice round-trips");
     let stored = repository.load_views().unwrap();
     assert_eq!(
         stored[0].1["sort_field"], "priority",
@@ -746,4 +770,288 @@ fn an_offline_board_refuses_a_write_before_anything_changes() {
     );
     assert_eq!(status, 409);
     assert_eq!(problem["type"], json!("offline"));
+}
+
+/// A sprint that began on the Monday before last's week, two weeks and a
+/// half long so it is running whatever day the tests run, and a small team's
+/// history through it in the revisions feed:
+///
+/// - 10 planned, started on the sprint's second day, done on its third;
+/// - 11 planned, started on its fourth day, Avery's, still in progress;
+/// - 12 in the backlog, moved into the sprint on its third day: added;
+/// - 13 planned, moved out to the backlog on its second day: removed;
+/// - 14 an Epic in the sprint, which no figure counts;
+/// - 15 finished ten weeks before the sprint, outside the flow's window.
+struct History {
+    start: time::Date,
+    loaded: Loaded,
+}
+
+fn history() -> History {
+    use crate::classification::{ClassificationNode, NodeKind};
+    use crate::model::Revision;
+    use crate::timestamp::Timestamp;
+    let today = Timestamp::now().local_date();
+    let monday = today - time::Duration::days(i64::from(today.weekday().number_days_from_monday()));
+    let start = monday - time::Duration::weeks(1);
+    let finish = start + time::Duration::days(18);
+    let sprint = "Atlas\\Sprint 9";
+    let at = |offset: i64| {
+        Timestamp::parse(&format!(
+            "{}T12:00:00Z",
+            start + time::Duration::days(offset)
+        ))
+        .unwrap()
+    };
+    let revision = |id: i64, rev: i64, offset: i64, state: &str, path: &str| Revision {
+        work_item: id,
+        revision: rev,
+        changed_at: at(offset),
+        changed_by: Some("Jordan".into()),
+        state: Some(state.into()),
+        assigned_to: None,
+        iteration: Some(path.into()),
+        comment_count: Some(0),
+    };
+    let ticket = |id: i64, state: &str, path: &str, created: i64| Ticket {
+        state: state.into(),
+        iteration_path: path.into(),
+        created_at: at(created),
+        changed_at: at(created),
+        ..Ticket::fixture(id, "work")
+    };
+    let tickets = vec![
+        ticket(10, "Done", sprint, -3),
+        Ticket {
+            assigned_to: Some("Avery".into()),
+            ..ticket(11, "Active", sprint, -3)
+        },
+        ticket(12, "New", sprint, -5),
+        ticket(13, "New", "Atlas", -1),
+        Ticket {
+            work_item_type: "Epic".into(),
+            ..ticket(14, "Active", sprint, -10)
+        },
+        ticket(15, "Done", "Atlas", -80),
+    ];
+    let revisions = vec![
+        revision(10, 1, -3, "New", sprint),
+        revision(10, 2, 1, "Active", sprint),
+        revision(10, 3, 2, "Done", sprint),
+        revision(11, 1, -3, "New", sprint),
+        revision(11, 2, 3, "Active", sprint),
+        revision(12, 1, -5, "New", "Atlas"),
+        revision(12, 2, 2, "New", sprint),
+        revision(13, 1, -1, "New", sprint),
+        revision(13, 2, 1, "New", "Atlas"),
+        revision(14, 1, -10, "Active", sprint),
+        revision(15, 1, -80, "New", "Atlas"),
+        revision(15, 2, -77, "Active", "Atlas"),
+        revision(15, 3, -70, "Done", "Atlas"),
+    ];
+    let node = |path: &str, depth: usize, dates: Option<(time::Date, time::Date)>| {
+        let mut node = ClassificationNode::new(NodeKind::Iteration, path, depth);
+        if let Some((from, to)) = dates {
+            node.start_date = Some(Timestamp::parse(&format!("{from}T00:00:00Z")).unwrap());
+            node.finish_date = Some(Timestamp::parse(&format!("{to}T00:00:00Z")).unwrap());
+        }
+        node
+    };
+    History {
+        start,
+        loaded: Loaded {
+            tickets,
+            revisions,
+            nodes: vec![
+                node("Atlas", 0, None),
+                node(sprint, 1, Some((start, finish))),
+            ],
+            team_iterations: vec![sprint.into()],
+            organization: "demo".into(),
+            project: "atlas".into(),
+            me: Some("Avery".into()),
+            ..Loaded::default()
+        },
+    }
+}
+
+fn ids(value: &Value) -> Vec<i64> {
+    let mut out: Vec<i64> = value
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|id| id.as_i64().unwrap())
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+fn day_after(start: time::Date, offset: i64) -> String {
+    (start + time::Duration::days(offset)).to_string()
+}
+
+#[test]
+fn the_sprints_burnup_follows_the_feed_and_ends_on_its_counts() {
+    let History { start, loaded } = history();
+    let server = start_with(loaded);
+    let (status, sprint) = send(&server, "GET", "/api/sprint", None, &[]);
+    assert_eq!(status, 200, "{sprint}");
+    openapi::tests::check(&sprint, "Sprint");
+    assert_eq!(ids(&sprint["scope"]["planned"]), vec![10, 11]);
+    assert_eq!(ids(&sprint["scope"]["added"]), vec![12]);
+    assert_eq!(ids(&sprint["scope"]["removed"]), vec![13]);
+    let burnup = sprint["burnup"].as_array().unwrap();
+    let today = crate::timestamp::Timestamp::now().local_date();
+    assert_eq!(
+        burnup.len(),
+        super::timeline::working_days_from(start, today).len(),
+        "a point a working day from the start through today"
+    );
+    let point = |index: usize| {
+        (
+            burnup[index]["date"].as_str().unwrap().to_owned(),
+            burnup[index]["scope"].as_u64().unwrap(),
+            burnup[index]["done"].as_u64().unwrap(),
+        )
+    };
+    // Monday: 10, 11 and 13 in it. Tuesday: 13 moved out. Wednesday: 12 in, 10 done.
+    assert_eq!(point(0), (day_after(start, 0), 3, 0));
+    assert_eq!(point(1), (day_after(start, 1), 2, 0));
+    assert_eq!(point(2), (day_after(start, 2), 3, 1));
+    let states = &sprint["states"];
+    let total: usize = ["todo", "doing", "review", "done"]
+        .iter()
+        .map(|state| states[state].as_array().unwrap().len())
+        .sum();
+    let last = burnup.last().unwrap();
+    assert_eq!(
+        last["scope"],
+        json!(total),
+        "the last point is the state counts' total"
+    );
+    assert_eq!(
+        last["done"],
+        json!(states["done"].as_array().unwrap().len())
+    );
+}
+
+#[test]
+fn insights_draw_the_flow_the_cycle_histogram_and_each_weeks_starts() {
+    let History { start, loaded } = history();
+    let server = start_with(loaded);
+    let (status, insights) = send(&server, "GET", "/api/insights", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&insights, "Insights");
+    let flow = insights["flow"].as_array().unwrap();
+    assert_eq!(flow.len(), 30);
+    assert_eq!(flow[0]["done"], 0, "the done band grows from zero");
+    assert_eq!(
+        flow[0]["todo"], 0,
+        "nothing in the window's first day but 15, done before it"
+    );
+    let last = flow.last().unwrap();
+    // Now: 12 and 13 to do, 11 in progress, 10 done in the window (15 before it, 14 an Epic).
+    assert_eq!(
+        (&last["todo"], &last["doing"], &last["done"]),
+        (&json!(2), &json!(1), &json!(1))
+    );
+    let cycle = insights["cycle"].as_array().unwrap();
+    assert_eq!(cycle.len(), 31, "0 to 30 working days");
+    assert_eq!(cycle[30]["days"], 30);
+    let counted: u64 = cycle
+        .iter()
+        .map(|bucket| bucket["count"].as_u64().unwrap())
+        .sum();
+    assert_eq!(json!(counted), insights["finishedCounted"]);
+    assert_eq!(
+        ids(&cycle[1]["ids"]),
+        vec![10],
+        "started Tuesday, done Wednesday"
+    );
+    assert_eq!(
+        ids(&cycle[5]["ids"]),
+        vec![15],
+        "a working week from start to finish"
+    );
+    let week = insights["throughput"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|week| week["start"] == json!(start.to_string()))
+        .unwrap();
+    assert_eq!(ids(&week["startedIds"]), vec![10, 11]);
+    assert_eq!(week["started"], 2);
+    assert_eq!(ids(&week["finishedIds"]), vec![10]);
+    assert_eq!(week["finished"], 1);
+    let before = insights["throughput"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|week| week["start"] == json!(day_after(start, -7)))
+        .unwrap();
+    // 10 and 11 created the Friday before, 12 the Wednesday, 13 the Sunday.
+    assert_eq!(ids(&before["createdIds"]), vec![10, 11, 12, 13]);
+    assert_eq!(before["created"], 4);
+}
+
+#[test]
+fn an_items_detail_carries_its_states_over_time_and_its_active_days() {
+    let History { start, loaded } = history();
+    let server = start_with(loaded);
+    let (status, item) = send(&server, "GET", "/api/items/10", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&item, "ItemDetail");
+    let transitions = item["transitions"].as_array().unwrap();
+    let states: Vec<&str> = transitions
+        .iter()
+        .map(|entry| entry["state"].as_str().unwrap())
+        .collect();
+    assert_eq!(states, ["New", "Active", "Done"]);
+    assert_eq!(transitions[0]["category"], "Proposed");
+    assert_eq!(transitions[0]["days"], 2, "Friday to Tuesday");
+    assert_eq!(transitions[1]["days"], 1);
+    assert_eq!(transitions[1]["to"], transitions[2]["from"]);
+    assert_eq!(transitions[2]["to"], Value::Null, "the state it is in now");
+    let today = crate::timestamp::Timestamp::now().local_date();
+    let total: u64 = transitions
+        .iter()
+        .map(|entry| entry["days"].as_u64().unwrap())
+        .sum();
+    assert_eq!(
+        total,
+        u64::from(crate::signals::working_days(
+            start - time::Duration::days(3),
+            today
+        )),
+        "the days add up to its whole life"
+    );
+    assert_eq!(
+        item["activity"],
+        json!([
+            {"date": day_after(start, 1), "events": 1},
+            {"date": day_after(start, 2), "events": 1},
+        ]),
+        "the two state moves; its creation is not an event"
+    );
+}
+
+#[test]
+fn a_persons_page_carries_their_row_of_the_current_sprint() {
+    let History { loaded, .. } = history();
+    let server = start_with(loaded);
+    let (status, person) = send(&server, "GET", "/api/person?name=avery", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&person, "Person");
+    assert_eq!(person["load"]["person"], "Avery");
+    assert_eq!(person["load"]["doing"], 1);
+    let (_, sprint) = send(&server, "GET", "/api/sprint", None, &[]);
+    let row = sprint["people"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["person"] == "Avery")
+        .unwrap();
+    assert_eq!(&person["load"], row, "the same figures Sprint gives");
+    let (_, nobody) = send(&server, "GET", "/api/person?name=Blake", None, &[]);
+    assert_eq!(nobody["load"], Value::Null, "not in the sprint");
 }

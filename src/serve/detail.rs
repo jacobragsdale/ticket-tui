@@ -6,11 +6,14 @@
 //! sync worker for the rest. The row's `detailsRev` moves when they land, so
 //! the page knows to ask again.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use super::board::{RowJson, category_of, key_of};
 use super::{Command, Shared};
-use crate::model::{ArtifactKind, TicketKey};
+use crate::model::{ArtifactKind, Revision, TicketKey};
+use crate::timestamp::Timestamp;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +31,112 @@ pub struct ItemDetail {
     pub children: Vec<ItemRef>,
     pub pull_requests: Vec<PullRequestRef>,
     pub branches: Vec<BranchRef>,
+    /// Every state it has been in, oldest first, from the revisions feed.
+    pub transitions: Vec<Transition>,
+    /// The days of the last sixty with a meaningful event on it, oldest
+    /// first; days with none are left out.
+    pub activity: Vec<ActivityDay>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Transition {
+    pub state: String,
+    pub category: &'static str,
+    pub from: String,
+    /// None for the state it is in now.
+    pub to: Option<String>,
+    /// Working days in the state, to `to` or to now.
+    pub days: u32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ActivityDay {
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    pub events: usize,
+}
+
+/// Calendar days of activity the detail carries.
+const ACTIVITY_DAYS: i64 = 60;
+
+/// The states `ticket` has been in, from its revisions in order: a new entry
+/// wherever the state differs from the one before, the last running to now.
+/// A state the rows hold that the feed has not caught up with yet is the
+/// last entry, from when the work item last changed.
+fn transitions(
+    states: &crate::model::StateCatalog,
+    ticket: &crate::model::Ticket,
+    revisions: &[&Revision],
+    now: Timestamp,
+) -> Vec<Transition> {
+    let mut entered: Vec<(String, Timestamp)> = Vec::new();
+    for revision in revisions {
+        let state = revision.state.as_deref().unwrap_or(&ticket.state);
+        if entered
+            .last()
+            .is_none_or(|(last, _)| !last.eq_ignore_ascii_case(state))
+        {
+            entered.push((state.to_owned(), revision.changed_at));
+        }
+    }
+    if let Some((last, at)) = entered.last()
+        && !last.eq_ignore_ascii_case(&ticket.state)
+    {
+        let at = (*at).max(ticket.changed_at);
+        entered.push((ticket.state.clone(), at));
+    }
+    let mut out = Vec::with_capacity(entered.len());
+    for (index, (state, from)) in entered.iter().enumerate() {
+        let to = entered.get(index + 1).map(|(_, at)| *at);
+        out.push(Transition {
+            category: category_of(states, &ticket.work_item_type, state).as_str(),
+            state: state.clone(),
+            from: from.to_rfc3339(),
+            to: to.map(Timestamp::to_rfc3339),
+            days: crate::signals::working_days(from.local_date(), to.unwrap_or(now).local_date()),
+        });
+    }
+    out
+}
+
+/// The meaningful events on the work item in the last sixty days, a day at
+/// a time: what quiet counts from (a state move, a comment, a person's
+/// reassignment), and its pull requests opening and closing.
+fn activity(
+    revisions: &[&Revision],
+    pull_requests: &[&crate::model::PullRequest],
+    now: Timestamp,
+) -> Vec<ActivityDay> {
+    let today = now.local_date();
+    let first = today - time::Duration::days(ACTIVITY_DAYS - 1);
+    let mut days: BTreeMap<time::Date, usize> = BTreeMap::new();
+    let mut note = |at: Timestamp| {
+        let day = at.local_date();
+        if day >= first && day <= today {
+            *days.entry(day).or_default() += 1;
+        }
+    };
+    let mut previous: Option<&Revision> = None;
+    for revision in revisions {
+        if crate::signals::meaningful(previous, revision) {
+            note(revision.changed_at);
+        }
+        previous = Some(revision);
+    }
+    for request in pull_requests {
+        for at in [request.created_at, request.closed_at]
+            .into_iter()
+            .flatten()
+        {
+            note(at);
+        }
+    }
+    days.into_iter()
+        .map(|(day, events)| ActivityDay {
+            date: day.to_string(),
+            events,
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -111,10 +220,20 @@ pub fn item_detail(shared: &Shared, id: i64) -> Option<ItemDetail> {
             .find(|repo| repo.id == repo_id)
             .map_or_else(|| repo_id.to_owned(), |repo| repo.name.clone())
     };
-    let pull_requests = row
+    let linked: Vec<&crate::model::PullRequest> = row
         .pull_requests
         .iter()
         .filter_map(|pr| data.pull_requests.iter().find(|request| request.id == *pr))
+        .collect();
+    let mut revisions: Vec<&Revision> = data
+        .revisions
+        .iter()
+        .filter(|revision| revision.work_item == id)
+        .collect();
+    revisions.sort_by_key(|revision| revision.revision);
+    let now = Timestamp::now();
+    let pull_requests = linked
+        .iter()
         .map(|request| PullRequestRef {
             id: request.id,
             repo: repo_name(&request.repo_id),
@@ -183,6 +302,8 @@ pub fn item_detail(shared: &Shared, id: i64) -> Option<ItemDetail> {
         children: family.children.iter().filter_map(reference).collect(),
         pull_requests,
         branches,
+        transitions: transitions(&data.states, ticket, &revisions, now),
+        activity: activity(&revisions, &linked, now),
         row,
     };
     drop(board);

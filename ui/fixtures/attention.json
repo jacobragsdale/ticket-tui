@@ -1,7 +1,7 @@
 {
   "format": "basis-ui-fixture/1",
   "operation_id": "get_attention",
-  "recorded_at": "2026-11-24T15:00:00Z",
+  "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "GET",
     "path": "/attention"
@@ -12,28 +12,28 @@
     "body": {
       "entries": [
         {
-          "item": 73001,
+          "item": 73005,
           "label": "In review 4d, 0 of 1 votes",
           "person": "Jordan Lee",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73001",
+          "subject": "73005",
           "until": null
         },
         {
-          "item": 73002,
-          "label": "In review 4d, 0 of 1 votes",
+          "item": 73006,
+          "label": "In review 3d, 0 of 1 votes",
           "person": "Jordan Lee",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73002",
+          "subject": "73006",
           "until": null
         },
         {
           "item": 73008,
-          "label": "Stuck 11d (past the 85th percentile, 8d)",
+          "label": "Stuck 10d (past the 85th percentile, 9d)",
           "person": "Avery Chen",
           "reason": "stuck",
           "rule": "is:stuck",
@@ -52,73 +52,13 @@
           "until": null
         },
         {
-          "item": 73008,
-          "label": "In review 5d, 0 of 1 votes",
-          "person": "Avery Chen",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "subject": "73008",
-          "until": null
-        },
-        {
-          "item": 73009,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "person": "Avery Chen",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73009",
-          "until": null
-        },
-        {
-          "item": 73009,
-          "label": "Quiet 10 working days",
-          "person": "Avery Chen",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73009",
-          "until": null
-        },
-        {
-          "item": 73010,
-          "label": "Stuck 9d (past the 85th percentile, 8d)",
-          "person": "Avery Chen",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73010",
-          "until": null
-        },
-        {
-          "item": 73010,
+          "item": 73013,
           "label": "Carried 2 sprints",
           "person": "Avery Chen",
           "reason": "carried",
           "rule": "state:@open carried:>=2",
           "status": "open",
-          "subject": "73010",
-          "until": null
-        },
-        {
-          "item": 73014,
-          "label": "Assigned 5d ago, never touched",
-          "person": "Avery Chen",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73014",
-          "until": null
-        },
-        {
-          "item": 73015,
-          "label": "Carried 2 sprints",
-          "person": "Avery Chen",
-          "reason": "carried",
-          "rule": "state:@open carried:>=2",
-          "status": "open",
-          "subject": "73015",
+          "subject": "73013",
           "until": null
         },
         {
@@ -143,7 +83,7 @@
         },
         {
           "item": 73027,
-          "label": "Stuck 14d (past the 85th percentile, 8d)",
+          "label": "Stuck 14d (past the 85th percentile, 9d)",
           "person": "Blake Okoro",
           "reason": "stuck",
           "rule": "is:stuck",
@@ -153,7 +93,7 @@
         },
         {
           "item": 73027,
-          "label": "Quiet 10 working days",
+          "label": "Quiet 8 working days",
           "person": "Blake Okoro",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
@@ -163,7 +103,7 @@
         },
         {
           "item": 73028,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
+          "label": "Stuck 11d (past the 85th percentile, 9d)",
           "person": "Blake Okoro",
           "reason": "stuck",
           "rule": "is:stuck",
@@ -173,82 +113,12 @@
         },
         {
           "item": 73028,
-          "label": "Carried 2 sprints",
-          "person": "Blake Okoro",
-          "reason": "carried",
-          "rule": "state:@open carried:>=2",
-          "status": "open",
-          "subject": "73028",
-          "until": null
-        },
-        {
-          "item": 73029,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "person": "Blake Okoro",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73029",
-          "until": null
-        },
-        {
-          "item": 73029,
-          "label": "Quiet 5 working days",
-          "person": "Blake Okoro",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73029",
-          "until": null
-        },
-        {
-          "item": 73029,
-          "label": "In review 5d, 0 of 1 votes",
+          "label": "In review 3d, 0 of 1 votes",
           "person": "Blake Okoro",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73029",
-          "until": null
-        },
-        {
-          "item": 73030,
-          "label": "Stuck 9d (past the 85th percentile, 8d)",
-          "person": "Blake Okoro",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73030",
-          "until": null
-        },
-        {
-          "item": 73030,
-          "label": "Quiet 5 working days",
-          "person": "Blake Okoro",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73030",
-          "until": null
-        },
-        {
-          "item": 73031,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "person": "Blake Okoro",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73031",
-          "until": null
-        },
-        {
-          "item": 73031,
-          "label": "Carried 2 sprints",
-          "person": "Blake Okoro",
-          "reason": "carried",
-          "rule": "state:@open carried:>=2",
-          "status": "open",
-          "subject": "73031",
+          "subject": "73028",
           "until": null
         },
         {
@@ -263,42 +133,12 @@
         },
         {
           "item": 73032,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "person": "Blake Okoro",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73032",
-          "until": null
-        },
-        {
-          "item": 73032,
-          "label": "Quiet 10 working days",
-          "person": "Blake Okoro",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73032",
-          "until": null
-        },
-        {
-          "item": 73032,
           "label": "Blocked",
           "person": "Blake Okoro",
           "reason": "blocked",
           "rule": "is:blocked state:@open",
           "status": "open",
           "subject": "73032",
-          "until": null
-        },
-        {
-          "item": 73034,
-          "label": "Assigned 5d ago, never touched",
-          "person": "Blake Okoro",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73034",
           "until": null
         },
         {
@@ -332,6 +172,16 @@
           "until": null
         },
         {
+          "item": 73045,
+          "label": "Carried 2 sprints",
+          "person": "Casey Nguyen",
+          "reason": "carried",
+          "rule": "state:@open carried:>=2",
+          "status": "open",
+          "subject": "73045",
+          "until": null
+        },
+        {
           "item": 73047,
           "label": "Carried 2 sprints",
           "person": "Casey Nguyen",
@@ -343,7 +193,7 @@
         },
         {
           "item": 73054,
-          "label": "Assigned 11d ago, never touched",
+          "label": "Assigned 10d ago, never touched",
           "person": "Casey Nguyen",
           "reason": "untouched",
           "rule": "is:untouched",
@@ -353,20 +203,10 @@
         },
         {
           "item": 73055,
-          "label": "Assigned 11d ago, never touched",
+          "label": "Assigned 10d ago, never touched",
           "person": "Casey Nguyen",
           "reason": "untouched",
           "rule": "is:untouched",
-          "status": "open",
-          "subject": "73055",
-          "until": null
-        },
-        {
-          "item": 73055,
-          "label": "Carried 2 sprints",
-          "person": "Casey Nguyen",
-          "reason": "carried",
-          "rule": "state:@open carried:>=2",
           "status": "open",
           "subject": "73055",
           "until": null
@@ -383,7 +223,7 @@
         },
         {
           "item": 73057,
-          "label": "Stuck 15d (past the 85th percentile, 8d)",
+          "label": "Stuck 10d (past the 85th percentile, 9d)",
           "person": "Dana Ruiz",
           "reason": "stuck",
           "rule": "is:stuck",
@@ -393,7 +233,7 @@
         },
         {
           "item": 73057,
-          "label": "Quiet 9 working days",
+          "label": "Quiet 5 working days",
           "person": "Dana Ruiz",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
@@ -402,33 +242,23 @@
           "until": null
         },
         {
-          "item": 73058,
-          "label": "Quiet 5 working days",
+          "item": 73057,
+          "label": "In review 5d, 0 of 1 votes",
           "person": "Dana Ruiz",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
+          "reason": "review",
+          "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73058",
+          "subject": "73057",
           "until": null
         },
         {
           "item": 73058,
-          "label": "In review 5d, 0 of 2 votes",
+          "label": "In review 3d, 0 of 2 votes",
           "person": "Dana Ruiz",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
           "subject": "73058",
-          "until": null
-        },
-        {
-          "item": 73059,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "person": "Dana Ruiz",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73059",
           "until": null
         },
         {
@@ -442,23 +272,33 @@
           "until": null
         },
         {
-          "item": 73059,
-          "label": "In review 4d, 0 of 1 votes",
-          "person": "Dana Ruiz",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "subject": "73059",
-          "until": null
-        },
-        {
-          "item": 73062,
+          "item": 73060,
           "label": "Carried 2 sprints",
           "person": "Dana Ruiz",
           "reason": "carried",
           "rule": "state:@open carried:>=2",
           "status": "open",
-          "subject": "73062",
+          "subject": "73060",
+          "until": null
+        },
+        {
+          "item": 73061,
+          "label": "Carried 2 sprints",
+          "person": "Dana Ruiz",
+          "reason": "carried",
+          "rule": "state:@open carried:>=2",
+          "status": "open",
+          "subject": "73061",
+          "until": null
+        },
+        {
+          "item": 73063,
+          "label": "Carried 2 sprints",
+          "person": "Dana Ruiz",
+          "reason": "carried",
+          "rule": "state:@open carried:>=2",
+          "status": "open",
+          "subject": "73063",
           "until": null
         },
         {
@@ -473,16 +313,6 @@
         },
         {
           "item": 73073,
-          "label": "Assigned 17d ago, never touched",
-          "person": "Dana Ruiz",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73073",
-          "until": null
-        },
-        {
-          "item": 73073,
           "label": "Assigned, in no sprint",
           "person": "Dana Ruiz",
           "reason": "unplanned",
@@ -493,57 +323,17 @@
         },
         {
           "item": 73074,
-          "label": "Stuck 9d (past the 85th percentile, 8d)",
+          "label": "Carried 2 sprints",
           "person": "Jordan Lee",
-          "reason": "stuck",
-          "rule": "is:stuck",
+          "reason": "carried",
+          "rule": "state:@open carried:>=2",
           "status": "open",
           "subject": "73074",
-          "until": null
-        },
-        {
-          "item": 73074,
-          "label": "Quiet 9 working days",
-          "person": "Jordan Lee",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73074",
-          "until": null
-        },
-        {
-          "item": 73075,
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "person": "Jordan Lee",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73075",
-          "until": null
-        },
-        {
-          "item": 73075,
-          "label": "Quiet 5 working days",
-          "person": "Jordan Lee",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73075",
-          "until": null
-        },
-        {
-          "item": 73075,
-          "label": "In review 5d, 0 of 1 votes",
-          "person": "Jordan Lee",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "subject": "73075",
           "until": null
         },
         {
           "item": 73081,
-          "label": "Assigned 11d ago, never touched",
+          "label": "Assigned 10d ago, never touched",
           "person": "Jordan Lee",
           "reason": "untouched",
           "rule": "is:untouched",
@@ -603,16 +393,6 @@
         },
         {
           "item": 73089,
-          "label": "Carried 2 sprints",
-          "person": "Unassigned",
-          "reason": "carried",
-          "rule": "state:@open carried:>=2",
-          "status": "open",
-          "subject": "73089",
-          "until": null
-        },
-        {
-          "item": 73089,
           "label": "In the sprint, nobody on it",
           "person": "Unassigned",
           "reason": "unowned",
@@ -632,88 +412,28 @@
           "until": null
         },
         {
-          "item": 73168,
-          "label": "Assigned 6d ago, never touched",
-          "person": "Avery Chen",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73168",
-          "until": null
-        },
-        {
-          "item": 73173,
-          "label": "Assigned 6d ago, never touched",
-          "person": "Blake Okoro",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73173",
-          "until": null
-        },
-        {
-          "item": 73176,
-          "label": "Assigned 9d ago, never touched",
-          "person": "Blake Okoro",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73176",
-          "until": null
-        },
-        {
-          "item": 73192,
-          "label": "Assigned 6d ago, never touched",
-          "person": "Blake Okoro",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73192",
-          "until": null
-        },
-        {
-          "item": 73204,
-          "label": "Assigned 9d ago, never touched",
-          "person": "Blake Okoro",
-          "reason": "untouched",
-          "rule": "is:untouched",
-          "status": "open",
-          "subject": "73204",
-          "until": null
-        },
-        {
-          "item": 73207,
-          "label": "Stuck 26d (past the 85th percentile, 8d)",
-          "person": "Casey Nguyen",
+          "item": 73208,
+          "label": "Stuck 20d (past the 85th percentile, 9d)",
+          "person": "Dana Ruiz",
           "reason": "stuck",
           "rule": "is:stuck",
           "status": "open",
-          "subject": "73207",
+          "subject": "73208",
           "until": null
         },
         {
-          "item": 73207,
-          "label": "Quiet 7 working days",
-          "person": "Casey Nguyen",
+          "item": 73208,
+          "label": "Quiet 20 working days",
+          "person": "Dana Ruiz",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
           "status": "open",
-          "subject": "73207",
-          "until": null
-        },
-        {
-          "item": 73207,
-          "label": "In review 7d, 0 of 1 votes",
-          "person": "Casey Nguyen",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "subject": "73207",
+          "subject": "73208",
           "until": null
         },
         {
           "item": 73209,
-          "label": "Stuck 26d (past the 85th percentile, 8d)",
+          "label": "Stuck 20d (past the 85th percentile, 9d)",
           "person": "Dana Ruiz",
           "reason": "stuck",
           "rule": "is:stuck",
@@ -723,7 +443,7 @@
         },
         {
           "item": 73209,
-          "label": "Quiet 23 working days",
+          "label": "Quiet 20 working days",
           "person": "Dana Ruiz",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
@@ -733,8 +453,8 @@
         },
         {
           "item": 73211,
-          "label": "Stuck 25d (past the 85th percentile, 8d)",
-          "person": "Blake Okoro",
+          "label": "Stuck 22d (past the 85th percentile, 9d)",
+          "person": "Casey Nguyen",
           "reason": "stuck",
           "rule": "is:stuck",
           "status": "open",
@@ -743,8 +463,8 @@
         },
         {
           "item": 73211,
-          "label": "Quiet 8 working days",
-          "person": "Blake Okoro",
+          "label": "Quiet 5 working days",
+          "person": "Casey Nguyen",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
           "status": "open",
@@ -752,188 +472,128 @@
           "until": null
         },
         {
-          "item": 73218,
-          "label": "Stuck 23d (past the 85th percentile, 8d)",
-          "person": "Casey Nguyen",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73218",
-          "until": null
-        },
-        {
-          "item": 73218,
-          "label": "Quiet 5 working days",
-          "person": "Casey Nguyen",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73218",
-          "until": null
-        },
-        {
-          "item": 73218,
-          "label": "In review 5d, 0 of 1 votes",
+          "item": 73211,
+          "label": "PR !816 failing",
           "person": "Casey Nguyen",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73218",
+          "subject": "73211",
           "until": null
         },
         {
-          "item": 73220,
-          "label": "Stuck 23d (past the 85th percentile, 8d)",
-          "person": "Dana Ruiz",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73220",
-          "until": null
-        },
-        {
-          "item": 73220,
-          "label": "Quiet 15 working days",
-          "person": "Dana Ruiz",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73220",
-          "until": null
-        },
-        {
-          "item": 73221,
-          "label": "Stuck 23d (past the 85th percentile, 8d)",
-          "person": "Dana Ruiz",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73221",
-          "until": null
-        },
-        {
-          "item": 73221,
-          "label": "Quiet 23 working days",
-          "person": "Dana Ruiz",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73221",
-          "until": null
-        },
-        {
-          "item": 73224,
-          "label": "Quiet 7 working days",
+          "item": 73212,
+          "label": "Stuck 22d (past the 85th percentile, 9d)",
           "person": "Avery Chen",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
+          "reason": "stuck",
+          "rule": "is:stuck",
           "status": "open",
-          "subject": "73224",
+          "subject": "73212",
           "until": null
         },
         {
-          "item": 73228,
-          "label": "Quiet 5 working days",
-          "person": "Blake Okoro",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73228",
-          "until": null
-        },
-        {
-          "item": 73228,
-          "label": "In review 5d, 0 of 1 votes",
-          "person": "Blake Okoro",
+          "item": 73212,
+          "label": "In review 3d, 0 of 1 votes",
+          "person": "Avery Chen",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73228",
+          "subject": "73212",
           "until": null
         },
         {
-          "item": 73233,
-          "label": "Quiet 7 working days",
+          "item": 73213,
+          "label": "Stuck 23d (past the 85th percentile, 9d)",
+          "person": "Blake Okoro",
+          "reason": "stuck",
+          "rule": "is:stuck",
+          "status": "open",
+          "subject": "73213",
+          "until": null
+        },
+        {
+          "item": 73213,
+          "label": "Quiet 17 working days",
           "person": "Blake Okoro",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
           "status": "open",
-          "subject": "73233",
+          "subject": "73213",
           "until": null
         },
         {
-          "item": 73239,
-          "label": "Quiet 5 working days",
+          "item": 73216,
+          "label": "Stuck 21d (past the 85th percentile, 9d)",
+          "person": "Dana Ruiz",
+          "reason": "stuck",
+          "rule": "is:stuck",
+          "status": "open",
+          "subject": "73216",
+          "until": null
+        },
+        {
+          "item": 73216,
+          "label": "Quiet 21 working days",
           "person": "Dana Ruiz",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
           "status": "open",
-          "subject": "73239",
+          "subject": "73216",
           "until": null
         },
         {
-          "item": 73239,
-          "label": "In review 8d, 0 of 1 votes",
-          "person": "Dana Ruiz",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "subject": "73239",
-          "until": null
-        },
-        {
-          "item": 73243,
-          "label": "Quiet 5 working days",
-          "person": "Dana Ruiz",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73243",
-          "until": null
-        },
-        {
-          "item": 73245,
+          "item": 73223,
           "label": "Carried 2 sprints",
-          "person": "Jordan Lee",
+          "person": "Avery Chen",
           "reason": "carried",
           "rule": "state:@open carried:>=2",
           "status": "open",
-          "subject": "73245",
+          "subject": "73223",
           "until": null
         },
         {
-          "item": 73245,
+          "item": 73230,
+          "label": "Quiet 5 working days",
+          "person": "Blake Okoro",
+          "reason": "quiet",
+          "rule": "state:@open quiet:>=5 is:started",
+          "status": "open",
+          "subject": "73230",
+          "until": null
+        },
+        {
+          "item": 73230,
           "label": "In review 5d, 0 of 1 votes",
-          "person": "Jordan Lee",
+          "person": "Blake Okoro",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73245",
+          "subject": "73230",
+          "until": null
+        },
+        {
+          "item": 73241,
+          "label": "Carried 2 sprints",
+          "person": "Dana Ruiz",
+          "reason": "carried",
+          "rule": "state:@open carried:>=2",
+          "status": "open",
+          "subject": "73241",
           "until": null
         },
         {
           "item": 73247,
           "label": "Quiet 5 working days",
-          "person": "Jordan Lee",
+          "person": "Dana Ruiz",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73247",
-          "until": null
-        },
-        {
-          "item": 73247,
-          "label": "In review 5d, 0 of 1 votes",
-          "person": "Jordan Lee",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
           "status": "open",
           "subject": "73247",
           "until": null
         },
         {
           "item": 73250,
-          "label": "Quiet 6 working days",
+          "label": "Quiet 8 working days",
           "person": "Dana Ruiz",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
@@ -942,91 +602,41 @@
           "until": null
         },
         {
-          "item": 73252,
-          "label": "Stuck 9d (past the 85th percentile, 8d)",
-          "person": "Dana Ruiz",
-          "reason": "stuck",
-          "rule": "is:stuck",
-          "status": "open",
-          "subject": "73252",
-          "until": null
-        },
-        {
-          "item": 73252,
-          "label": "Quiet 5 working days",
-          "person": "Dana Ruiz",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73252",
-          "until": null
-        },
-        {
-          "item": 73252,
-          "label": "In review 5d, 0 of 1 votes",
-          "person": "Dana Ruiz",
+          "item": 73253,
+          "label": "PR !820 failing",
+          "person": "Casey Nguyen",
           "reason": "review",
           "rule": "has:pr code:open,failing",
           "status": "open",
-          "subject": "73252",
+          "subject": "73253",
           "until": null
         },
         {
-          "item": 73254,
-          "label": "Quiet 7 working days",
-          "person": "Blake Okoro",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73254",
-          "until": null
-        },
-        {
-          "item": 73254,
-          "label": "In review 7d, 0 of 1 votes",
-          "person": "Blake Okoro",
-          "reason": "review",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "subject": "73254",
-          "until": null
-        },
-        {
-          "item": 73257,
-          "label": "Quiet 8 working days",
-          "person": "Blake Okoro",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73257",
-          "until": null
-        },
-        {
-          "item": 73258,
+          "item": 73255,
           "label": "Quiet 5 working days",
-          "person": "Casey Nguyen",
+          "person": "Avery Chen",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
           "status": "open",
-          "subject": "73258",
-          "until": null
-        },
-        {
-          "item": 73259,
-          "label": "Quiet 5 working days",
-          "person": "Casey Nguyen",
-          "reason": "quiet",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "subject": "73259",
+          "subject": "73255",
           "until": null
         },
         {
           "item": 73260,
-          "label": "Quiet 7 working days",
-          "person": "Casey Nguyen",
+          "label": "Quiet 5 working days",
+          "person": "Blake Okoro",
           "reason": "quiet",
           "rule": "state:@open quiet:>=5 is:started",
+          "status": "open",
+          "subject": "73260",
+          "until": null
+        },
+        {
+          "item": 73260,
+          "label": "PR !821 failing",
+          "person": "Blake Okoro",
+          "reason": "review",
+          "rule": "has:pr code:open,failing",
           "status": "open",
           "subject": "73260",
           "until": null
@@ -1043,7 +653,7 @@
         },
         {
           "item": null,
-          "label": "11 in progress, past the limit of 2",
+          "label": "9 in progress, past the limit of 2",
           "person": "Blake Okoro",
           "reason": "overLimit",
           "rule": "",
@@ -1053,36 +663,16 @@
         },
         {
           "item": null,
-          "label": "5 in progress, past the limit of 2",
-          "person": "Casey Nguyen",
-          "reason": "overLimit",
-          "rule": "",
-          "status": "open",
-          "subject": "person:Casey Nguyen",
-          "until": null
-        },
-        {
-          "item": null,
-          "label": "10 in progress, past the limit of 2",
+          "label": "9 in progress, past the limit of 2",
           "person": "Dana Ruiz",
           "reason": "overLimit",
           "rule": "",
           "status": "open",
           "subject": "person:Dana Ruiz",
           "until": null
-        },
-        {
-          "item": null,
-          "label": "4 in progress, past the limit of 2",
-          "person": "Jordan Lee",
-          "reason": "overLimit",
-          "rule": "",
-          "status": "open",
-          "subject": "person:Jordan Lee",
-          "until": null
         }
       ],
-      "open": 107
+      "open": 66
     }
   }
 }

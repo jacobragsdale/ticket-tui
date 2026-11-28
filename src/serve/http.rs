@@ -645,6 +645,14 @@ fn digest_answer(shared: &Shared, date: Option<&str>) -> super::insights::Digest
 }
 
 fn person_answer(shared: &Shared, name: &str) -> super::inbox::Person {
+    // The sprint takes the board's lock itself, so before this does.
+    let load = super::sprint::sprint(shared, None).and_then(|sprint| {
+        sprint.people.into_iter().find(|load| {
+            load.person
+                .as_deref()
+                .is_some_and(|person| person.eq_ignore_ascii_case(name))
+        })
+    });
     let board = shared.board.read().expect("board");
     let roster = roster(shared, &board.data);
     let now = crate::timestamp::Timestamp::now();
@@ -657,7 +665,10 @@ fn person_answer(shared: &Shared, name: &str) -> super::inbox::Person {
             now,
         },
     );
-    super::inbox::person(&board.data, &board.signals, entries, name, now)
+    super::inbox::Person {
+        load,
+        ..super::inbox::person(&board.data, &board.signals, entries, name, now)
+    }
 }
 
 fn today_answer(shared: &Shared) -> Value {

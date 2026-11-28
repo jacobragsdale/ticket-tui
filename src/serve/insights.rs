@@ -25,6 +25,11 @@ use crate::timestamp::Timestamp;
 
 /// Weeks of throughput the panel shows.
 const WEEKS: i64 = 6;
+/// Working days the cumulative flow covers.
+const FLOW_DAYS: usize = 30;
+/// The cycle-time histogram's last bucket, in working days: it holds this
+/// many and more.
+pub const CYCLE_CAP: u32 = 30;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,13 +53,51 @@ pub struct Insights {
     pub unowned: Vec<i64>,
     /// Open, started work with nothing done to it for the quiet days.
     pub quiet: Vec<i64>,
+    /// The last thirty working days, oldest first: the team's work items by
+    /// state category at the end of each, for a cumulative-flow diagram.
+    pub flow: Vec<FlowDay>,
+    /// Cycle time in working days over the finished work the percentiles are
+    /// taken over: one bucket a day from 0 to [`CYCLE_CAP`], the last holding
+    /// that many and more.
+    pub cycle: Vec<CycleBucket>,
 }
 
 #[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Week {
     /// The Monday it starts on, `YYYY-MM-DD`.
     pub start: String,
     pub finished: usize,
+    /// Work that first went in progress that week, by the revisions feed.
+    pub started: usize,
+    /// Work created that week.
+    pub created: usize,
+    /// The ids behind the three counts.
+    pub finished_ids: Vec<i64>,
+    pub started_ids: Vec<i64>,
+    pub created_ids: Vec<i64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct FlowDay {
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// Proposed, or a state no category names.
+    pub todo: usize,
+    /// In progress or resolved (in review).
+    pub doing: usize,
+    /// Completed, and finished on or after the window's first day, so the
+    /// band grows from what finished that day.
+    pub done: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CycleBucket {
+    /// Working days from start to finish; the last bucket is this many or
+    /// more.
+    pub days: u32,
+    pub count: usize,
+    pub ids: Vec<i64>,
 }
 
 fn monday_of(day: Date) -> Date {
@@ -79,6 +122,11 @@ pub fn insights(data: &Loaded, signals: &SignalSet, now: Timestamp) -> Insights 
         .map(|back| Week {
             start: (this_monday - time::Duration::weeks(back)).to_string(),
             finished: 0,
+            started: 0,
+            created: 0,
+            finished_ids: Vec::new(),
+            started_ids: Vec::new(),
+            created_ids: Vec::new(),
         })
         .collect();
     // The panel gives the real percentiles or none; past p85 uses the fixed
@@ -98,7 +146,10 @@ pub fn insights(data: &Loaded, signals: &SignalSet, now: Timestamp) -> Insights 
         carried_twice: Vec::new(),
         unowned: Vec::new(),
         quiet: Vec::new(),
+        flow: flow(data, today),
+        cycle: cycle(signals),
     };
+    let started_on = first_started(data);
     for ticket in &data.tickets {
         if signals::is_portfolio(&ticket.work_item_type) {
             continue;
@@ -111,7 +162,20 @@ pub fn insights(data: &Loaded, signals: &SignalSet, now: Timestamp) -> Insights 
             let week = monday_of(finished.local_date()).to_string();
             if let Some(slot) = weeks.iter_mut().find(|slot| slot.start == week) {
                 slot.finished += 1;
+                slot.finished_ids.push(id);
             }
+        }
+        if let Some(started) = started_on.get(&id) {
+            let week = monday_of(*started).to_string();
+            if let Some(slot) = weeks.iter_mut().find(|slot| slot.start == week) {
+                slot.started += 1;
+                slot.started_ids.push(id);
+            }
+        }
+        let week = monday_of(ticket.created_at.local_date()).to_string();
+        if let Some(slot) = weeks.iter_mut().find(|slot| slot.start == week) {
+            slot.created += 1;
+            slot.created_ids.push(id);
         }
         if !is_open(data, ticket) {
             continue;
@@ -136,7 +200,61 @@ pub fn insights(data: &Loaded, signals: &SignalSet, now: Timestamp) -> Insights 
             }
         }
     }
+    for week in &mut weeks {
+        week.finished_ids.sort_unstable();
+        week.started_ids.sort_unstable();
+        week.created_ids.sort_unstable();
+    }
     out.throughput = weeks;
+    out
+}
+
+/// The team's work by state category at the end of each of the last
+/// [`FLOW_DAYS`] working days, read from the revisions feed.
+fn flow(data: &Loaded, today: Date) -> Vec<FlowDay> {
+    let days = super::timeline::last_working_days(today, FLOW_DAYS);
+    let Some(first) = days.first().copied() else {
+        return Vec::new();
+    };
+    let mut out: Vec<FlowDay> = days
+        .iter()
+        .map(|day| FlowDay {
+            date: day.to_string(),
+            todo: 0,
+            doing: 0,
+            done: 0,
+        })
+        .collect();
+    for timeline in super::timeline::timelines(data, today).values() {
+        for (slot, day) in out.iter_mut().zip(&days) {
+            let Some(stand) = timeline.at(*day) else {
+                continue;
+            };
+            match stand.category {
+                StateCategory::Proposed | StateCategory::Unknown => slot.todo += 1,
+                StateCategory::InProgress | StateCategory::Resolved => slot.doing += 1,
+                StateCategory::Completed if stand.since >= first => slot.done += 1,
+                StateCategory::Completed | StateCategory::Removed => {}
+            }
+        }
+    }
+    out
+}
+
+/// The cycle-time histogram over what the percentiles are taken over.
+fn cycle(signals: &SignalSet) -> Vec<CycleBucket> {
+    let mut out: Vec<CycleBucket> = (0..=CYCLE_CAP)
+        .map(|days| CycleBucket {
+            days,
+            count: 0,
+            ids: Vec::new(),
+        })
+        .collect();
+    for (id, days) in &signals.cycle_times {
+        let slot = &mut out[usize::try_from((*days).min(CYCLE_CAP)).unwrap_or_default()];
+        slot.count += 1;
+        slot.ids.push(*id);
+    }
     out
 }
 
@@ -190,6 +308,18 @@ fn section(out: &mut String, data: &Loaded, title: &str, ids: &[i64]) {
 /// The work items whose state first moved into progress between `since` and
 /// `until`, from the revisions feed.
 fn started_between(data: &Loaded, since: Date, until: Date) -> Vec<i64> {
+    let mut ids: Vec<i64> = first_started(data)
+        .into_iter()
+        .filter(|(_, day)| *day >= since && *day <= until)
+        .map(|(id, _)| id)
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
+/// The day each work item's state first moved into progress, from the
+/// revisions feed (Epics, Features and Initiatives aside).
+fn first_started(data: &Loaded) -> HashMap<i64, Date> {
     let types: HashMap<i64, &crate::model::Ticket> = data
         .tickets
         .iter()
@@ -211,13 +341,7 @@ fn started_between(data: &Loaded, since: Date, until: Date) -> Vec<i64> {
             first.insert(revision.work_item, revision.changed_at.local_date());
         }
     }
-    let mut ids: Vec<i64> = first
-        .into_iter()
-        .filter(|(_, day)| *day >= since && *day <= until)
-        .map(|(id, _)| id)
-        .collect();
-    ids.sort_unstable();
-    ids
+    first
 }
 
 /// The work items moved into the current sprint between `since` and `until`,

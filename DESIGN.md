@@ -2088,7 +2088,7 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `GET /api/snapshot` | Every row, the people, areas, sprints (each with its bucket today), tags, each type's states, the sync status and the `[serve]` settings |
 | `GET /api/changes?since=SEQ` | The rows changed and the ids removed since `SEQ`, the sync status, and the notices (a refused edit, a failed pull) |
 | `POST /api/query` | `{query, showFinished, highlights}` in; the matching ids, whether they are ranked, how many finished rows were left out, each field's facet counts, the ids each highlight query matches, and each filter as a chip with the query it leaves when taken out |
-| `GET /api/items/{id}` | The row, its description and acceptance criteria as text, comments, history, family, pull requests and branches |
+| `GET /api/items/{id}` | The row, its description and acceptance criteria as text, comments, history, family, pull requests and branches; every state it has been in with its working days (`transitions`), and the days of the last sixty with meaningful events on it (`activity`), both from the revisions feed |
 | `POST /api/items/{id}/edit` | `{field, value, rev}`: one field, on the board at once and to Azure DevOps behind it; answers with the row and what undoes it |
 | `POST /api/bulk` | `{ids, field, value}`: the same field on many work items, each against the revision the board holds |
 | `POST /api/items/{id}/comment` | `{text}`, Markdown: a comment, queued (`204`); it lands as a notice and in the details |
@@ -2096,15 +2096,15 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `GET /api/attention` | Every Attention entry, with its reason in words, its rule, and whether it is open, acknowledged or snoozed |
 | `GET /api/today` | What is new to me (with who assigned it, when) and the pull requests waiting on me |
 | `POST /api/marks` | `{subject, kind, reason?, until?, clear?}`: acknowledge, snooze, mark seen or mute a work item (its id) or a person (`person:NAME`), or take the mark off |
-| `GET /api/views` | The saved views, shared with the TUI, each with its query, the board's choices, whether it is pinned, and how many open work items it lists now |
+| `GET /api/views` | The saved views, shared with the TUI, each with its query, the board's choices (`columns` and `summary` null when the view never set them), whether it is pinned, and how many open work items it lists now |
 | `PUT`, `DELETE /api/views/{name}` | Save a view (`{query, web}`) over whatever its body held, or delete it |
 | `POST /api/items/{id}/start` | Copy branch and start: assigns the item to me and, while it is still to do, moves it to its type's first in-progress state, the two writes one after the other through the queue; answers with the rows, the undo of both, and the branch name the TUI would use (`{id}-{slug}`) |
-| `GET /api/insights` | The team's flow, never a person's: cycle time's 50th, 70th and 85th percentiles over the last half year (none with fewer than ten finished), finished per week for six weeks, work in progress, and the ids of open work older than the 85th percentile, carried two sprints or more in the current one, unowned in it, and quiet |
+| `GET /api/insights` | The team's flow, never a person's: cycle time's 50th, 70th and 85th percentiles over the last half year (none with fewer than ten finished), finished per week for six weeks, work in progress, and the ids of open work older than the 85th percentile, carried two sprints or more in the current one, unowned in it, and quiet; each week's work started and created beside what finished, each with its ids; the last 30 working days' work by state category (`flow`); and cycle time's histogram, a bucket a working day to 30 and more (`cycle`), each with its ids |
 | `GET /api/digest` | The week holding `date` (today when left out) as Markdown: finished, started, added to the sprint after it began, open past the 85th percentile, carried twice, and the roster's short days of hours when a time system can say |
-| `GET /api/sprint` | One sprint, `path` or the current one: dates, working days left, how far behind an even pace, scope (planned, added after start, carried, carried 2+, removed), states (to do, doing, in review, done), each person's counts, Remaining Work and capacity for the days left less days off, the open work with no activity, the open leftovers of earlier sprints, and the sprints either side; every figure a list of ids. `404` when there is no current sprint |
+| `GET /api/sprint` | One sprint, `path` or the current one: dates, working days left, how far behind an even pace, scope (planned, added after start, carried, carried 2+, removed), states (to do, doing, in review, done), each person's counts, Remaining Work and capacity for the days left less days off, the open work with no activity, the open leftovers of earlier sprints, the sprints either side, and the burn-up: in the sprint and done at the end of each working day so far; every figure but the burn-up a list of ids. `404` when there is no current sprint |
 | `GET /api/inbox` | What changed since I last looked, one row per work item, newest first, each with its changes and whether it is unread, and the server's clock |
 | `POST /api/inbox` | `{item, action}`, the action `read`, `unread`, `done`, `snooze`, `mute` or `unmute`; `204` |
-| `GET /api/person` | `name`'s page: the work they hold (open, or finished since the working day before), their Attention entries, and what changed on it since the start of the working day before |
+| `GET /api/person` | `name`'s page: the work they hold (open, or finished since the working day before), their Attention entries, what changed on it since the start of the working day before, and their row of the current sprint's figures (`load`), null without one or when they are not in it |
 | `GET /api/hours` | Hours by person and day: required, logged, and proposed. `person` is `me`, `team` (the roster, the default) or a name; `range=week` is this week's Monday to Friday, else `from` and `to`, two working weeks to today when left out, at most 31 days |
 | `POST /api/hours` | For me only: `{action: "log", date, task, hours}` sets one work item's hours on one day (`0` removes them), `{action: "accept", dates}` logs the proposals for those days, `{action: "copyYesterday", date}` logs the working day before's entries on `date`; `204`, or `422 hours-refused` with the time system's error |
 | `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
@@ -2263,7 +2263,9 @@ density, how long finished work stays on a board, and highlight rules — a
 query and a colour, the server answering which rows each matches — which mark
 a row with a bar in that colour. Every choice is in the address, as
 `order`, `fields`, `density`, `done` and `hl`, and in a saved view's `web`
-part. The query's filters show as chips under the query box; a chip's `×`
+part, which also takes a `matrix` layout, the field a board's or a matrix's
+columns are by (`columns`), and `summary`; `order` is any short string the
+page chooses, such as `age:asc`. The query's filters show as chips under the query box; a chip's `×`
 sets the text to the query the server says it leaves, so text and chips are
 one filter and the page never takes a query apart.
 
@@ -2331,10 +2333,16 @@ core.hooksPath` after it, and the page's checks by hand.
 `ui/fixtures/` holds answers recorded from `serve` over a synthetic team
 database, which fixture mode and the page's route tests answer from:
 `python3 scripts/serve_fixtures.py` after `cargo build` records them again,
-then `vp check --fix` in `ui/` formats them. `scripts/seed_team_db.py` makes
-that database on its own — a manager and four developers in three areas, two-
-week sprints around a given day, pull requests, every name made up — for
-looking at the board: `--database team.sqlite3 serve --no-sync`.
+seeding for today since the server reads the real clock, then `vp check
+--fix` in `ui/` formats them. `scripts/seed_team_db.py` makes that database on
+its own — a manager and four developers in three areas, two-week sprints
+around a given day (`--today`, today unless given), pull requests, every name
+made up — for looking at the board: `--database team.sqlite3 serve
+--no-sync`. Its revisions feed replays to each row: work is filed into the
+backlog and moved into a sprint the morning it starts (a few a day or two
+late), carried work moves on through each sprint it sat in, and finished work
+finishes inside its sprint after a few working days or, now and then, weeks,
+so the burn-up, the flow and the histograms have a history to draw.
 
 ### Sprint, Inbox and a person's page
 
@@ -2353,6 +2361,13 @@ opens its list below, which starts on the sprint's work with no activity, and
 the open leftovers of earlier sprints are one click away. Epics, Features and
 Initiatives are left out. The classic sprint board is Items with
 `iteration:@current`.
+
+The burn-up is one point a working day from the start through today (or the
+finish): the work items in the sprint at the end of that day, and how many of
+them were done, read from the revisions feed by the rule the state counts
+use, so a running sprint's last point is their total and their done. A sprint
+that is over ends on its finish as it stood then, which can differ from today's
+counts for work moved out or finished since.
 
 **Inbox** is what changed since I last looked, one row per work item, built
 from the revisions feed and the pull requests the sync reads, so it fills
@@ -2380,7 +2395,13 @@ plus.
 team's flow on one panel: cycle time's percentiles, what finished each of the
 last six weeks under this week's figure, what is in progress, and four links
 to Items listing the exceptions — older than the 85th percentile, carried 2+,
-unowned in the sprint, quiet. It counts the team, never ranks a person, and
+unowned in the sprint, quiet. Its answer also holds what each week started
+(first in progress, by the revisions feed) and created, a cumulative flow over
+the last 30 working days — to do, doing (resolved too), and done, counting
+only what finished from the window's first day so the band grows from there —
+and cycle time's histogram over the work the percentiles are taken over, one
+bucket a working day from 0 to 30, the last holding 30 and more. Epics,
+Features and Initiatives are left out of all of it. It counts the team, never ranks a person, and
 draws no velocity chart or burndown, which the plan leaves to Azure DevOps.
 
 **Weekly digest**, a button on Today, is the week in Markdown to paste into a

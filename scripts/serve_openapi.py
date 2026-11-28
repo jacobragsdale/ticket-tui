@@ -106,11 +106,20 @@ S["PullRequestRef"] = obj("PullRequestRef", {
     "createdBy": STR, "votes": array(ref("Vote")), "build": nullable("string"),
 })
 S["BranchRef"] = obj("BranchRef", {"repo": STR, "name": STR})
+S["Transition"] = obj("Transition", {
+    "state": STR, "category": ref("StateCategory"), "from": TIME, "to": {"anyOf": [TIME, {"type": "null"}]},
+    "days": {"type": "integer", "description": "Working days in the state, to `to` or to now"},
+})
+S["Transition"]["description"] = "One state the work item has been in, from the revisions feed; `to` is null for the state it is in now"
+S["ActivityDay"] = obj("ActivityDay", {"date": STR, "events": INT})
+S["ActivityDay"]["description"] = ("A day of the last 60 with meaningful events on the work item (a state move, a comment, a "
+                                   "person's reassignment, a pull request opened or closed); days with none are left out")
 S["ItemDetail"] = obj("ItemDetail", {
     "row": ref("Row"), "description": STR, "acceptanceCriteria": STR, "descriptionMarkdown": STR,
     "acceptanceCriteriaMarkdown": STR, "detailsLoading": BOOL,
     "comments": array(ref("Comment")), "history": array(ref("Change")), "ancestors": array(ref("ItemRef")),
     "children": array(ref("ItemRef")), "pullRequests": array(ref("PullRequestRef")), "branches": array(ref("BranchRef")),
+    "transitions": array(ref("Transition")), "activity": array(ref("ActivityDay")),
 })
 S["Field"] = enum("Field", ["state", "title", "assignee", "priority", "tags", "iteration", "area", "description",
                            "acceptanceCriteria"])
@@ -145,16 +154,25 @@ S["MarkBody"] = obj("MarkBody", {
     "clear": BOOL,
 }, required=["subject", "kind"])
 S["Highlight"] = obj("Highlight", {"query": STR, "tone": enum("Tone", ["warning", "destructive", "info", "success"])})
-S["WebView"] = {
-    "title": "WebView", "type": "object",
-    "properties": {
-        "layout": enum("ViewLayout", ["list", "board"]), "group": STR, "order": STR, "fields": array(STR),
-        "density": enum("Density", ["comfortable", "compact"]), "doneDays": INT, "pinned": BOOL,
-        "highlights": array(ref("Highlight")), "area": STR,
-    },
+WEB_VIEW = {
+    "layout": enum("ViewLayout", ["list", "board", "matrix"]), "group": STR,
+    "order": {"type": "string", "description": "Any short string the page chooses, such as `age:asc`"},
+    "fields": array(STR),
+    "density": enum("Density", ["comfortable", "compact"]), "doneDays": INT, "pinned": BOOL,
+    "highlights": array(ref("Highlight")), "area": STR,
+    "columns": {"type": ["string", "null"], "description": "The field a board's or a matrix's columns are by"},
+    "summary": nullable("boolean"),
+}
+S["WebView"] = {"title": "WebView", "type": "object", "properties": WEB_VIEW}
+# A listed view always carries `columns` and `summary`, null when it never set them, which keeps the generated mock
+# within what TypeScript can type: each optional property is a spread of two shapes.
+S["SavedWebView"] = {
+    "title": "SavedWebView", "type": "object", "properties": WEB_VIEW, "required": ["columns", "summary"],
+    "description": "A saved view's `web` part as the board stored it, `columns` and `summary` null when it never set them",
 }
 S["View"] = obj("View", {
-    "name": STR, "query": STR, "web": {"anyOf": [ref("WebView"), {"type": "null"}]}, "pinned": BOOL, "count": INT,
+    "name": STR, "query": STR, "web": {"anyOf": [ref("SavedWebView"), {"type": "null"}]}, "pinned": BOOL,
+    "count": INT,
 })
 S["ViewBody"] = obj("ViewBody", {"query": STR, "web": ref("WebView")}, required=["query"])
 NUMBER = {"type": "number"}
@@ -166,12 +184,15 @@ S["PersonLoad"] = obj("PersonLoad", {
     "capacity": nullable("number"), "daysOff": INT,
 })
 S["SprintLink"] = obj("SprintLink", {"path": STR, "name": STR})
+S["BurnupDay"] = obj("BurnupDay", {"date": STR, "scope": INT, "done": INT})
+S["BurnupDay"]["description"] = ("One working day of the sprint: the work items in it at the end of the day, and how many "
+                                 "of them were done")
 S["Sprint"] = obj("Sprint", {
     "path": STR, "name": STR, "start": nullable("string"), "finish": nullable("string"),
     "bucket": nullable("string"), "previous": nullable("string"), "next": nullable("string"),
     "daysLeft": INT, "workingDays": INT, "trailing": INT, "scope": ref("SprintScope"), "states": ref("SprintStates"),
     "people": array(ref("PersonLoad")), "noActivity": IDS, "leftovers": IDS, "capacityKnown": BOOL,
-    "sprints": array(ref("SprintLink")),
+    "sprints": array(ref("SprintLink")), "burnup": array(ref("BurnupDay")),
 })
 S["ChangeKind"] = enum("ChangeKind", ["state", "assigned", "sprint", "comments", "prOpened", "prClosed"])
 S["ItemChange"] = obj("ItemChange", {"item": INT, "at": STR, "by": nullable("string"), "kind": ref("ChangeKind"), "text": STR})
@@ -182,14 +203,26 @@ S["InboxAction"] = obj("InboxAction", {
 })
 S["Person"] = obj("Person", {
     "person": STR, "items": IDS, "attention": array(ref("AttentionEntry")), "changes": array(ref("ItemChange")),
-    "since": STR,
+    "since": STR, "load": {"anyOf": [ref("PersonLoad"), {"type": "null"}]},
 })
 S["StartResult"] = obj("StartResult", {"rows": array(ref("Row")), "undo": array(ref("Undo")), "branch": STR})
-S["Week"] = obj("Week", {"start": STR, "finished": INT})
+S["Week"] = obj("Week", {
+    "start": STR, "finished": INT, "started": INT, "created": INT, "finishedIds": IDS, "startedIds": IDS,
+    "createdIds": IDS,
+})
+S["FlowDay"] = obj("FlowDay", {"date": STR, "todo": INT, "doing": INT, "done": INT})
+S["FlowDay"]["description"] = ("The team's work items by state category at the end of one working day; `doing` holds "
+                               "resolved work too, and `done` only what finished on or after the window's first day")
+S["CycleBucket"] = obj("CycleBucket", {"days": INT, "count": INT, "ids": IDS})
+S["CycleBucket"]["description"] = ("Finished work whose cycle time was `days` working days; the last bucket, 30, holds "
+                                   "30 and more")
 S["Insights"] = obj("Insights", {
     "cycleP50": nullable("integer"), "cycleP70": nullable("integer"), "cycleP85": nullable("integer"),
     "finishedCounted": INT, "throughput": array(ref("Week")), "inProgress": INT, "pastP85": IDS,
     "carriedTwice": IDS, "unowned": IDS, "quiet": IDS,
+    "flow": {**array(ref("FlowDay")), "description": "The last 30 working days, oldest first"},
+    "cycle": {**array(ref("CycleBucket")),
+              "description": "Cycle time in working days, one bucket a day from 0 to 30, the last holding 30 and more"},
 })
 S["Digest"] = obj("Digest", {"since": STR, "until": STR, "markdown": STR})
 S["HourEntry"] = obj("HourEntry", {"id": STR, "task": INT, "hours": {"type": "number"}})

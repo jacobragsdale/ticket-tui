@@ -32,6 +32,7 @@ pub mod marks;
 pub mod openapi;
 pub mod query;
 pub mod sprint;
+pub mod timeline;
 pub mod views;
 pub mod writes;
 

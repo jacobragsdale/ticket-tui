@@ -46,6 +46,18 @@ pub struct SprintJson {
     pub capacity_known: bool,
     /// The sprints the page's arrows move between.
     pub sprints: Vec<SprintLink>,
+    /// One point a working day from the start through the earlier of today
+    /// and the finish: how many work items were in the sprint at the end of
+    /// that day and how many of those were done. Empty without dates.
+    pub burnup: Vec<BurnupDay>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct BurnupDay {
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    pub scope: usize,
+    pub done: usize,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -186,6 +198,49 @@ fn days_off(capacity: Option<&SprintCapacity>, person: Option<&str>, from: Date,
 fn inclusive_working_days(from: Date, to: Date) -> u32 {
     from.previous_day()
         .map_or(0, |before| signals::working_days(before, to))
+}
+
+/// The sprint's burn-up from `start` to `until`: each working day, the work
+/// items in the sprint at its end (Epics, Features and Initiatives aside, and
+/// removed work aside, as the state counts leave it out) and how many of them
+/// stood in a Completed state.
+///
+/// Each day is read from the same population and the same rule the state
+/// counts use, and a timeline ends on today as the work item is now, so a
+/// sprint still running ends on `scope` = the state counts' total and `done`
+/// = their done. A sprint that is over ends on its finish, read from the
+/// revisions feed: work moved out of it or finished after that day is counted
+/// as it stood then, so its last point can differ from today's counts.
+fn burnup(data: &Loaded, path: &str, start: Date, until: Date, today: Date) -> Vec<BurnupDay> {
+    let days = super::timeline::working_days_from(start, until);
+    if days.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<BurnupDay> = days
+        .iter()
+        .map(|day| BurnupDay {
+            date: day.to_string(),
+            scope: 0,
+            done: 0,
+        })
+        .collect();
+    for timeline in super::timeline::timelines(data, today).values() {
+        for (slot, day) in out.iter_mut().zip(&days) {
+            let Some(stand) = timeline.at(*day) else {
+                continue;
+            };
+            if !stand.iteration.eq_ignore_ascii_case(path)
+                || stand.category == StateCategory::Removed
+            {
+                continue;
+            }
+            slot.scope += 1;
+            if stand.category == StateCategory::Completed {
+                slot.done += 1;
+            }
+        }
+    }
+    out
 }
 
 /// The sprint at `path`, or the current one.
@@ -361,6 +416,10 @@ pub fn sprint(shared: &Shared, path: Option<&str>) -> Option<SprintJson> {
         let expected =
             (total as f64 * f64::from(elapsed) / f64::from(json.working_days)).round() as usize;
         json.trailing = u32::try_from(expected.saturating_sub(json.states.done.len())).unwrap_or(0);
+    }
+
+    if let (Some(start), Some(finish)) = (start, finish) {
+        json.burnup = burnup(data, &path, start, finish.min(today), today);
     }
 
     // Everyone with capacity is a row, whether or not they hold work.

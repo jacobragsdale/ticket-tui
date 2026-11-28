@@ -7,13 +7,15 @@
 import * as zod from 'zod';
 import { AttentionEntry } from './attentionEntry.zod.ts';
 import { ItemChange } from './itemChange.zod.ts';
+import { PersonLoad } from './personLoad.zod.ts';
 
 export const Person = zod.object({
   "person": zod.string(),
   "items": zod.array(zod.int()),
   "attention": zod.array(AttentionEntry),
   "changes": zod.array(ItemChange),
-  "since": zod.string()
+  "since": zod.string(),
+  "load": zod.union([PersonLoad,zod.null()])
 });
 
 export type Person = zod.input<typeof Person>;

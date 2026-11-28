@@ -1,7 +1,7 @@
 {
   "format": "basis-ui-fixture/1",
   "operation_id": "get_person",
-  "recorded_at": "2026-11-24T15:00:00Z",
+  "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "GET",
     "path": "/person"
@@ -12,8 +12,9 @@
     "body": {
       "person": "Avery Chen",
       "items": [
-        73008, 73009, 73010, 73011, 73012, 73013, 73014, 73015, 73025, 73026, 73161, 73163, 73168,
-        73184, 73186, 73212, 73216, 73223, 73224, 73226
+        73008, 73009, 73010, 73011, 73012, 73013, 73014, 73015, 73022, 73025, 73026, 73168, 73181,
+        73183, 73190, 73198, 73200, 73210, 73212, 73214, 73215, 73221, 73223, 73225, 73226, 73227,
+        73255, 73256
       ],
       "attention": [
         {
@@ -21,7 +22,7 @@
           "item": 73008,
           "person": "Avery Chen",
           "reason": "stuck",
-          "label": "Stuck 11d (past the 85th percentile, 8d)",
+          "label": "Stuck 10d (past the 85th percentile, 9d)",
           "rule": "is:stuck",
           "status": "open",
           "until": null
@@ -37,68 +38,8 @@
           "until": null
         },
         {
-          "subject": "73008",
-          "item": 73008,
-          "person": "Avery Chen",
-          "reason": "review",
-          "label": "In review 5d, 0 of 1 votes",
-          "rule": "has:pr code:open,failing",
-          "status": "open",
-          "until": null
-        },
-        {
-          "subject": "73009",
-          "item": 73009,
-          "person": "Avery Chen",
-          "reason": "stuck",
-          "label": "Stuck 10d (past the 85th percentile, 8d)",
-          "rule": "is:stuck",
-          "status": "open",
-          "until": null
-        },
-        {
-          "subject": "73009",
-          "item": 73009,
-          "person": "Avery Chen",
-          "reason": "quiet",
-          "label": "Quiet 10 working days",
-          "rule": "state:@open quiet:>=5 is:started",
-          "status": "open",
-          "until": null
-        },
-        {
-          "subject": "73010",
-          "item": 73010,
-          "person": "Avery Chen",
-          "reason": "stuck",
-          "label": "Stuck 9d (past the 85th percentile, 8d)",
-          "rule": "is:stuck",
-          "status": "open",
-          "until": null
-        },
-        {
-          "subject": "73010",
-          "item": 73010,
-          "person": "Avery Chen",
-          "reason": "carried",
-          "label": "Carried 2 sprints",
-          "rule": "state:@open carried:>=2",
-          "status": "open",
-          "until": null
-        },
-        {
-          "subject": "73014",
-          "item": 73014,
-          "person": "Avery Chen",
-          "reason": "untouched",
-          "label": "Assigned 5d ago, never touched",
-          "rule": "is:untouched",
-          "status": "open",
-          "until": null
-        },
-        {
-          "subject": "73015",
-          "item": 73015,
+          "subject": "73013",
+          "item": 73013,
           "person": "Avery Chen",
           "reason": "carried",
           "label": "Carried 2 sprints",
@@ -127,21 +68,41 @@
           "until": null
         },
         {
-          "subject": "73168",
-          "item": 73168,
+          "subject": "73212",
+          "item": 73212,
           "person": "Avery Chen",
-          "reason": "untouched",
-          "label": "Assigned 6d ago, never touched",
-          "rule": "is:untouched",
+          "reason": "stuck",
+          "label": "Stuck 22d (past the 85th percentile, 9d)",
+          "rule": "is:stuck",
           "status": "open",
           "until": null
         },
         {
-          "subject": "73224",
-          "item": 73224,
+          "subject": "73212",
+          "item": 73212,
+          "person": "Avery Chen",
+          "reason": "review",
+          "label": "In review 3d, 0 of 1 votes",
+          "rule": "has:pr code:open,failing",
+          "status": "open",
+          "until": null
+        },
+        {
+          "subject": "73223",
+          "item": 73223,
+          "person": "Avery Chen",
+          "reason": "carried",
+          "label": "Carried 2 sprints",
+          "rule": "state:@open carried:>=2",
+          "status": "open",
+          "until": null
+        },
+        {
+          "subject": "73255",
+          "item": 73255,
           "person": "Avery Chen",
           "reason": "quiet",
-          "label": "Quiet 7 working days",
+          "label": "Quiet 5 working days",
           "rule": "state:@open quiet:>=5 is:started",
           "status": "open",
           "until": null
@@ -159,28 +120,52 @@
       ],
       "changes": [
         {
-          "item": 73015,
-          "at": "2026-11-26T11:30:00Z",
-          "by": "Jordan Lee",
-          "kind": "sprint",
-          "text": "Sprint 23"
+          "item": 73225,
+          "at": "2026-11-26T10:04:00Z",
+          "by": "Avery Chen",
+          "kind": "state",
+          "text": "Doing \u2192 Done"
+        },
+        {
+          "item": 73225,
+          "at": "2026-11-26T10:04:00Z",
+          "by": null,
+          "kind": "prClosed",
+          "text": "merged: 73225 Cache settlement job"
         },
         {
           "item": 73010,
-          "at": "2026-12-09T08:36:00Z",
-          "by": "Jordan Lee",
-          "kind": "sprint",
-          "text": "Sprint 24"
+          "at": "2026-11-26T15:00:00Z",
+          "by": "Avery Chen",
+          "kind": "prOpened",
+          "text": "73010 Reconcile settlement job"
         },
         {
-          "item": 73015,
-          "at": "2026-12-10T11:30:00Z",
-          "by": "Jordan Lee",
-          "kind": "sprint",
-          "text": "Sprint 24"
+          "item": 73022,
+          "at": "2026-11-26T15:59:00Z",
+          "by": "Avery Chen",
+          "kind": "state",
+          "text": "Doing \u2192 Done"
+        },
+        {
+          "item": 73022,
+          "at": "2026-11-26T15:59:00Z",
+          "by": null,
+          "kind": "prClosed",
+          "text": "merged: 73022 Rework position loader"
         }
       ],
-      "since": "2026-11-26T00:00:00Z"
+      "since": "2026-11-26T00:00:00Z",
+      "load": {
+        "person": "Avery Chen",
+        "todo": 8,
+        "doing": 0,
+        "review": 3,
+        "done": 5,
+        "remaining": 40.0,
+        "capacity": 36.0,
+        "daysOff": 0
+      }
     }
   }
 }

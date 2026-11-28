@@ -5,6 +5,8 @@
  * OpenAPI spec version: 1
  */
 import * as zod from 'zod';
+import { CycleBucket } from './cycleBucket.zod.ts';
+import { FlowDay } from './flowDay.zod.ts';
 import { Week } from './week.zod.ts';
 
 export const Insights = zod.object({
@@ -17,7 +19,9 @@ export const Insights = zod.object({
   "pastP85": zod.array(zod.int()),
   "carriedTwice": zod.array(zod.int()),
   "unowned": zod.array(zod.int()),
-  "quiet": zod.array(zod.int())
+  "quiet": zod.array(zod.int()),
+  "flow": zod.array(FlowDay).describe('The last 30 working days, oldest first'),
+  "cycle": zod.array(CycleBucket).describe('Cycle time in working days, one bucket a day from 0 to 30, the last holding 30 and more')
 });
 
 export type Insights = zod.input<typeof Insights>;

@@ -297,6 +297,9 @@ pub struct Person {
     /// What changed on their work since the start of the working day before.
     pub changes: Vec<Change>,
     pub since: String,
+    /// Their row of the current sprint's by-person figures; none without a
+    /// current sprint or when they are not in it.
+    pub load: Option<super::sprint::PersonLoad>,
 }
 
 /// One person's page.
@@ -349,5 +352,6 @@ pub fn person(
             .collect(),
         changes,
         since: since.to_rfc3339(),
+        load: None,
     }
 }

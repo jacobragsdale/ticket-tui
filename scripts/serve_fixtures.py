@@ -4,7 +4,9 @@
     cargo build && python3 scripts/serve_fixtures.py
 
 Seeds the synthetic team database (scripts/seed_team_db.py, its calendar
-fixed at --today) under target/, runs the debug binary's `serve` over it
+around --today, today unless given: the server reads the real clock, so a
+seed for another day ends its burn-up and flow on days with nothing in them)
+under target/, runs the debug binary's `serve` over it
 offline, and writes one fixture a request into ui/fixtures/, in basis-ui's
 record format, which `vp dev`'s fixture mode and the page's route tests answer
 from. Fixture mode does not match a POST body, so one query answers them all.
@@ -12,6 +14,7 @@ Stdlib only.
 """
 
 import argparse
+import datetime as dt
 import json
 import subprocess
 import sys
@@ -35,7 +38,8 @@ def call(port: int, method: str, path: str, body=None):
         return response.status, json.load(response)
 
 
-def record(name: str, operation: str, method: str, path: str, status: int, answer, *, query=None, body=None):
+def record(name: str, operation: str, method: str, path: str, status: int, answer, *, query=None, body=None,
+           today: str):
     request = {"method": method, "path": path}
     if query:
         request["query"] = query
@@ -44,7 +48,7 @@ def record(name: str, operation: str, method: str, path: str, status: int, answe
     fixture = {
         "format": "basis-ui-fixture/1",
         "operation_id": operation,
-        "recorded_at": "2026-11-24T15:00:00Z",
+        "recorded_at": f"{today}T15:00:00Z",
         "request": request,
         "response": {"status": status, "media_type": "application/json", "body": answer},
     }
@@ -54,9 +58,13 @@ def record(name: str, operation: str, method: str, path: str, status: int, answe
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--today", default="2026-11-24")
+    parser.add_argument("--today", default=dt.date.today().isoformat())
     parser.add_argument("--port", type=int, default=8799)
     args = parser.parse_args()
+
+    def keep(*arguments, **options):
+        record(*arguments, **options, today=args.today)
+
     database = ROOT / "target" / "fixtures" / "team.sqlite3"
     database.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "seed_team_db.py"), str(database), "--force",
@@ -70,34 +78,35 @@ def main() -> int:
     try:
         time.sleep(1.5)
         status, snapshot = call(args.port, "GET", "/snapshot")
-        record("snapshot", "get_snapshot", "GET", "/snapshot", status, snapshot)
+        keep("snapshot", "get_snapshot", "GET", "/snapshot", status, snapshot)
         seq = snapshot["seq"]
         status, changes = call(args.port, "GET", f"/changes?since={seq}")
-        record("changes", "get_changes", "GET", "/changes", status, changes, query={"since": [str(seq)]})
+        keep("changes", "get_changes", "GET", "/changes", status, changes, query={"since": [str(seq)]})
         body = {"query": "assignee:@me", "showFinished": False}
         status, matched = call(args.port, "POST", "/query", body)
-        record("query", "query_items", "POST", "/query", status, matched, body=body)
+        keep("query", "query_items", "POST", "/query", status, matched, body=body)
         status, attention = call(args.port, "GET", "/attention")
-        record("attention", "get_attention", "GET", "/attention", status, attention)
+        keep("attention", "get_attention", "GET", "/attention", status, attention)
         status, today = call(args.port, "GET", "/today")
-        record("today", "get_today", "GET", "/today", status, today)
+        keep("today", "get_today", "GET", "/today", status, today)
         status, views = call(args.port, "GET", "/views")
-        record("views", "list_views", "GET", "/views", status, views)
+        keep("views", "list_views", "GET", "/views", status, views)
         status, sprint = call(args.port, "GET", "/sprint")
-        record("sprint", "get_sprint", "GET", "/sprint", status, sprint)
+        keep("sprint", "get_sprint", "GET", "/sprint", status, sprint)
         status, inbox = call(args.port, "GET", "/inbox")
-        record("inbox", "get_inbox", "GET", "/inbox", status, inbox)
+        keep("inbox", "get_inbox", "GET", "/inbox", status, inbox)
         status, person = call(args.port, "GET", "/person?name=Avery+Chen")
-        record("person", "get_person", "GET", "/person", status, person)
+        keep("person", "get_person", "GET", "/person", status, person)
         status, insights = call(args.port, "GET", "/insights")
-        record("insights", "get_insights", "GET", "/insights", status, insights)
+        keep("insights", "get_insights", "GET", "/insights", status, insights)
         status, digest = call(args.port, "GET", "/digest?date=2026-11-24")
-        record("digest", "get_digest", "GET", "/digest", status, digest)
+        keep("digest", "get_digest", "GET", "/digest", status, digest)
         status, hours = call(args.port, "GET", "/hours?person=me&range=week")
-        record("hours", "get_hours", "GET", "/hours", status, hours)
-        doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"])
+        keep("hours", "get_hours", "GET", "/hours", status, hours)
+        doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"]
+                     and row["type"] not in ("Epic", "Feature", "Initiative"))
         status, item = call(args.port, "GET", f"/items/{doing['id']}")
-        record("item", "get_item", "GET", f"/items/{doing['id']}", status, item)
+        keep("item", "get_item", "GET", f"/items/{doing['id']}", status, item)
     finally:
         server.terminate()
         server.wait()

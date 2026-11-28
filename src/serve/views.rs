@@ -58,11 +58,28 @@ pub fn list(shared: &Shared) -> Vec<ViewJson> {
                 name: name.clone(),
                 query: query_text,
                 pinned: body["web"]["pinned"].as_bool().unwrap_or(false),
-                web: body.get("web").cloned().unwrap_or(Value::Null),
+                web: listed_web(body.get("web")),
                 count,
             }
         })
         .collect()
+}
+
+/// A view's `web` part as the list answers it: as stored, with `columns`
+/// and `summary` null when the board never set them, or `null` for a view
+/// only the TUI has saved.
+fn listed_web(web: Option<&Value>) -> Value {
+    match web {
+        Some(Value::Object(fields)) => {
+            let mut fields = fields.clone();
+            for key in ["columns", "summary"] {
+                fields.entry(key).or_insert(Value::Null);
+            }
+            Value::Object(fields)
+        }
+        Some(other) => other.clone(),
+        None => Value::Null,
+    }
 }
 
 /// Saves one view, over whatever its body held.

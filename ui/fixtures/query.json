@@ -1,7 +1,7 @@
 {
   "format": "basis-ui-fixture/1",
   "operation_id": "query_items",
-  "recorded_at": "2026-11-24T15:00:00Z",
+  "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "POST",
     "path": "/query",
@@ -16,10 +16,10 @@
     "body": {
       "ids": [
         73001, 73002, 73003, 73004, 73005, 73006, 73007, 73074, 73075, 73076, 73077, 73081, 73082,
-        73083, 73084, 73085, 73086, 73087, 73245, 73246, 73247
+        73083, 73084, 73085, 73086, 73087
       ],
       "ranked": false,
-      "hiddenFinished": 3,
+      "hiddenFinished": 6,
       "facets": [
         {
           "field": "state",
@@ -27,17 +27,17 @@
           "values": [
             {
               "value": "To Do",
-              "count": 11,
-              "selected": false
-            },
-            {
-              "value": "Doing",
               "count": 10,
               "selected": false
             },
             {
+              "value": "Doing",
+              "count": 8,
+              "selected": false
+            },
+            {
               "value": "Done",
-              "count": 3,
+              "count": 6,
               "selected": false
             }
           ]
@@ -48,32 +48,32 @@
           "values": [
             {
               "value": "Unassigned",
-              "count": 82,
+              "count": 83,
               "selected": false
             },
             {
               "value": "Blake Okoro",
-              "count": 34,
-              "selected": false
-            },
-            {
-              "value": "Dana Ruiz",
-              "count": 32,
+              "count": 28,
               "selected": false
             },
             {
               "value": "Casey Nguyen",
-              "count": 25,
+              "count": 27,
               "selected": false
             },
             {
-              "value": "Jordan Lee",
-              "count": 21,
+              "value": "Dana Ruiz",
+              "count": 27,
               "selected": false
             },
             {
               "value": "Avery Chen",
-              "count": 20,
+              "count": 26,
+              "selected": false
+            },
+            {
+              "value": "Jordan Lee",
+              "count": 18,
               "selected": false
             }
           ]
@@ -89,7 +89,7 @@
             },
             {
               "value": "Ledger\\Sprint 24",
-              "count": 10,
+              "count": 7,
               "selected": false
             }
           ]
@@ -100,7 +100,7 @@
           "values": [
             {
               "value": "Issue",
-              "count": 9,
+              "count": 8,
               "selected": false
             },
             {
@@ -110,7 +110,12 @@
             },
             {
               "value": "Task",
-              "count": 5,
+              "count": 2,
+              "selected": false
+            },
+            {
+              "value": "Bug",
+              "count": 1,
               "selected": false
             }
           ]
@@ -120,23 +125,23 @@
           "label": "Priority",
           "values": [
             {
-              "value": "1",
+              "value": "3",
               "count": 7,
               "selected": false
             },
             {
-              "value": "4",
-              "count": 6,
-              "selected": false
-            },
-            {
-              "value": "3",
+              "value": "1",
               "count": 5,
               "selected": false
             },
             {
               "value": "2",
-              "count": 3,
+              "count": 5,
+              "selected": false
+            },
+            {
+              "value": "4",
+              "count": 1,
               "selected": false
             }
           ]
@@ -151,18 +156,18 @@
           "label": "Repo",
           "values": [
             {
+              "value": "ledger",
+              "count": 3,
+              "selected": false
+            },
+            {
               "value": "platform",
               "count": 3,
               "selected": false
             },
             {
-              "value": "ledger",
-              "count": 2,
-              "selected": false
-            },
-            {
               "value": "pricing",
-              "count": 2,
+              "count": 1,
               "selected": false
             }
           ]
@@ -172,18 +177,18 @@
           "label": "Area",
           "values": [
             {
-              "value": "Ledger\\Payments",
-              "count": 11,
+              "value": "Ledger\\Pricing",
+              "count": 7,
               "selected": false
             },
             {
-              "value": "Ledger\\Platform",
+              "value": "Ledger\\Payments",
               "count": 6,
               "selected": false
             },
             {
-              "value": "Ledger\\Pricing",
-              "count": 4,
+              "value": "Ledger\\Platform",
+              "count": 5,
               "selected": false
             }
           ]
@@ -194,22 +199,22 @@
           "values": [
             {
               "value": "<24h",
-              "count": 0,
+              "count": 4,
               "selected": false
             },
             {
               "value": "<7d",
-              "count": 8,
+              "count": 6,
               "selected": false
             },
             {
               "value": "<14d",
-              "count": 16,
+              "count": 14,
               "selected": false
             },
             {
               "value": "<30d",
-              "count": 20,
+              "count": 17,
               "selected": false
             }
           ]

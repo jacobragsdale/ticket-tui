@@ -8,7 +8,12 @@ import * as zod from 'zod';
 
 export const Week = zod.object({
   "start": zod.string(),
-  "finished": zod.int()
+  "finished": zod.int(),
+  "started": zod.int(),
+  "created": zod.int(),
+  "finishedIds": zod.array(zod.int()),
+  "startedIds": zod.array(zod.int()),
+  "createdIds": zod.array(zod.int())
 });
 
 export type Week = zod.input<typeof Week>;

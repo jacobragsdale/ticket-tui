@@ -89,6 +89,9 @@ pub struct SignalSet {
     pub percentiles: Option<[u32; 3]>,
     /// How many finished items the percentiles were taken over.
     pub history: usize,
+    /// Those finished items and their cycle times in working days, shortest
+    /// first: what the percentiles were taken over.
+    pub cycle_times: Vec<(i64, u32)>,
 }
 
 impl SignalSet {
@@ -175,6 +178,22 @@ fn human(revision: &Revision) -> bool {
     })
 }
 
+/// Whether `revision` is a meaningful event on its work item, the kind quiet
+/// counts from: its state moved, a comment was added, or a person (not a
+/// service account) changed who holds it. The first revision on file is the
+/// work item's creation, which is none of these unless a person assigned it.
+#[must_use]
+pub fn meaningful(previous: Option<&Revision>, revision: &Revision) -> bool {
+    let state_changed = previous.is_some_and(|before| before.state != revision.state);
+    let assignee_changed = previous
+        .is_some_and(|before| before.assigned_to != revision.assigned_to)
+        || (previous.is_none() && revision.assigned_to.is_some());
+    let commented = previous.is_some_and(|before| {
+        revision.comment_count.unwrap_or_default() > before.comment_count.unwrap_or_default()
+    });
+    state_changed || commented || (assignee_changed && human(revision))
+}
+
 fn parse(raw: Option<&String>) -> Option<Timestamp> {
     raw.and_then(|raw| Timestamp::parse(raw).ok())
 }
@@ -202,9 +221,6 @@ fn read_history(ticket: &Ticket, revisions: &[&Revision], inputs: &Inputs<'_>) -
         let assignee_changed = previous
             .is_some_and(|before| before.assigned_to != revision.assigned_to)
             || (previous.is_none() && revision.assigned_to.is_some());
-        let commented = previous.is_some_and(|before| {
-            revision.comment_count.unwrap_or_default() > before.comment_count.unwrap_or_default()
-        });
         if state_changed {
             history.state_moved_at = Some(revision.changed_at);
             if started(class) && history.started_at.is_none() {
@@ -214,10 +230,7 @@ fn read_history(ticket: &Ticket, revisions: &[&Revision], inputs: &Inputs<'_>) -
                 history.finished_at = Some(revision.changed_at);
             }
         }
-        if (state_changed && previous.is_some())
-            || commented
-            || (assignee_changed && human(revision))
-        {
+        if meaningful(previous, revision) {
             history.meaningful_at = Some(revision.changed_at);
         }
         if assignee_changed {
@@ -392,7 +405,7 @@ pub fn compute(inputs: &Inputs<'_>) -> SignalSet {
             && let (Some(start), Some(end)) = (started_at, finished_at)
             && end >= horizon
         {
-            cycle_times.push(days_between(start, end));
+            cycle_times.push((ticket.key.id, days_between(start, end)));
         }
         let moved_at = parse(planning.state_changed_at.as_ref()).or(history.state_moved_at);
         let (rank, prs, pr_activity) = code.get(&ticket.key.id).cloned().unwrap_or_default();
@@ -446,12 +459,13 @@ pub fn compute(inputs: &Inputs<'_>) -> SignalSet {
             },
         ));
     }
-    cycle_times.sort_unstable();
-    let percentiles = (cycle_times.len() >= MIN_HISTORY).then(|| {
+    cycle_times.sort_unstable_by_key(|(id, days)| (*days, *id));
+    let sorted: Vec<u32> = cycle_times.iter().map(|(_, days)| *days).collect();
+    let percentiles = (sorted.len() >= MIN_HISTORY).then(|| {
         [
-            percentile(&cycle_times, 0.5),
-            percentile(&cycle_times, 0.7),
-            percentile(&cycle_times, 0.85),
+            percentile(&sorted, 0.5),
+            percentile(&sorted, 0.7),
+            percentile(&sorted, 0.85),
         ]
     });
     let band = |age: u32| -> u8 {
@@ -479,6 +493,7 @@ pub fn compute(inputs: &Inputs<'_>) -> SignalSet {
         by_id,
         percentiles,
         history: cycle_times.len(),
+        cycle_times,
     }
 }
 

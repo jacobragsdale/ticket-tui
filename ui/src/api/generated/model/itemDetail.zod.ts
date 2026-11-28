@@ -5,12 +5,14 @@
  * OpenAPI spec version: 1
  */
 import * as zod from 'zod';
+import { ActivityDay } from './activityDay.zod.ts';
 import { BranchRef } from './branchRef.zod.ts';
 import { Change } from './change.zod.ts';
 import { Comment } from './comment.zod.ts';
 import { ItemRef } from './itemRef.zod.ts';
 import { PullRequestRef } from './pullRequestRef.zod.ts';
 import { Row } from './row.zod.ts';
+import { Transition } from './transition.zod.ts';
 
 export const ItemDetail = zod.object({
   "row": Row,
@@ -24,7 +26,9 @@ export const ItemDetail = zod.object({
   "ancestors": zod.array(ItemRef),
   "children": zod.array(ItemRef),
   "pullRequests": zod.array(PullRequestRef),
-  "branches": zod.array(BranchRef)
+  "branches": zod.array(BranchRef),
+  "transitions": zod.array(Transition),
+  "activity": zod.array(ActivityDay)
 });
 
 export type ItemDetail = zod.input<typeof ItemDetail>;

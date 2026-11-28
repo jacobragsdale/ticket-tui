@@ -2310,6 +2310,7 @@ mod id_filter_tests {
                 by_id: entries.into_iter().collect(),
                 percentiles: Some([2, 4, 6]),
                 history: 12,
+                cycle_times: Vec::new(),
             }),
         )
     }

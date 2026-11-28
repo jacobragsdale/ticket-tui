@@ -2067,6 +2067,64 @@
           "name"
         ]
       },
+      "Transition": {
+        "title": "Transition",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/StateCategory"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "description": "Working days in the state, to `to` or to now"
+          }
+        },
+        "required": [
+          "state",
+          "category",
+          "from",
+          "to",
+          "days"
+        ],
+        "description": "One state the work item has been in, from the revisions feed; `to` is null for the state it is in now"
+      },
+      "ActivityDay": {
+        "title": "ActivityDay",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "events": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "events"
+        ],
+        "description": "A day of the last 60 with meaningful events on the work item (a state move, a comment, a person's reassignment, a pull request opened or closed); days with none are left out"
+      },
       "ItemDetail": {
         "title": "ItemDetail",
         "type": "object",
@@ -2125,6 +2183,18 @@
             "items": {
               "$ref": "#/components/schemas/BranchRef"
             }
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transition"
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            }
           }
         },
         "required": [
@@ -2139,7 +2209,9 @@
           "ancestors",
           "children",
           "pullRequests",
-          "branches"
+          "branches",
+          "transitions",
+          "activity"
         ]
       },
       "Field": {
@@ -2584,14 +2656,16 @@
             "type": "string",
             "enum": [
               "list",
-              "board"
+              "board",
+              "matrix"
             ]
           },
           "group": {
             "type": "string"
           },
           "order": {
-            "type": "string"
+            "type": "string",
+            "description": "Any short string the page chooses, such as `age:asc`"
           },
           "fields": {
             "type": "array",
@@ -2621,8 +2695,90 @@
           },
           "area": {
             "type": "string"
+          },
+          "columns": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The field a board's or a matrix's columns are by"
+          },
+          "summary": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
+      },
+      "SavedWebView": {
+        "title": "SavedWebView",
+        "type": "object",
+        "properties": {
+          "layout": {
+            "title": "ViewLayout",
+            "type": "string",
+            "enum": [
+              "list",
+              "board",
+              "matrix"
+            ]
+          },
+          "group": {
+            "type": "string"
+          },
+          "order": {
+            "type": "string",
+            "description": "Any short string the page chooses, such as `age:asc`"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "density": {
+            "title": "Density",
+            "type": "string",
+            "enum": [
+              "comfortable",
+              "compact"
+            ]
+          },
+          "doneDays": {
+            "type": "integer"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Highlight"
+            }
+          },
+          "area": {
+            "type": "string"
+          },
+          "columns": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The field a board's or a matrix's columns are by"
+          },
+          "summary": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "columns",
+          "summary"
+        ],
+        "description": "A saved view's `web` part as the board stored it, `columns` and `summary` null when it never set them"
       },
       "View": {
         "title": "View",
@@ -2638,7 +2794,7 @@
           "web": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WebView"
+                "$ref": "#/components/schemas/SavedWebView"
               },
               {
                 "type": "null"
@@ -2821,6 +2977,28 @@
           "name"
         ]
       },
+      "BurnupDay": {
+        "title": "BurnupDay",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "scope",
+          "done"
+        ],
+        "description": "One working day of the sprint: the work items in it at the end of the day, and how many of them were done"
+      },
       "Sprint": {
         "title": "Sprint",
         "type": "object",
@@ -2903,6 +3081,12 @@
             "items": {
               "$ref": "#/components/schemas/SprintLink"
             }
+          },
+          "burnup": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BurnupDay"
+            }
           }
         },
         "required": [
@@ -2922,7 +3106,8 @@
           "noActivity",
           "leftovers",
           "capacityKnown",
-          "sprints"
+          "sprints",
+          "burnup"
         ]
       },
       "ChangeKind": {
@@ -3079,6 +3264,16 @@
           },
           "since": {
             "type": "string"
+          },
+          "load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonLoad"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3086,7 +3281,8 @@
           "items",
           "attention",
           "changes",
-          "since"
+          "since",
+          "load"
         ]
       },
       "StartResult": {
@@ -3126,12 +3322,92 @@
           },
           "finished": {
             "type": "integer"
+          },
+          "started": {
+            "type": "integer"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "finishedIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "startedIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "createdIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           }
         },
         "required": [
           "start",
-          "finished"
+          "finished",
+          "started",
+          "created",
+          "finishedIds",
+          "startedIds",
+          "createdIds"
         ]
+      },
+      "FlowDay": {
+        "title": "FlowDay",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "todo": {
+            "type": "integer"
+          },
+          "doing": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "todo",
+          "doing",
+          "done"
+        ],
+        "description": "The team's work items by state category at the end of one working day; `doing` holds resolved work too, and `done` only what finished on or after the window's first day"
+      },
+      "CycleBucket": {
+        "title": "CycleBucket",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "days",
+          "count",
+          "ids"
+        ],
+        "description": "Finished work whose cycle time was `days` working days; the last bucket, 30, holds 30 and more"
       },
       "Insights": {
         "title": "Insights",
@@ -3191,6 +3467,20 @@
             "items": {
               "type": "integer"
             }
+          },
+          "flow": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowDay"
+            },
+            "description": "The last 30 working days, oldest first"
+          },
+          "cycle": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleBucket"
+            },
+            "description": "Cycle time in working days, one bucket a day from 0 to 30, the last holding 30 and more"
           }
         },
         "required": [
@@ -3203,7 +3493,9 @@
           "pastP85",
           "carriedTwice",
           "unowned",
-          "quiet"
+          "quiet",
+          "flow",
+          "cycle"
         ]
       },
       "Digest": {

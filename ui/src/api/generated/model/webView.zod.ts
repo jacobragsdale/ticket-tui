@@ -8,15 +8,17 @@ import * as zod from 'zod';
 import { Highlight } from './highlight.zod.ts';
 
 export const WebView = zod.object({
-  "layout": zod.enum(['list', 'board']).exactOptional(),
+  "layout": zod.enum(['list', 'board', 'matrix']).exactOptional(),
   "group": zod.string().exactOptional(),
-  "order": zod.string().exactOptional(),
+  "order": zod.string().exactOptional().describe('Any short string the page chooses, such as `age:asc`'),
   "fields": zod.array(zod.string()).exactOptional(),
   "density": zod.enum(['comfortable', 'compact']).exactOptional(),
   "doneDays": zod.int().exactOptional(),
   "pinned": zod.boolean().exactOptional(),
   "highlights": zod.array(Highlight).exactOptional(),
-  "area": zod.string().exactOptional()
+  "area": zod.string().exactOptional(),
+  "columns": zod.string().nullish().describe('The field a board\'s or a matrix\'s columns are by'),
+  "summary": zod.boolean().nullish()
 });
 
 export type WebView = zod.input<typeof WebView>;

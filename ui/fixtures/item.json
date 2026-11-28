@@ -1,545 +1,124 @@
 {
   "format": "basis-ui-fixture/1",
   "operation_id": "get_item",
-  "recorded_at": "2026-11-24T15:00:00Z",
+  "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "GET",
-    "path": "/items/73001"
+    "path": "/items/73008"
   },
   "response": {
     "status": 200,
     "media_type": "application/json",
     "body": {
       "row": {
-        "id": 73001,
-        "rev": 3,
-        "type": "Epic",
-        "title": "Settlement rework",
+        "id": 73008,
+        "rev": 5,
+        "type": "Bug",
+        "title": "Retry rate limiter",
         "state": "Doing",
         "category": "InProgress",
-        "assignee": "Jordan Lee",
-        "priority": 4,
+        "assignee": "Avery Chen",
+        "priority": 2,
         "area": "Ledger\\Payments",
-        "iteration": "Ledger",
+        "iteration": "Ledger\\Sprint 24",
         "tags": [],
-        "createdAt": "2026-06-17T12:00:00Z",
-        "changedAt": "2026-11-14T13:00:00Z",
-        "parent": null,
-        "childrenDone": 44,
-        "childrenTotal": 66,
-        "code": "open",
-        "pullRequests": [805],
-        "url": "https://dev.azure.com/team/Ledger/_workitems/edit/73001",
+        "createdAt": "2026-10-31T09:00:00Z",
+        "changedAt": "2026-11-26T11:00:00Z",
+        "parent": 73007,
+        "childrenDone": 0,
+        "childrenTotal": 0,
+        "code": "approved",
+        "pullRequests": [809],
+        "url": "https://dev.azure.com/team/Ledger/_workitems/edit/73008",
         "detailsRev": 0,
-        "age": null,
-        "ageBand": 0,
-        "moved": 53,
-        "quiet": null,
+        "age": 10,
+        "ageBand": 3,
+        "moved": 10,
+        "quiet": 5,
         "untouched": false,
         "carried": 0,
-        "stuck": false,
+        "stuck": true,
         "blocked": false,
-        "remaining": 3.0
+        "remaining": 8.0
       },
-      "description": "Settlement rework.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
+      "description": "Retry rate limiter.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
       "acceptanceCriteria": "",
-      "descriptionMarkdown": "Settlement rework.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
+      "descriptionMarkdown": "Retry rate limiter.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
       "acceptanceCriteriaMarkdown": "",
       "detailsLoading": false,
       "comments": [
         {
-          "id": 1000,
-          "author": "Jordan Lee",
-          "createdAt": "2026-11-22T15:00:00Z",
+          "id": 1006,
+          "author": "Avery Chen",
+          "createdAt": "2026-11-25T15:00:00Z",
           "text": "Picked this up; the fixture data needs a refresh first."
         }
       ],
       "history": [],
-      "ancestors": [],
-      "children": [
+      "ancestors": [
         {
-          "id": 73013,
-          "title": "Audit duplicate imports",
-          "type": "Task",
+          "id": 73007,
+          "title": "Year-end close",
+          "type": "Epic",
           "state": "To Do",
           "category": "Proposed"
-        },
-        {
-          "id": 73014,
-          "title": "Rework batch window",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73024,
-          "title": "Retry fee schedule",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73028,
-          "title": "Export ledger snapshot",
-          "type": "Bug",
-          "state": "Doing",
-          "category": "InProgress"
-        },
-        {
-          "id": 73032,
-          "title": "Vendor feed schema change",
-          "type": "Issue",
-          "state": "Doing",
-          "category": "InProgress"
-        },
-        {
-          "id": 73047,
-          "title": "Rework vendor feed",
-          "type": "Issue",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73058,
-          "title": "Migrate rounding",
-          "type": "Issue",
-          "state": "Doing",
-          "category": "InProgress"
-        },
-        {
-          "id": 73059,
-          "title": "Vendor feed schema change",
-          "type": "Issue",
-          "state": "Doing",
-          "category": "InProgress"
-        },
-        {
-          "id": 73065,
-          "title": "Rework pricing cache",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73067,
-          "title": "Index curve export",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73071,
-          "title": "Index curve export",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73074,
-          "title": "Validate holiday calendar",
-          "type": "Task",
-          "state": "Doing",
-          "category": "InProgress"
-        },
-        {
-          "id": 73091,
-          "title": "Rework FX rates",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73094,
-          "title": "Fix batch window",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73099,
-          "title": "Split payment retries",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73102,
-          "title": "Fix fee schedule",
-          "type": "Bug",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73111,
-          "title": "Add fee schedule",
-          "type": "Issue",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73126,
-          "title": "Export duplicate imports",
-          "type": "Issue",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73132,
-          "title": "Retry ledger snapshot",
-          "type": "Bug",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73165,
-          "title": "Validate batch window",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73171,
-          "title": "Cache FX rates",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73174,
-          "title": "Add rate limiter",
-          "type": "Issue",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73176,
-          "title": "Split holiday calendar",
-          "type": "Task",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73194,
-          "title": "Index pricing cache",
-          "type": "Bug",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73202,
-          "title": "Rework batch window",
-          "type": "Bug",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73210,
-          "title": "Add ledger snapshot",
-          "type": "Issue",
-          "state": "To Do",
-          "category": "Proposed"
-        },
-        {
-          "id": 73268,
-          "title": "Reconcile FX rates",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73273,
-          "title": "Retry settlement job",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73275,
-          "title": "Migrate duplicate imports",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73286,
-          "title": "Rework holiday calendar",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73295,
-          "title": "Migrate reconciliation report",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73296,
-          "title": "Validate curve export",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73303,
-          "title": "Cache ladder report",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73307,
-          "title": "Index reconciliation report",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73318,
-          "title": "Index rate limiter",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73322,
-          "title": "Add pricing cache",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73324,
-          "title": "Split pricing cache",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73339,
-          "title": "Validate batch window",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73349,
-          "title": "Cache fee schedule",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73354,
-          "title": "Rework vendor feed",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73356,
-          "title": "Fix settlement job",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73360,
-          "title": "Export audit columns",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73363,
-          "title": "Export fee schedule",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73365,
-          "title": "Audit duplicate imports",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73371,
-          "title": "Validate holiday calendar",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73386,
-          "title": "Retry position loader",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73390,
-          "title": "Split pricing cache",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73402,
-          "title": "Index ladder report",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73418,
-          "title": "Split duplicate imports",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73421,
-          "title": "Rework settlement job",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73424,
-          "title": "Export holiday calendar",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73427,
-          "title": "Export reconciliation report",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73430,
-          "title": "Reconcile batch window",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73437,
-          "title": "Rework payment retries",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73442,
-          "title": "Rework pricing cache",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73445,
-          "title": "Validate reconciliation report",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73453,
-          "title": "Add ladder report",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73473,
-          "title": "Reconcile pricing cache",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73475,
-          "title": "Add ledger snapshot",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73477,
-          "title": "Audit audit columns",
-          "type": "Bug",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73479,
-          "title": "Reconcile reconciliation report",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73484,
-          "title": "Validate holiday calendar",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73488,
-          "title": "Add vendor feed",
-          "type": "Task",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73489,
-          "title": "Add payment retries",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73490,
-          "title": "Validate batch window",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
-        },
-        {
-          "id": 73510,
-          "title": "Export ladder report",
-          "type": "Issue",
-          "state": "Done",
-          "category": "Completed"
         }
       ],
+      "children": [],
       "pullRequests": [
         {
-          "id": 805,
+          "id": 809,
           "repo": "pricing",
-          "title": "73001 Add curve export",
+          "title": "73008 Validate position loader",
           "status": "active",
           "draft": false,
-          "url": "https://dev.azure.com/team/Ledger/_git/pricing/pullrequest/805",
-          "createdBy": "Jordan Lee",
+          "url": "https://dev.azure.com/team/Ledger/_git/pricing/pullrequest/809",
+          "createdBy": "Avery Chen",
           "votes": [
             {
-              "name": "Avery Chen",
-              "vote": -5,
+              "name": "Jordan Lee",
+              "vote": 10,
               "required": true
             }
           ],
           "build": "approved"
         }
       ],
-      "branches": []
+      "branches": [],
+      "transitions": [
+        {
+          "state": "To Do",
+          "category": "Proposed",
+          "from": "2026-10-31T09:00:00Z",
+          "to": "2026-11-16T00:36:00Z",
+          "days": 10
+        },
+        {
+          "state": "Doing",
+          "category": "InProgress",
+          "from": "2026-11-16T00:36:00Z",
+          "to": null,
+          "days": 10
+        }
+      ],
+      "activity": [
+        {
+          "date": "2026-11-02",
+          "events": 1
+        },
+        {
+          "date": "2026-11-15",
+          "events": 1
+        },
+        {
+          "date": "2026-11-17",
+          "events": 1
+        },
+        {
+          "date": "2026-11-20",
+          "events": 1
+        }
+      ]
     }
   }
 }

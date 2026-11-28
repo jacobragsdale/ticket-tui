@@ -1,7 +1,7 @@
 {
   "format": "basis-ui-fixture/1",
   "operation_id": "get_hours",
-  "recorded_at": "2026-11-24T15:00:00Z",
+  "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "GET",
     "path": "/hours"
@@ -30,9 +30,19 @@
               "off": false,
               "entries": [
                 {
-                  "id": "4",
-                  "task": 73002,
-                  "hours": 8.0
+                  "id": "11",
+                  "task": 73004,
+                  "hours": 4.0
+                },
+                {
+                  "id": "12",
+                  "task": 73005,
+                  "hours": 2.0
+                },
+                {
+                  "id": "13",
+                  "task": 73003,
+                  "hours": 2.0
                 }
               ],
               "proposed": []
@@ -40,24 +50,89 @@
             {
               "date": "2026-11-24",
               "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "8",
+                  "task": 73006,
+                  "hours": 4.0
+                },
+                {
+                  "id": "9",
+                  "task": 73001,
+                  "hours": 2.0
+                },
+                {
+                  "id": "10",
+                  "task": 73005,
+                  "hours": 2.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-25",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "6",
+                  "task": 73006,
+                  "hours": 4.0
+                },
+                {
+                  "id": "7",
+                  "task": 73003,
+                  "hours": 4.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-26",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "3",
+                  "task": 73005,
+                  "hours": 4.0
+                },
+                {
+                  "id": "4",
+                  "task": 73001,
+                  "hours": 2.0
+                },
+                {
+                  "id": "5",
+                  "task": 73004,
+                  "hours": 2.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-27",
+              "required": 8.0,
               "logged": 6.0,
               "known": true,
               "off": false,
               "entries": [
                 {
                   "id": "1",
-                  "task": 73003,
-                  "hours": 2.0
+                  "task": 73002,
+                  "hours": 3.0
                 },
                 {
                   "id": "2",
-                  "task": 73006,
-                  "hours": 2.0
-                },
-                {
-                  "id": "3",
                   "task": 73001,
-                  "hours": 2.0
+                  "hours": 3.0
                 }
               ],
               "proposed": [
@@ -67,96 +142,6 @@
                 },
                 {
                   "task": 73075,
-                  "hours": 1.0
-                }
-              ]
-            },
-            {
-              "date": "2026-11-25",
-              "required": 8.0,
-              "logged": 0.0,
-              "known": true,
-              "off": false,
-              "entries": [],
-              "proposed": [
-                {
-                  "task": 73074,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73075,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73078,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73245,
-                  "hours": 1.0
-                },
-                {
-                  "task": 73247,
-                  "hours": 1.0
-                }
-              ]
-            },
-            {
-              "date": "2026-11-26",
-              "required": 8.0,
-              "logged": 0.0,
-              "known": true,
-              "off": false,
-              "entries": [],
-              "proposed": [
-                {
-                  "task": 73074,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73075,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73078,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73245,
-                  "hours": 1.0
-                },
-                {
-                  "task": 73247,
-                  "hours": 1.0
-                }
-              ]
-            },
-            {
-              "date": "2026-11-27",
-              "required": 8.0,
-              "logged": 0.0,
-              "known": true,
-              "off": false,
-              "entries": [],
-              "proposed": [
-                {
-                  "task": 73074,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73075,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73078,
-                  "hours": 2.0
-                },
-                {
-                  "task": 73245,
-                  "hours": 1.0
-                },
-                {
-                  "task": 73247,
                   "hours": 1.0
                 }
               ]

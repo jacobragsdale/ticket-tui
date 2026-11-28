@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import * as zod from 'zod';
+import { BurnupDay } from './burnupDay.zod.ts';
 import { PersonLoad } from './personLoad.zod.ts';
 import { SprintLink } from './sprintLink.zod.ts';
 import { SprintScope } from './sprintScope.zod.ts';
@@ -27,7 +28,8 @@ export const Sprint = zod.object({
   "noActivity": zod.array(zod.int()),
   "leftovers": zod.array(zod.int()),
   "capacityKnown": zod.boolean(),
-  "sprints": zod.array(SprintLink)
+  "sprints": zod.array(SprintLink),
+  "burnup": zod.array(BurnupDay)
 });
 
 export type Sprint = zod.input<typeof Sprint>;
