@@ -4,7 +4,7 @@
  * "no capacity set" when unknown; a finished sprint has no days left to hold it, so only the hours left), and their days
  * off. Unassigned work is the last row, its name a link to Items' unassigned work in the sprint. */
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@basis/ui";
+import { Num, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@basis/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -66,14 +66,14 @@ function Load({
   if (over) {
     return (
       <span className="text-xs text-muted-foreground">
-        <span className="tabular-nums">{load.remaining}</span> h left
+        <Num value={load.remaining} decimals={1} /> h left
       </span>
     );
   }
   if (load.capacity === null) {
     return (
       <span className="text-xs text-muted-foreground">
-        <span className="tabular-nums">{load.remaining}</span> h · no capacity set
+        <Num value={load.remaining} decimals={1} /> h · no capacity set
       </span>
     );
   }

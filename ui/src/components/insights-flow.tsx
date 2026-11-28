@@ -64,7 +64,7 @@ function Throughput({
       }
     >
       <ColumnChart
-        label="Work finished and started each week"
+        label={`Work finished and ${created ? "created" : "started"} each week`}
         className="h-52"
         series={[{ key: "finished", label: "Finished", tone: "chart-1" }, second]}
         columns={insights.throughput.map((week) => ({

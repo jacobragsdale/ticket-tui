@@ -88,15 +88,18 @@ fn timeline_of(data: &Loaded, ticket: &Ticket, revisions: &[&Revision], today: D
             points.push(point(moved.max(created), now));
         }
     } else {
+        // A revision that names no sprint or state keeps the one before it.
         let mut iteration = ticket.iteration_path.clone();
+        let mut state: Option<&str> = None;
         for revision in revisions {
             if let Some(path) = &revision.iteration {
                 iteration.clone_from(path);
             }
+            state = revision.state.as_deref().or(state);
             points.push(Point {
                 day: revision.changed_at.local_date(),
                 iteration: iteration.clone(),
-                category: category(revision.state.as_deref().unwrap_or(&ticket.state)),
+                category: category(state.unwrap_or(&ticket.state)),
             });
         }
     }

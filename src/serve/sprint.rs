@@ -243,10 +243,12 @@ fn burnup(data: &Loaded, path: &str, start: Date, until: Date, today: Date) -> V
     out
 }
 
-/// The sprint at `path`, or the current one.
+/// The sprint at `path`, or the current one. The burn-up reads every work
+/// item's timeline, so a caller that wants only the people's loads, as a
+/// person's page does, leaves it out with `with_burnup: false`.
 #[must_use]
 #[allow(clippy::too_many_lines)]
-pub fn sprint(shared: &Shared, path: Option<&str>) -> Option<SprintJson> {
+pub fn sprint(shared: &Shared, path: Option<&str>, with_burnup: bool) -> Option<SprintJson> {
     let board = shared.board.read().expect("board");
     let data = &board.data;
     let signals = &board.signals;
@@ -323,25 +325,24 @@ pub fn sprint(shared: &Shared, path: Option<&str>) -> Option<SprintJson> {
         let id = ticket.key.id;
         let now_in = same(&ticket.iteration_path);
         let past = history.get(&id);
-        let start_at = start.map(|start| {
-            Timestamp::parse(&format!("{start}T23:59:59Z")).unwrap_or_else(|_| Timestamp::now())
-        });
-        // Where it stood at the end of the first day: the last sprint recorded
-        // by then, or, with nothing recorded, where it is now if it existed.
-        let at_start = match (past, start_at) {
-            (Some(list), Some(at)) => list
+        // Where it stood at the end of the first day, by the local clock as the
+        // burn-up reads its days: the last sprint recorded by then, or, with
+        // nothing recorded, where it is now if it existed.
+        let by_start = |when: &Timestamp, start: Date| when.local_date() <= start;
+        let at_start = match (past, start) {
+            (Some(list), Some(start)) => list
                 .iter()
                 .rev()
-                .find(|(when, _)| *when <= at)
+                .find(|(when, _)| by_start(when, start))
                 .map(|(_, path)| same(path))
                 .or_else(|| list.first().map(|_| false))
                 .unwrap_or(false),
-            (None, Some(at)) => now_in && ticket.created_at <= at,
+            (None, Some(start)) => now_in && by_start(&ticket.created_at, start),
             _ => now_in,
         };
         let ever_in_after = past.is_some_and(|list| {
             list.iter()
-                .any(|(when, path)| same(path) && start_at.is_none_or(|at| *when > at))
+                .any(|(when, path)| same(path) && start.is_none_or(|start| !by_start(when, start)))
         });
         if now_in && at_start {
             json.scope.planned.push(id);
@@ -418,7 +419,7 @@ pub fn sprint(shared: &Shared, path: Option<&str>) -> Option<SprintJson> {
         json.trailing = u32::try_from(expected.saturating_sub(json.states.done.len())).unwrap_or(0);
     }
 
-    if let (Some(start), Some(finish)) = (start, finish) {
+    if let (true, Some(start), Some(finish)) = (with_burnup, start, finish) {
         json.burnup = burnup(data, &path, start, finish.min(today), today);
     }
 

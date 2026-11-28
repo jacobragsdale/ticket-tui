@@ -62,7 +62,9 @@ const ACTIVITY_DAYS: i64 = 60;
 /// The states `ticket` has been in, from its revisions in order: a new entry
 /// wherever the state differs from the one before, the last running to now.
 /// A state the rows hold that the feed has not caught up with yet is the
-/// last entry, from when the work item last changed.
+/// last entry, from when the work item last changed; with no revision read
+/// at all, its state is the one entry, from when it was created. A revision
+/// that names no state keeps the one before it.
 fn transitions(
     states: &crate::model::StateCatalog,
     ticket: &crate::model::Ticket,
@@ -71,7 +73,13 @@ fn transitions(
 ) -> Vec<Transition> {
     let mut entered: Vec<(String, Timestamp)> = Vec::new();
     for revision in revisions {
-        let state = revision.state.as_deref().unwrap_or(&ticket.state);
+        let state = revision
+            .state
+            .as_deref()
+            .or_else(|| entered.last().map(|(last, _)| last.as_str()))
+            .unwrap_or(&ticket.state)
+            .to_owned();
+        let state = state.as_str();
         if entered
             .last()
             .is_none_or(|(last, _)| !last.eq_ignore_ascii_case(state))
@@ -79,11 +87,13 @@ fn transitions(
             entered.push((state.to_owned(), revision.changed_at));
         }
     }
-    if let Some((last, at)) = entered.last()
-        && !last.eq_ignore_ascii_case(&ticket.state)
-    {
-        let at = (*at).max(ticket.changed_at);
-        entered.push((ticket.state.clone(), at));
+    match entered.last() {
+        None => entered.push((ticket.state.clone(), ticket.created_at)),
+        Some((last, at)) if !last.eq_ignore_ascii_case(&ticket.state) => {
+            let at = (*at).max(ticket.changed_at);
+            entered.push((ticket.state.clone(), at));
+        }
+        Some(_) => {}
     }
     let mut out = Vec::with_capacity(entered.len());
     for (index, (state, from)) in entered.iter().enumerate() {

@@ -995,6 +995,71 @@ fn insights_draw_the_flow_the_cycle_histogram_and_each_weeks_starts() {
 }
 
 #[test]
+fn removed_work_is_no_weeks_finished_and_an_item_with_no_revisions_still_has_its_state() {
+    use crate::model::Revision;
+    use crate::timestamp::Timestamp;
+    let History { start, mut loaded } = history();
+    let at = |offset: i64| {
+        Timestamp::parse(&format!(
+            "{}T12:00:00Z",
+            start + time::Duration::days(offset)
+        ))
+        .unwrap()
+    };
+    let sprint = "Atlas\\Sprint 9";
+    loaded.tickets.push(Ticket {
+        state: "Removed".into(),
+        iteration_path: sprint.into(),
+        created_at: at(-3),
+        changed_at: at(2),
+        ..Ticket::fixture(16, "dropped")
+    });
+    for (rev, offset, state) in [(1, -3, "New"), (2, 2, "Removed")] {
+        loaded.revisions.push(Revision {
+            work_item: 16,
+            revision: rev,
+            changed_at: at(offset),
+            changed_by: Some("Jordan".into()),
+            state: Some(state.into()),
+            assigned_to: None,
+            iteration: Some(sprint.into()),
+            comment_count: Some(0),
+        });
+    }
+    loaded.tickets.push(Ticket {
+        state: "Active".into(),
+        iteration_path: sprint.into(),
+        created_at: at(-2),
+        changed_at: at(-2),
+        ..Ticket::fixture(17, "unread")
+    });
+    let server = start_with(loaded);
+    let (status, insights) = send(&server, "GET", "/api/insights", None, &[]);
+    assert_eq!(status, 200);
+    let week = insights["throughput"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|week| week["start"] == json!(start.to_string()))
+        .unwrap();
+    assert_eq!(
+        ids(&week["finishedIds"]),
+        vec![10],
+        "16 was removed, not finished"
+    );
+
+    let (status, item) = send(&server, "GET", "/api/items/17", None, &[]);
+    assert_eq!(status, 200);
+    let transitions = item["transitions"].as_array().unwrap();
+    assert_eq!(
+        transitions.len(),
+        1,
+        "no revision read yet: its state alone"
+    );
+    assert_eq!(transitions[0]["state"], "Active");
+}
+
+#[test]
 fn an_items_detail_carries_its_states_over_time_and_its_active_days() {
     let History { start, loaded } = history();
     let server = start_with(loaded);

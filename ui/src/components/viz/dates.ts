@@ -26,7 +26,8 @@ function dateAxis(dates: readonly (string | Temporal.PlainDate)[]): DateAxis {
     at,
     first,
     labels: (fit) => {
-      const count = span + 1;
+      // The days there are: one for a single date, whose span is kept at 1 only to divide by.
+      const count = dayIndex(first, last) + 1;
       const step = labelStep(count, fit);
       return Array.from({ length: count }, (_, index) => first.add({ days: index })).flatMap(
         (day, index) =>

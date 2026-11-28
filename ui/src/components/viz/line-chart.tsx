@@ -22,6 +22,9 @@ import { chosen, seriesTone } from "#components/viz/tones.ts";
 import type { Tone } from "#components/viz/tones.ts";
 import type { IdealLine, LineSeries } from "#components/viz/line-parts.ts";
 
+/** How far across the plot the Today marker's word moves to the line's left. */
+const nearRightEdge = 0.85;
+
 function Points({
   series,
   tone,
@@ -145,7 +148,13 @@ function LineChart({
             className="absolute inset-y-0 left-(--x) w-px bg-control-off"
             style={{ "--x": percent(axis.at(today)) }}
           >
-            <span className="absolute top-0 left-1 text-xs leading-none text-muted-foreground">
+            {/* Near the plot's right edge the word reads to the line's left, inside the plot. */}
+            <span
+              className={cn(
+                "absolute top-0 text-xs leading-none text-muted-foreground",
+                axis.at(today) > nearRightEdge ? "right-1" : "left-1",
+              )}
+            >
               Today
             </span>
           </span>

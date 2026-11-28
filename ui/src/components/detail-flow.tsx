@@ -35,6 +35,16 @@ function daysWord(days: number): string {
   return `${String(days)} working day${days === 1 ? "" : "s"}`;
 }
 
+/** The working days since the start in words, as the item stands: done in them, removed after them, or still going. */
+function sinceWords(ended: StateVisit["category"] | undefined, since: number): string {
+  if (ended === "Completed") {
+    return `done in ${daysWord(since)}`;
+  }
+  return ended === "Removed"
+    ? `removed after ${daysWord(since)}`
+    : `${daysWord(since)} since the start`;
+}
+
 /** A visit's span in words: "12 Nov → 20 Nov", or "since 12 Nov" for the state it is in now. */
 function spanOf(visit: StateVisit): string {
   const from = shortDay(dayOfInstant(visit.from));
@@ -44,7 +54,7 @@ function spanOf(visit: StateVisit): string {
 function TimeInState({ detail }: { readonly detail: ItemDetailOutput }): ReactElement {
   const parts = visits(detail.transitions);
   const since = workingDaysSinceStart(detail.transitions);
-  const finished = parts.at(-1)?.category === "Completed";
+  const ended = parts.at(-1)?.category;
   if (parts.length === 0) {
     return <p className="text-xs text-muted-foreground">No state history yet.</p>;
   }
@@ -55,9 +65,7 @@ function TimeInState({ detail }: { readonly detail: ItemDetailOutput }): ReactEl
         {since === null ? (
           <span className="ml-auto text-muted-foreground">not started</span>
         ) : (
-          <span className="ml-auto tabular-nums">
-            {finished ? `done in ${daysWord(since)}` : `${daysWord(since)} since the start`}
-          </span>
+          <span className="ml-auto tabular-nums">{sinceWords(ended, since)}</span>
         )}
       </div>
       <SegmentBar
@@ -99,7 +107,7 @@ function Age({ row }: { readonly row: RowOutput }): ReactElement | null {
   const percentiles = snapshot?.ageHistory.percentiles ?? null;
   const bands =
     percentiles === null
-      ? "too little finished work for percentiles; stuck after 5 days"
+      ? `too little finished work for percentiles; stuck after ${String(stuckAfter)} days`
       : percentiles
           .map((days, index) => `${bandNames[index] ?? ""} percentile ${String(days)}d`)
           .join(", ");
@@ -116,7 +124,10 @@ function Age({ row }: { readonly row: RowOutput }): ReactElement | null {
         limit={stuckAfter}
         unit="d"
         label={`${String(row.id)} in progress, working days against the stuck threshold (${bands})`}
-        mark={{ label: "Stuck after (85th percentile)", value: stuckAfter }}
+        mark={{
+          label: percentiles === null ? "Stuck after" : "Stuck after (85th percentile)",
+          value: stuckAfter,
+        }}
         over={row.ageBand >= 3 ? "destructive" : "warning"}
       />
     </div>

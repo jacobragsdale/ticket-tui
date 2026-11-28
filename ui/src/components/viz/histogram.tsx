@@ -130,7 +130,7 @@ function Histogram({
         centred
         className="min-h-0 flex-1"
         labels={bins.flatMap((bin, index) =>
-          labelShown(index, bins.length, step) || index === 0
+          labelShown(index, bins.length, step)
             ? [{ at: bandCentre(index, bins.length), key: String(bin.from), text: binText(bin) }]
             : [],
         )}

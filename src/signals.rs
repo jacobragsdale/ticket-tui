@@ -163,7 +163,7 @@ fn category(states: &StateCatalog, work_item_type: &str, state: &str) -> StateCa
         .map_or_else(|| StateCategory::of(state), |option| option.category)
 }
 
-fn started(category: StateCategory) -> bool {
+pub(crate) fn started(category: StateCategory) -> bool {
     matches!(
         category,
         StateCategory::InProgress | StateCategory::Resolved

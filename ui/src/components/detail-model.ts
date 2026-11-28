@@ -121,7 +121,7 @@ function visits(transitions: readonly TransitionOutput[]): readonly StateVisit[]
 const started: ReadonlySet<Category> = new Set(["InProgress", "Resolved", "Completed"]);
 
 /** Working days from the first move into progress to now or to the end, or `null` for work never started. A finished
- * item stops counting where it finished: the days of its last, finished state do not count. */
+ * or removed item stops counting where it ended: the days of its last state, Completed or Removed, do not count. */
 function workingDaysSinceStart(transitions: readonly TransitionOutput[]): number | null {
   const first = transitions.findIndex((transition) => started.has(transition.category));
   if (first === -1) {
@@ -130,7 +130,9 @@ function workingDaysSinceStart(transitions: readonly TransitionOutput[]): number
   const since = transitions.slice(first);
   const last = since.at(-1);
   const counted =
-    last !== undefined && last.to === null && last.category === "Completed"
+    last !== undefined &&
+    last.to === null &&
+    (last.category === "Completed" || last.category === "Removed")
       ? since.slice(0, -1)
       : since;
   return counted.reduce((sum, transition) => sum + transition.days, 0);

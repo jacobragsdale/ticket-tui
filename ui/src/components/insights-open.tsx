@@ -30,6 +30,8 @@ function Percentile({
     return <Stat label={`Cycle time ${label}`} value="—" sub="too few finished yet" />;
   }
   const ids = cycleIds(insights.cycle, 0, days);
+  // The histogram's last bar holds every cycle time from its days up, so a percentile there opens the whole bar.
+  const capped = days >= (insights.cycle.at(-1)?.days ?? Number.POSITIVE_INFINITY);
   return (
     <Stat
       label={`Cycle time ${label}`}
@@ -40,7 +42,11 @@ function Percentile({
         </>
       }
       sub={`${share} finished within it`}
-      title={`Open the ${String(ids.length)} finished within ${String(days)} working days`}
+      title={
+        capped
+          ? `Open the ${String(ids.length)} finished, those of ${String(insights.cycle.at(-1)?.days)} working days and more counted together`
+          : `Open the ${String(ids.length)} finished within ${String(days)} working days`
+      }
       target={idsTarget(ids)}
     />
   );

@@ -92,10 +92,7 @@ function Meter({
       <span className="absolute inset-y-0 left-0 w-(--track) rounded-full bg-muted" />
       <Swatch tone={tone} className="absolute inset-y-0 left-0 w-(--fill) rounded-full" />
       {isOver ? (
-        <Swatch
-          tone={over}
-          className="absolute inset-y-0 left-(--track) ml-0.5 w-(--over) rounded-full"
-        />
+        <Swatch tone={over} className="absolute inset-y-0 left-(--track) w-(--over) rounded-full" />
       ) : null}
       {mark === undefined ? null : (
         <span

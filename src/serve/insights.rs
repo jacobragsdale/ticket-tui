@@ -158,7 +158,11 @@ pub fn insights(data: &Loaded, signals: &SignalSet, now: Timestamp) -> Insights 
         let Some(signal) = signals.of(id) else {
             continue;
         };
-        if let Some(finished) = signal.finished_at {
+        // Finished is Completed: work removed in the week is not throughput, and the cycle
+        // histogram beside it counts Completed alone.
+        let completed = category_of(&data.states, &ticket.work_item_type, &ticket.state)
+            == StateCategory::Completed;
+        if let Some(finished) = signal.finished_at.filter(|_| completed) {
             let week = monday_of(finished.local_date()).to_string();
             if let Some(slot) = weeks.iter_mut().find(|slot| slot.start == week) {
                 slot.finished += 1;
@@ -337,7 +341,9 @@ fn first_started(data: &Loaded) -> HashMap<i64, Date> {
             continue;
         }
         let state = revision.state.as_deref().unwrap_or_default();
-        if category_of(&data.states, &ticket.work_item_type, state) == StateCategory::InProgress {
+        // Started as the signals read it, Resolved included, so an item that went straight
+        // to Resolved is in a week's Started as it is in the cycle histogram.
+        if signals::started(category_of(&data.states, &ticket.work_item_type, state)) {
             first.insert(revision.work_item, revision.changed_at.local_date());
         }
     }

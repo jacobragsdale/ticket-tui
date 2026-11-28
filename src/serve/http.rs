@@ -465,7 +465,7 @@ fn api_route(
         },
         (Method::Get, ["sprint"]) => {
             let path = parameter(query, "path").map(query_decode);
-            match super::sprint::sprint(shared, path.as_deref()) {
+            match super::sprint::sprint(shared, path.as_deref(), true) {
                 Some(sprint) => Reply::json(200, &sprint),
                 None => Reply::problem(
                     404,
@@ -646,7 +646,7 @@ fn digest_answer(shared: &Shared, date: Option<&str>) -> super::insights::Digest
 
 fn person_answer(shared: &Shared, name: &str) -> super::inbox::Person {
     // The sprint takes the board's lock itself, so before this does.
-    let load = super::sprint::sprint(shared, None).and_then(|sprint| {
+    let load = super::sprint::sprint(shared, None, false).and_then(|sprint| {
         sprint.people.into_iter().find(|load| {
             load.person
                 .as_deref()
