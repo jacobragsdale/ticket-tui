@@ -39,6 +39,8 @@ import type {
   CreateBody,
   EditBody,
   EditResult,
+  Hours,
+  HoursAction,
   ItemDetail,
   MarkBody,
   Problem,
@@ -189,6 +191,24 @@ export const getSetMarkResponseMock403 = (overrideResponse: Partial<Extract<Prob
 
 
 export const getSetMarkResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getGetHoursResponseMock = (overrideResponse: Partial<Extract<Hours, object>> = {}): Hours => ({configured: faker.datatype.boolean(), othersVisible: faker.datatype.boolean(), dayHours: faker.number.float({fractionDigits: 2}), blockHours: faker.number.float({fractionDigits: 2}), timeOffTask: faker.helpers.arrayElement([faker.number.int(), null]), me: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), today: faker.string.alpha({length: {min: 10, max: 20}}), dates: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), people: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({person: faker.string.alpha({length: {min: 10, max: 20}}), days: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({date: faker.string.alpha({length: {min: 10, max: 20}}), required: faker.number.float({fractionDigits: 2}), logged: faker.number.float({fractionDigits: 2}), known: faker.datatype.boolean(), off: faker.datatype.boolean(), entries: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), task: faker.number.int(), hours: faker.number.float({fractionDigits: 2})})), proposed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({task: faker.number.int(), hours: faker.number.float({fractionDigits: 2})}))}))})), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
+
+
+export const getGetHoursResponseMock200 = (overrideResponse: Partial<Extract<Hours, object>> = {}): Hours => ({configured: faker.datatype.boolean(), othersVisible: faker.datatype.boolean(), dayHours: faker.number.float({fractionDigits: 2}), blockHours: faker.number.float({fractionDigits: 2}), timeOffTask: faker.helpers.arrayElement([faker.number.int(), null]), me: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), today: faker.string.alpha({length: {min: 10, max: 20}}), dates: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), people: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({person: faker.string.alpha({length: {min: 10, max: 20}}), days: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({date: faker.string.alpha({length: {min: 10, max: 20}}), required: faker.number.float({fractionDigits: 2}), logged: faker.number.float({fractionDigits: 2}), known: faker.datatype.boolean(), off: faker.datatype.boolean(), entries: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), task: faker.number.int(), hours: faker.number.float({fractionDigits: 2})})), proposed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({task: faker.number.int(), hours: faker.number.float({fractionDigits: 2})}))}))})), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
+
+
+export const getGetHoursResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+
+export const getLogHoursResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getLogHoursResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getLogHoursResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
 export const getListViewsResponseMock = (): View[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), query: faker.string.alpha({length: {min: 10, max: 20}}), web: faker.helpers.arrayElement([{...faker.helpers.arrayElement([{ layout: faker.helpers.arrayElement(['list','board'] as const) }, {}]), ...faker.helpers.arrayElement([{ group: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...faker.helpers.arrayElement([{ order: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...faker.helpers.arrayElement([{ fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))) }, {}]), ...faker.helpers.arrayElement([{ density: faker.helpers.arrayElement(['comfortable','compact'] as const) }, {}]), ...faker.helpers.arrayElement([{ doneDays: faker.number.int() }, {}]), ...faker.helpers.arrayElement([{ pinned: faker.datatype.boolean() }, {}]), ...faker.helpers.arrayElement([{ highlights: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({query: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(['warning','destructive','info','success'] as const)})) }, {}]), ...faker.helpers.arrayElement([{ area: faker.string.alpha({length: {min: 10, max: 20}}) }, {}])},null,]), pinned: faker.datatype.boolean(), count: faker.number.int()})))
 
@@ -902,6 +922,104 @@ export const getSetMarkMockHandler422 = (overrideResponse?: Problem | ((info: Pa
   }, options)
 }
 
+export const getGetHoursMockHandler = (overrideResponse?: Hours | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Hours> | Hours), options?: RequestHandlerOptions) => {
+  return http.get('*/hours', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetHoursResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetHoursMockHandler200 = (overrideResponse?: Hours | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Hours> | Hours), options?: RequestHandlerOptions) => {
+  return http.get('*/hours', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetHoursResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetHoursMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.get('*/hours', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetHoursResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getLogHoursMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, HoursAction>('*/hours', async (info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getLogHoursMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, HoursAction>('*/hours', async (info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getLogHoursMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, HoursAction>('*/hours', async (info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLogHoursResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getLogHoursMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, HoursAction>('*/hours', async (info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLogHoursResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getLogHoursMockHandler422 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, HoursAction>('*/hours', async (info: Parameters<HttpResponseResolver<PathParams, HoursAction>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLogHoursResponseMock422(),
+      { status: 422, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getListViewsMockHandler = (overrideResponse?: View[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<View[]> | View[]), options?: RequestHandlerOptions) => {
   return http.get('*/views', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -1105,6 +1223,8 @@ export const getTicketTuiServeMock = () => [
   getGetAttentionMockHandler(),
   getGetTodayMockHandler(),
   getSetMarkMockHandler(),
+  getGetHoursMockHandler(),
+  getLogHoursMockHandler(),
   getListViewsMockHandler(),
   getSaveViewMockHandler(),
   getDeleteViewMockHandler(),

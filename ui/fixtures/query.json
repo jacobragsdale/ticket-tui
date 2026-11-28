@@ -194,12 +194,12 @@
           "values": [
             {
               "value": "<24h",
-              "count": 4,
+              "count": 0,
               "selected": false
             },
             {
               "value": "<7d",
-              "count": 9,
+              "count": 8,
               "selected": false
             },
             {
@@ -230,12 +230,12 @@
             },
             {
               "value": "<14d",
-              "count": 8,
+              "count": 5,
               "selected": false
             },
             {
               "value": "<30d",
-              "count": 11,
+              "count": 10,
               "selected": false
             }
           ]

@@ -130,13 +130,24 @@ function validateAttentionSearch(raw: Readonly<Record<string, unknown>>): Attent
   return { entry: typeof raw["entry"] === "string" ? raw["entry"] : undefined };
 }
 
+/** Hours' search parameters: the tab. */
+interface HoursSearch {
+  readonly tab?: "team" | undefined;
+}
+
+function validateHoursSearch(raw: Readonly<Record<string, unknown>>): HoursSearch {
+  return { tab: raw["tab"] === "team" ? "team" : undefined };
+}
+
 export {
   itemsView,
   validateAttentionSearch,
+  validateHoursSearch,
   validateItemsSearch,
   validateTeamSearch,
   validateTodaySearch,
   type AttentionSearch,
+  type HoursSearch,
   type ItemsSearch,
   type ItemsView,
   type TeamSearch,

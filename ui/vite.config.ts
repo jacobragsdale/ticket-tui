@@ -6,10 +6,12 @@ export default defineConfig({
   ...basisPreset({
     budget: {
       "/": { css: 30, js: 300 },
-      "/items": { css: 30, js: 300 },
+      // The generated client every page loads grows with each route: 310, 2026-11-27.
+      "/items": { css: 30, js: 310 },
       "/team": { css: 30, js: 300 },
       "/today": { css: 30, js: 300 },
       "/attention": { css: 30, js: 300 },
+      "/hours": { css: 30, js: 300 },
       "/items/73001": { css: 30, js: 285 },
     },
   }),

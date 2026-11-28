@@ -603,6 +603,122 @@
         }
       }
     },
+    "/hours": {
+      "get": {
+        "operationId": "get_hours",
+        "summary": "Hours by person and day: required, logged, and proposed",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "person",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "HoursRange",
+              "type": "string",
+              "enum": [
+                "week",
+                "fortnight"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hours"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "log_hours",
+        "summary": "Log hours, accept a proposal, or copy yesterday, for me",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoursAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Logged"
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/views": {
       "get": {
         "operationId": "list_views",
@@ -2251,6 +2367,204 @@
         },
         "required": [
           "query"
+        ]
+      },
+      "HourEntry": {
+        "title": "HourEntry",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task": {
+            "type": "integer"
+          },
+          "hours": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "task",
+          "hours"
+        ]
+      },
+      "ProposedHours": {
+        "title": "ProposedHours",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task": {
+            "type": "integer"
+          },
+          "hours": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "task",
+          "hours"
+        ]
+      },
+      "DayHours": {
+        "title": "DayHours",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "required": {
+            "type": "number"
+          },
+          "logged": {
+            "type": "number"
+          },
+          "known": {
+            "type": "boolean"
+          },
+          "off": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HourEntry"
+            }
+          },
+          "proposed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposedHours"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "required",
+          "logged",
+          "known",
+          "off",
+          "entries",
+          "proposed"
+        ]
+      },
+      "PersonHours": {
+        "title": "PersonHours",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayHours"
+            }
+          }
+        },
+        "required": [
+          "person",
+          "days"
+        ]
+      },
+      "Hours": {
+        "title": "Hours",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "othersVisible": {
+            "type": "boolean"
+          },
+          "dayHours": {
+            "type": "number"
+          },
+          "blockHours": {
+            "type": "number"
+          },
+          "timeOffTask": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "me": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "today": {
+            "type": "string"
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonHours"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "configured",
+          "othersVisible",
+          "dayHours",
+          "blockHours",
+          "timeOffTask",
+          "me",
+          "today",
+          "dates",
+          "people",
+          "error"
+        ]
+      },
+      "HoursAction": {
+        "title": "HoursAction",
+        "type": "object",
+        "properties": {
+          "action": {
+            "title": "HoursActionKind",
+            "type": "string",
+            "enum": [
+              "log",
+              "accept",
+              "copyYesterday"
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "task": {
+            "type": "integer"
+          },
+          "hours": {
+            "type": "number"
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action"
         ]
       },
       "Problem": {

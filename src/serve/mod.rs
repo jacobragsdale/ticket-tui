@@ -23,6 +23,7 @@ pub mod attention;
 pub mod board;
 pub mod demo;
 pub mod detail;
+pub mod hours;
 pub mod http;
 pub mod lock;
 pub mod marks;
@@ -155,6 +156,9 @@ pub struct Shared {
     pub origins: Vec<String>,
     /// The database, for the marks the page sets.
     pub database: PathBuf,
+    /// Where hours are logged, and the `[timelog]` table that says how.
+    pub timelog: Box<dyn crate::timelog::TimeLog>,
+    pub timelog_config: crate::timelog::TimelogConfig,
     /// Who the Team screen has a row for: `[serve] people`, else the
     /// configured team's members when `[devops] team` names one, else whoever
     /// holds open work. The manager, `@me`, is always among them.
@@ -256,6 +260,18 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         );
     }
 
+    // With no `[timelog]` of its own, a `<database>.hours.json` beside the
+    // database is a fixture time log: the synthetic team's hours.
+    let mut timelog_config = file.timelog.clone();
+    let sibling = hours_fixture_for(&database);
+    if timelog_config.kind.is_none()
+        && timelog_config.list.is_empty()
+        && timelog_config.fixture.is_none()
+        && sibling.exists()
+    {
+        timelog_config.fixture = Some(sibling);
+    }
+
     let server = http::bind(options.bind, options.port)?;
     let port = server.port();
     let token = std::env::var("TICKET_TUI_SERVE_TOKEN")
@@ -284,6 +300,8 @@ pub fn run(cli: &Cli, options: &ServeOptions) -> Result<()> {
         settings,
         token,
         database: database.clone(),
+        timelog: crate::timelog::open(&timelog_config),
+        timelog_config,
         roster: if !file.serve.people.is_empty() {
             Roster::Named(file.serve.people.clone())
         } else if cli.team.is_empty() {
@@ -767,6 +785,17 @@ fn handle_event(
         }
         _ => {}
     }
+}
+
+/// `<database>.hours.json`: the fixture time log a database may carry beside
+/// it.
+#[must_use]
+pub fn hours_fixture_for(database: &Path) -> PathBuf {
+    let mut name = database
+        .file_name()
+        .map_or_else(|| "tickets.sqlite3".into(), |name| name.to_os_string());
+    name.push(".hours.json");
+    database.with_file_name(name)
 }
 
 /// The path of the database the CLI would open, for messages.

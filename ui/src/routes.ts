@@ -3,7 +3,14 @@
  * chosen item in its search parameters, read by validateItemsSearch, so a view is a link and a stale link opens as
  * the default rather than failing. */
 
-import { AppShell, CircleExclamationPointIcon, SunIcon, TableIcon, UsersIcon } from "@basis/ui";
+import {
+  AppShell,
+  CircleExclamationPointIcon,
+  ClockIcon,
+  SunIcon,
+  TableIcon,
+  UsersIcon,
+} from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { createElement } from "react";
 
@@ -12,6 +19,7 @@ import { PinnedViews } from "#components/pinned-views.tsx";
 import { usePageCommands } from "#board/commands.ts";
 import {
   validateAttentionSearch,
+  validateHoursSearch,
   validateItemsSearch,
   validateTeamSearch,
   validateTodaySearch,
@@ -58,6 +66,14 @@ const attentionRoute = createRoute({
   validateSearch: validateAttentionSearch,
 });
 
+const hoursRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/hours.tsx"), "HoursPage"),
+  getParentRoute: () => rootRoute,
+  path: "/hours",
+  staticData: { icon: ClockIcon, title: "Hours" },
+  validateSearch: validateHoursSearch,
+});
+
 const teamRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/team.tsx"), "TeamPage"),
   getParentRoute: () => rootRoute,
@@ -78,6 +94,7 @@ const routeTree = rootRoute.addChildren([
   todayRoute,
   teamRoute,
   attentionRoute,
+  hoursRoute,
   itemsRoute,
   itemRoute,
 ]);

@@ -157,6 +157,26 @@ S["View"] = obj("View", {
     "name": STR, "query": STR, "web": {"anyOf": [ref("WebView"), {"type": "null"}]}, "pinned": BOOL, "count": INT,
 })
 S["ViewBody"] = obj("ViewBody", {"query": STR, "web": ref("WebView")}, required=["query"])
+S["HourEntry"] = obj("HourEntry", {"id": STR, "task": INT, "hours": {"type": "number"}})
+S["ProposedHours"] = obj("ProposedHours", {"task": INT, "hours": {"type": "number"}})
+S["DayHours"] = obj("DayHours", {
+    "date": STR, "required": {"type": "number"}, "logged": {"type": "number"}, "known": BOOL, "off": BOOL,
+    "entries": array(ref("HourEntry")), "proposed": array(ref("ProposedHours")),
+})
+S["PersonHours"] = obj("PersonHours", {"person": STR, "days": array(ref("DayHours"))})
+S["Hours"] = obj("Hours", {
+    "configured": BOOL, "othersVisible": BOOL, "dayHours": {"type": "number"}, "blockHours": {"type": "number"},
+    "timeOffTask": nullable("integer"), "me": nullable("string"), "today": STR, "dates": array(STR),
+    "people": array(ref("PersonHours")), "error": nullable("string"),
+})
+S["HoursAction"] = {
+    "title": "HoursAction", "type": "object",
+    "properties": {
+        "action": enum("HoursActionKind", ["log", "accept", "copyYesterday"]), "date": STR, "task": INT,
+        "hours": {"type": "number"}, "dates": array(STR),
+    },
+    "required": ["action"],
+}
 S["Problem"] = {
     "title": "Problem", "type": "object",
     "properties": {"type": STR, "title": STR, "status": INT, "detail": STR},
@@ -233,6 +253,23 @@ P = {
         "requestBody": body(ref("MarkBody")),
         "responses": {"204": {"description": "Kept"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
     }},
+    "/hours": {
+        "get": {
+            "operationId": "get_hours", "summary": "Hours by person and day: required, logged, and proposed",
+            "parameters": [
+                {"name": "from", "in": "query", "required": False, "schema": STR},
+                {"name": "to", "in": "query", "required": False, "schema": STR},
+                {"name": "person", "in": "query", "required": False, "schema": STR},
+                {"name": "range", "in": "query", "required": False, "schema": enum("HoursRange", ["week", "fortnight"])},
+            ],
+            "responses": {"200": ok(ref("Hours")), "401": PROBLEM},
+        },
+        "post": {
+            "operationId": "log_hours", "summary": "Log hours, accept a proposal, or copy yesterday, for me",
+            "requestBody": body(ref("HoursAction")),
+            "responses": {"204": {"description": "Logged"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
+        },
+    },
     "/views": {"get": {
         "operationId": "list_views", "summary": "The saved views, shared with the TUI, with what each lists now",
         "responses": {"200": ok(array(ref("View"))), "401": PROBLEM},

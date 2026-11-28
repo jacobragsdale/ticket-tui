@@ -1,0 +1,31 @@
+/* The Items page's Display button: a popover whose inside, the display options, loads when it is first opened, so
+ * the page's first load does not carry it. */
+
+import { Button, Popover, PopoverContent, PopoverTrigger, SettingsIcon } from "@basis/ui";
+import { Suspense, lazy } from "react";
+import type { ReactElement } from "react";
+
+import type { ItemsView } from "#board/search.ts";
+
+const DisplayPanel = lazy(async () => {
+  const loaded = await import("#components/display-options.tsx");
+  return { default: loaded.DisplayPanel };
+});
+
+function DisplayOptions({ view }: { readonly view: ItemsView }): ReactElement {
+  return (
+    <Popover>
+      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+        <SettingsIcon />
+        Display
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-96">
+        <Suspense fallback={null}>
+          <DisplayPanel view={view} />
+        </Suspense>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export { DisplayOptions };

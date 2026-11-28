@@ -2088,6 +2088,8 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `POST /api/marks` | `{subject, kind, reason?, until?, clear?}`: acknowledge, snooze, mark seen or mute a work item (its id) or a person (`person:NAME`), or take the mark off |
 | `GET /api/views` | The saved views, shared with the TUI, each with its query, the board's choices, whether it is pinned, and how many open work items it lists now |
 | `PUT`, `DELETE /api/views/{name}` | Save a view (`{query, web}`) over whatever its body held, or delete it |
+| `GET /api/hours` | Hours by person and day: required, logged, and proposed. `person` is `me`, `team` (the roster, the default) or a name; `range=week` is this week's Monday to Friday, else `from` and `to`, two working weeks to today when left out, at most 31 days |
+| `POST /api/hours` | For me only: `{action: "log", date, task, hours}` sets one work item's hours on one day (`0` removes them), `{action: "accept", dates}` logs the proposals for those days, `{action: "copyYesterday", date}` logs the working day before's entries on `date`; `204`, or `422 hours-refused` with the time system's error |
 | `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
 | `GET /api/openapi.json` | The OpenAPI document |
 
@@ -2108,6 +2110,62 @@ wip_limit = 2                 # in progress per person before a row is coloured;
 
 Every key is optional, and each default is the one WEB_UI_PLAN.md's open
 decisions took. A `landing` that is none of the three is refused.
+
+### `[timelog]` in `config.toml`: where hours go
+
+Hours are read and logged through one interface, `src/timelog.rs`, with
+three kinds behind it. `command` runs the firm's time commands, in the shape
+team-skills' `shared/team.toml` already uses, so one set of work commands
+serves both:
+
+```toml
+[timelog]
+program = "agent-cli"          # left out, each command's first word is the program
+list   = ["time", "list", "--person", "{person}", "--from", "{since}", "--to", "{until}", "--json"]
+create = ["time", "log", "--task", "{task}", "--date", "{date}", "--hours", "{hours}"]
+update = ["time", "update", "{entry}", "--hours", "{hours}"]
+delete = ["time", "delete", "{entry}"]
+fields = { id = "id", task = "task", date = "date", hours = "hours" }   # and optionally person
+day_hours = 8                  # every working day carries this many
+block_hours = 1                # entries are whole multiples of this
+time_off_task = 0              # a day logged here counts as off
+others_visible = true          # list answers for other people too
+```
+
+Each command is run without a shell, its placeholders (`{person}`,
+`{since}`, `{until}`, `{task}`, `{date}`, `{hours}`, `{entry}`) filled in as
+whole arguments; `list` prints a JSON list of entries (or `{"entries": [...]}`)
+read by the keys `fields` names, a task as a number or `#73098`, a date's
+first ten characters. `fixture` keeps entries in a JSON file
+(`fixture = "hours.json"`), and a database with no `[timelog]` of its own uses
+`<database>.hours.json` beside it when there is one, which is how the
+synthetic team has hours. `none`, with nothing set, reads nothing and refuses
+to log. `kind` names one outright.
+
+A day requires `day_hours` Monday to Friday and nothing at the weekend, or
+what is logged on a day with time off. What a day lacks is proposed, never
+logged: the work items the person had in progress that day, from the
+revisions feed (an Epic, Feature or Initiative never, since time goes on its
+children), weight 1, and each pull request they opened that day on a work
+item, weight 2, split by weight into whole blocks, the leftover blocks to the
+largest remainders, so a day's proposal and its logged hours add up to
+exactly what it requires. Days after today are not proposed. With
+`others_visible = false` another person's days carry no logged figures
+(`known: false`) and the page shows their proposals in grey, never red.
+
+### Hours
+
+**Hours** has two tabs. **My week** lists this week's work items down and
+Monday to Friday across: a logged cell is a box to type hours into (an empty
+box removes them, when it loses focus); a proposal shows dotted and grey,
+`·2·`, and one click logs it. **Accept today**, **Accept week** and **Copy
+yesterday** do the same for a day, the week, or the working day before; the
+last row totals each day, `8 ✓` when it is full. **Team** is everyone on the
+roster over the last two working weeks, one row each: a full day plain, a
+short one amber, a missing one red, today and later never red, a day off
+plain, and, where the time system cannot list someone's hours, their
+proposal in grey. Hovering a cell lists its entries. Nothing is logged for
+anyone but me.
 
 ### The page
 
@@ -2257,6 +2315,20 @@ then `vp check --fix` in `ui/` formats them. `scripts/seed_team_db.py` makes
 that database on its own — a manager and four developers in three areas, two-
 week sprints around a given day, pull requests, every name made up — for
 looking at the board: `--database team.sqlite3 serve --no-sync`.
+
+### Building it at work
+
+`cargo build --release` embeds whatever `ui/dist` holds; with no `ui/dist` the
+binary serves the API and no page. To build the page where the binary is
+built: Node and Vite+ (`vp`), basis-ui's packed tarballs in
+`../basis-ui-dist/` beside the repo (basis-ui's `pack.sh` writes them, and
+`ui/.pnpmfile.mjs` points there), then
+
+```sh
+cd ui && vp install && vp build && cd ..
+git config --unset core.hooksPath   # vp install sets it, which breaks the Rust repo's commits
+cargo build --release
+```
 
 ## Database reference
 

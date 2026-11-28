@@ -432,6 +432,34 @@ fn api_route(
                 error.to_string(),
             ),
         },
+        (Method::Get, ["hours"]) => {
+            let (since, until) = super::hours::range(
+                parameter(query, "from"),
+                parameter(query, "to"),
+                parameter(query, "range"),
+            );
+            let people = hours_people(shared, parameter(query, "person"));
+            Reply::json(200, &super::hours::hours(shared, &people, since, until))
+        }
+        (Method::Post, ["hours"]) => {
+            match serde_json::from_slice::<super::hours::HoursAction>(body) {
+                Ok(action) => match super::hours::act(shared, &action) {
+                    Ok(()) => no_content(),
+                    Err(error) => Reply::problem(
+                        422,
+                        "hours-refused",
+                        "The hours were not logged",
+                        format!("{error:#}"),
+                    ),
+                },
+                Err(error) => Reply::problem(
+                    422,
+                    "invalid-request",
+                    "The hours are not valid",
+                    error.to_string(),
+                ),
+            }
+        }
         (Method::Get, ["views"]) => Reply::json(200, &super::views::list(shared)),
         (Method::Put, ["views", name]) => {
             let name = percent_decode(name);
@@ -510,6 +538,18 @@ fn today_answer(shared: &Shared) -> Value {
         "newToMe": super::attention::new_to_me(&board.data, board.data.new_baseline),
         "needsMe": super::attention::needs_me(&board.data),
     })
+}
+
+/// Whose hours a request asks for: `me`, the whole roster (`team`, or none
+/// named), or one person by name.
+fn hours_people(shared: &Shared, person: Option<&str>) -> Vec<String> {
+    let board = shared.board.read().expect("board");
+    let person = person.map(percent_decode);
+    match person.as_deref() {
+        Some("me") => board.data.me.clone().into_iter().collect(),
+        Some("team") | None => roster(shared, &board.data),
+        Some(name) => vec![name.to_owned()],
+    }
 }
 
 fn no_content() -> Reply {

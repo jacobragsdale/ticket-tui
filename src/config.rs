@@ -84,6 +84,10 @@ pub struct Config {
     /// What `ticket-tui serve`'s board opens on and counts by.
     #[serde(default)]
     pub serve: Serve,
+    /// Where hours are logged: the commands of the firm's time system, a
+    /// fixture file, or nothing.
+    #[serde(default)]
+    pub timelog: crate::timelog::TimelogConfig,
 }
 
 /// The `[serve]` table: the web board's choices, each with the default the

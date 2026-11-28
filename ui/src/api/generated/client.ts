@@ -27,6 +27,7 @@ import {
   Attention,
   Changes,
   EditResult,
+  Hours,
   ItemDetail,
   QueryResult,
   Snapshot,
@@ -39,6 +40,8 @@ import type {
   CreateBody,
   EditBody,
   GetChangesParams,
+  GetHoursParams,
+  HoursAction,
   MarkBody,
   Problem,
   QueryRequest,
@@ -1410,6 +1413,247 @@ export const useSetMark = <TError = ErrorType<Problem>,
         TContext
       > => {
       return useMutation(getSetMarkMutationOptions(options), queryClient);
+    }
+
+export type getHoursResponse200 = {
+  data: Hours
+  status: 200
+}
+
+export type getHoursResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getHoursResponseSuccess = (getHoursResponse200) & {
+  headers: Headers;
+};
+export type getHoursResponseError = (getHoursResponse401) & {
+  headers: Headers;
+};
+
+export const getGetHoursUrl = (params?: GetHoursParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/hours?${stringifiedParams}` : `/hours`
+}
+
+/**
+ * @summary Hours by person and day: required, logged, and proposed
+ */
+export const getHours = async (params?: GetHoursParams, options?: Parameters<typeof apiFetch>[1]): Promise<getHoursResponseSuccess> => {
+
+  return apiFetch<getHoursResponseSuccess>(getGetHoursUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Hours
+  }
+);}
+
+
+
+
+
+export const getGetHoursQueryKey = (params?: GetHoursParams,) => {
+    return [
+    `/hours`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetHoursQueryOptions = <TData = Awaited<ReturnType<typeof getHours>>, TError = ErrorType<Problem>>(params?: GetHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHours>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHoursQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHours>>> = ({ signal }) => getHours(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHours>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHoursQueryResult = NonNullable<Awaited<ReturnType<typeof getHours>>>
+export type GetHoursQueryError = ErrorType<Problem>
+
+
+export function useGetHours<TData = Awaited<ReturnType<typeof getHours>>, TError = ErrorType<Problem>>(
+ params: undefined |  GetHoursParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHours>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHours>>,
+          TError,
+          Awaited<ReturnType<typeof getHours>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHours<TData = Awaited<ReturnType<typeof getHours>>, TError = ErrorType<Problem>>(
+ params?: GetHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHours>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHours>>,
+          TError,
+          Awaited<ReturnType<typeof getHours>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHours<TData = Awaited<ReturnType<typeof getHours>>, TError = ErrorType<Problem>>(
+ params?: GetHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHours>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Hours by person and day: required, logged, and proposed
+ */
+
+export function useGetHours<TData = Awaited<ReturnType<typeof getHours>>, TError = ErrorType<Problem>>(
+ params?: GetHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHours>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHoursQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type logHoursResponse204 = {
+  data: void
+  status: 204
+}
+
+export type logHoursResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type logHoursResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type logHoursResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type logHoursResponseSuccess = (logHoursResponse204) & {
+  headers: Headers;
+};
+export type logHoursResponseError = (logHoursResponse401 | logHoursResponse403 | logHoursResponse422) & {
+  headers: Headers;
+};
+
+export const getLogHoursUrl = () => {
+
+
+
+
+  return `/hours`
+}
+
+/**
+ * @summary Log hours, accept a proposal, or copy yesterday, for me
+ */
+export const logHours = async (hoursAction: HoursAction, options?: Parameters<typeof apiFetch>[1]): Promise<logHoursResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<logHoursResponseSuccess>(getLogHoursUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(hoursAction)
+  }
+);}
+
+
+
+
+
+export const getLogHoursMutationKey = () => ['logHours'] as const;
+
+export const getLogHoursMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logHours>>, TError,LogHoursMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logHours>>, TError,LogHoursMutationVariables, TContext> => {
+
+const mutationKey = getLogHoursMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logHours>>, LogHoursMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  logHours(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogHoursMutationResult = NonNullable<Awaited<ReturnType<typeof logHours>>>
+    export type LogHoursMutationBody = HoursAction
+    export type LogHoursMutationError = ErrorType<Problem>
+    export type LogHoursMutationVariables = {data: HoursAction}
+
+    /**
+ * @summary Log hours, accept a proposal, or copy yesterday, for me
+ */
+export const useLogHours = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logHours>>, TError,LogHoursMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logHours>>,
+        TError,
+        LogHoursMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLogHoursMutationOptions(options), queryClient);
     }
 
 export type listViewsResponse200 = {

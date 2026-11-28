@@ -31,6 +31,15 @@ pub const QUIET_DAYS: u32 = 5;
 /// The work item types that hold other work rather than being worked, which
 /// have no age or quiet of their own.
 const PORTFOLIO_TYPES: [&str; 3] = ["Epic", "Feature", "Initiative"];
+
+/// Whether a work item type holds other work rather than being worked: an
+/// Epic, a Feature or an Initiative.
+#[must_use]
+pub fn is_portfolio(work_item_type: &str) -> bool {
+    PORTFOLIO_TYPES
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(work_item_type))
+}
 /// How far back finished work counts toward the percentiles, in days.
 const HISTORY_DAYS: i64 = 183;
 

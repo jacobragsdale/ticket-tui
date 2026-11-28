@@ -1,0 +1,170 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_hours",
+  "recorded_at": "2026-11-24T15:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/hours"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "configured": true,
+      "othersVisible": true,
+      "dayHours": 8.0,
+      "blockHours": 1.0,
+      "timeOffTask": null,
+      "me": "Jordan Lee",
+      "today": "2026-11-27",
+      "dates": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"],
+      "people": [
+        {
+          "person": "Jordan Lee",
+          "days": [
+            {
+              "date": "2026-11-23",
+              "required": 8.0,
+              "logged": 8.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "4",
+                  "task": 73002,
+                  "hours": 8.0
+                }
+              ],
+              "proposed": []
+            },
+            {
+              "date": "2026-11-24",
+              "required": 8.0,
+              "logged": 6.0,
+              "known": true,
+              "off": false,
+              "entries": [
+                {
+                  "id": "1",
+                  "task": 73003,
+                  "hours": 2.0
+                },
+                {
+                  "id": "2",
+                  "task": 73006,
+                  "hours": 2.0
+                },
+                {
+                  "id": "3",
+                  "task": 73001,
+                  "hours": 2.0
+                }
+              ],
+              "proposed": [
+                {
+                  "task": 73074,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73075,
+                  "hours": 1.0
+                }
+              ]
+            },
+            {
+              "date": "2026-11-25",
+              "required": 8.0,
+              "logged": 0.0,
+              "known": true,
+              "off": false,
+              "entries": [],
+              "proposed": [
+                {
+                  "task": 73074,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73075,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73078,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73245,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73247,
+                  "hours": 1.0
+                }
+              ]
+            },
+            {
+              "date": "2026-11-26",
+              "required": 8.0,
+              "logged": 0.0,
+              "known": true,
+              "off": false,
+              "entries": [],
+              "proposed": [
+                {
+                  "task": 73074,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73075,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73078,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73245,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73247,
+                  "hours": 1.0
+                }
+              ]
+            },
+            {
+              "date": "2026-11-27",
+              "required": 8.0,
+              "logged": 0.0,
+              "known": true,
+              "off": false,
+              "entries": [],
+              "proposed": [
+                {
+                  "task": 73074,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73075,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73078,
+                  "hours": 2.0
+                },
+                {
+                  "task": 73245,
+                  "hours": 1.0
+                },
+                {
+                  "task": 73247,
+                  "hours": 1.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  }
+}

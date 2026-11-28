@@ -1,19 +1,8 @@
-/* The Items page's display options, in a popover: the order, the fields a row shows, the density, how long finished
+/* The Items page's display options, the inside of its popover, loaded when it is first opened: the order, the fields a row shows, the density, how long finished
  * work stays on a board, and highlight rules, each a query and a colour for the rows it matches. Every choice is in
  * the address, so a view saves it and a link carries it. */
 
-import {
-  Button,
-  Checkbox,
-  Input,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  SettingsIcon,
-} from "@basis/ui";
+import { Button, Checkbox, Input, Label, NativeSelect, NativeSelectOption } from "@basis/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -151,55 +140,47 @@ function Highlights({ view, go }: { readonly view: ItemsView; readonly go: Go })
   );
 }
 
-function DisplayOptions({ view }: { readonly view: ItemsView }): ReactElement {
+function DisplayPanel({ view }: { readonly view: ItemsView }): ReactElement {
   const navigate = useNavigate({ from: "/items" });
   const go: Go = (change) => {
     navigate({ search: (before) => ({ ...before, ...change }) }).catch(reportError);
   };
   return (
-    <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-        <SettingsIcon />
-        Display
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-96">
-        <div className="flex flex-col gap-3">
-          <Choice
-            label="Order"
-            value={view.order}
-            options={orders.map((order) => ({ label: orderLabels[order], value: order }))}
-            onChange={(value) => {
-              go({ order: orderOf(value) });
-            }}
-          />
-          <Choice
-            label="Density"
-            value={view.density}
-            options={[
-              { label: "Comfortable", value: "comfortable" },
-              { label: "Compact", value: "compact" },
-            ]}
-            onChange={(value) => {
-              go({ density: value === "compact" ? "compact" : undefined });
-            }}
-          />
-          <Choice
-            label="Done stays on a board for"
-            value={String(view.done)}
-            options={doneChoices.map((days) => ({
-              label: days === 0 ? "No time" : `${String(days)} days`,
-              value: String(days),
-            }))}
-            onChange={(value) => {
-              go({ done: Number(value) });
-            }}
-          />
-          <Fields view={view} go={go} />
-          <Highlights view={view} go={go} />
-        </div>
-      </PopoverContent>
-    </Popover>
+    <div className="flex flex-col gap-3">
+      <Choice
+        label="Order"
+        value={view.order}
+        options={orders.map((order) => ({ label: orderLabels[order], value: order }))}
+        onChange={(value) => {
+          go({ order: orderOf(value) });
+        }}
+      />
+      <Choice
+        label="Density"
+        value={view.density}
+        options={[
+          { label: "Comfortable", value: "comfortable" },
+          { label: "Compact", value: "compact" },
+        ]}
+        onChange={(value) => {
+          go({ density: value === "compact" ? "compact" : undefined });
+        }}
+      />
+      <Choice
+        label="Done stays on a board for"
+        value={String(view.done)}
+        options={doneChoices.map((days) => ({
+          label: days === 0 ? "No time" : `${String(days)} days`,
+          value: String(days),
+        }))}
+        onChange={(value) => {
+          go({ done: Number(value) });
+        }}
+      />
+      <Fields view={view} go={go} />
+      <Highlights view={view} go={go} />
+    </div>
   );
 }
 
-export { DisplayOptions };
+export { DisplayPanel };

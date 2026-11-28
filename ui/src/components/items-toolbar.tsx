@@ -16,7 +16,7 @@ import { useSyncNow } from "#api/client.ts";
 import type { SnapshotOutput, ViewOutput } from "#api/client.ts";
 import { groupingLabels, groupings } from "#board/rows.ts";
 import type { ItemsView } from "#board/search.ts";
-import { DisplayOptions } from "#components/display-options.tsx";
+import { DisplayOptions } from "#components/display-button.tsx";
 import { SyncStatus } from "#components/sync-status.tsx";
 import { ViewMenu } from "#components/view-menu.tsx";
 

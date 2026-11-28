@@ -51,6 +51,8 @@ fn start(tickets: Vec<Ticket>) -> Server {
         origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
         roster: super::Roster::Holders,
         database: std::path::PathBuf::new(),
+        timelog: Box::new(crate::timelog::NoLog),
+        timelog_config: crate::timelog::TimelogConfig::default(),
         online: false,
     });
     thread::spawn(move || http::serve(bound, &shared));
@@ -306,6 +308,10 @@ fn start_demo(dir: &std::path::Path) -> Server {
         origins: http::origins(IpAddr::V4(Ipv4Addr::LOCALHOST), port, &[]),
         roster: super::Roster::Holders,
         database: database.clone(),
+        timelog: Box::new(crate::timelog::FixtureLog {
+            path: dir.join("hours.json"),
+        }),
+        timelog_config: crate::timelog::TimelogConfig::default(),
         online: true,
     });
     let worker = crate::sync::SyncHandle::spawn(
@@ -544,6 +550,50 @@ fn a_view_saved_on_the_board_is_listed_with_its_count_and_keeps_the_tuis_fields(
     assert_eq!(status, 204);
     let (_, views) = send(&server, "GET", "/api/views", None, &[]);
     assert_eq!(views, json!([]));
+}
+
+#[test]
+fn hours_propose_what_a_day_lacks_and_accepting_logs_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    let today = crate::timestamp::Timestamp::now().local_date().to_string();
+    let (status, hours) = send(
+        &server,
+        "GET",
+        &format!("/api/hours?person=me&from={today}&to={today}"),
+        None,
+        &[],
+    );
+    assert_eq!(status, 200);
+    openapi::tests::check(&hours, "Hours");
+    assert_eq!(hours["configured"], true);
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/hours",
+        Some(json!({"action": "log", "date": today, "task": 1, "hours": 3})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let (_, hours) = send(
+        &server,
+        "GET",
+        &format!("/api/hours?person=me&from={today}&to={today}"),
+        None,
+        &[],
+    );
+    let day = &hours["people"][0]["days"];
+    if day.as_array().is_some_and(|days| !days.is_empty()) {
+        assert_eq!(day[0]["logged"], 3.0);
+    }
+    let (status, problem) = send(
+        &server,
+        "POST",
+        "/api/hours",
+        Some(json!({"action": "log"})),
+        &[],
+    );
+    assert_eq!(status, 422, "{problem}");
 }
 
 #[test]

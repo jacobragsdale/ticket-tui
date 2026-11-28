@@ -135,6 +135,33 @@ def revisions_of(rows, rng, now, calendar, current, comments, never_touched, ass
     return revisions, plans
 
 
+def hours_of(rows, rng, today):
+    """Two working weeks of logged hours for the team: eight a day over each person's work in progress, with the
+    gaps a real team has. Blake ran short twice and missed a day; Casey missed a day; today is half logged."""
+    days = []
+    day = today
+    while len(days) < 10:
+        if day.weekday() < 5:
+            days.append(day)
+        day -= dt.timedelta(days=1)
+    gaps = {("Blake Okoro", 2): 6, ("Blake Okoro", 4): 5, ("Blake Okoro", 6): 0, ("Casey Nguyen", 1): 0, (ME, 0): 6,
+            ("Avery Chen", 0): 4, ("Dana Ruiz", 0): 2, ("Blake Okoro", 0): 0, ("Casey Nguyen", 0): 0}
+    entries, next_id = [], 1
+    for person in PEOPLE:
+        work = [row[2] for row in rows if row[8] == person and row[6] in ("Doing", "Done")][:6] or [rows[0][2]]
+        for index, when in enumerate(days):
+            total = gaps.get((person, index), 8)
+            tasks = rng.sample(work, k=min(len(work), rng.choice([1, 2, 2, 3])))
+            split = [total // len(tasks)] * len(tasks)
+            split[0] += total - sum(split)
+            for task, hours in zip(tasks, split):
+                if hours > 0:
+                    entries.append({"id": str(next_id), "person": person, "task": task, "date": when.isoformat(),
+                                    "hours": hours})
+                    next_id += 1
+    return entries
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("database", type=Path)
@@ -372,7 +399,10 @@ def main() -> int:
                         ("watermark_changed_at", max(row[16] for row in rows)),
                         ("classification_nodes_fetched_at", stamp(now)),
                         ("team_current_iteration", current)])
+    hours_file = args.database.with_name(args.database.name + ".hours.json")
+    hours_file.write_text(json.dumps({"entries": hours_of(rows, rng, args.today)}, indent=1) + "\n")
     print(f"{len(rows)} work items, {len(prs)} pull requests, current sprint {current} -> {args.database}")
+    print(f"hours for the last two working weeks -> {hours_file}")
     return 0
 
 

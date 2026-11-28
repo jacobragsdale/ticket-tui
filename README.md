@@ -68,7 +68,9 @@ offline, browsing whatever the database already holds.
 `http://127.0.0.1:8796/`: lists grouped any way, a board by workflow stage
 with a lane per person, and a detail panel, all on the TUI's query language.
 It pulls as the TUI does, or follows a TUI already pulling, and only its own
-page may use it. The page is built from `ui/` and embedded in a release
+page may use it. Its Hours page proposes each day's hours from the work in
+progress and logs them through the time commands `[timelog]` names, the ones
+team-skills uses. The page is built from `ui/` and embedded in a release
 build. [DESIGN.md](DESIGN.md#the-web-board) has the flags, routes and checks.
 
 ## The keys worth knowing

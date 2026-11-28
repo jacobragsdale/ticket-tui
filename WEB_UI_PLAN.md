@@ -609,7 +609,7 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 | 3 | Done, 2026-11-24 | Schema 20: `planning` on every row (state change, activated, resolved and closed dates, hours, rank) and `work_item_revisions` from the reporting-revisions feed, read after each pull from a stored token. `src/signals.rs`: age with percentile bands, moved, quiet, untouched, carried, stuck, blocked, code, in working days. The grammar gains `age`, `moved`, `quiet`, `carried`, `code`, `parent`, `is:`/`has:`/`no:` flags, `-` and commas, in the TUI, the CLI and the board alike. Cards show the signals; Team shows a row per person. Checked: signal and grammar unit tests, the feed parsed and read live from the sandbox (1,697 revisions, an incremental read answering nothing new), `list --query` on the seeded team (`is:stuck` 14, `is:untouched` 11, `quiet:>=5 state:doing` 14), `vp run verify`, Team looked at in a browser | The feed's size and first-read time on the work project; Team with real people; the TUI's `blocked_tag` is fixed at `Blocked` |
 | 4 | Done, 2026-11-24 | Local tables that survive pulls and rebuilds (`local_marks`, `local_state`, `local_views`); `/api/attention` with the ten rules and their statuses, `/api/today` with New to me (who assigned it, from the revisions feed) and Needs me, `/api/marks`; acting on an item acknowledges it and marks it seen; `is:new`. The page: Today as the landing page, Attention grouped by person with Ack, Snooze, `Shift-A`/`Shift-H`, and sidebar counts (basis-ui's new `AppShell` badges, `aaa5977`). Checked: route tests (an acknowledgement hiding a reason, clearing it, a comment acknowledging), schema tests, `vp run verify`, both pages looked at on the seeded team (59 open entries over six people, 2 new to me, 4 needing me) | The rules' thresholds against a real team; the approvals waiting on me (not in the database) |
 | 5 | Done, 2026-11-24 | Saved views in `local_views`, shared with the TUI (which carries its session file's views over once, then reads and writes them there, keeping the board's fields), `/api/views` with counts, pins in the sidebar with counts (basis-ui's `sidebarSections`), the views menu with the unsaved dot, Save, Save as, Revert, Pin, Delete; display options (order, fields, density, done days, highlight rules); filter chips whose `×` uses the server's formatting; all of it in the address. Checked: a view body round trip test, route tests for views (the TUI's fields kept, counts), `vp run verify`, a browser drive (chips, a highlight rule matching 10 rows, a view saved and pinned with its count of 35) | The Grid layout (the parallax grid) is not built; the TUI shares views but not the board's choices |
-| 6 | Not started | | |
+| 6 | Done, 2026-11-27 | The time interface (`src/timelog.rs`: none, a fixture file, or the `[timelog]` commands in team-skills' shape, run without a shell); `/api/hours` (by person and day: required, logged, proposed; log, accept, copy yesterday, for me only); proposals from the revisions feed and pull requests, whole blocks summing to the day; the Hours page, My week (type, click a proposal, accept a day or the week, copy yesterday) and Team (two weeks, short amber, missing red, proposed grey where the others can't be read); the synthetic team's hours in `<database>.hours.json`. Checked: unit tests (proposal sums, no shell, field mapping, fixture file), a route test, `vp run verify`, a browser drive (25 proposals, Accept today filled the day to 8, the team grid 14 red and 5 amber) | The firm's real time commands and their JSON; time off as anything but a task; hours on Today and Team's rows |
 | 7 | Not started | | |
 | 8 | Not started | | |
 
@@ -648,6 +648,15 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
   the first day does not list everything already assigned.
 - **Needs me leaves out approvals** waiting on me: ticket-tui reads them live
   in the TUI's Pipelines tab and does not keep them in the database.
+- **Hours: Jacob's answers, 2026-11-24.** The time system lists anyone's
+  hours for him, so `others_visible` defaults to true; set it false and the
+  team grid falls back to grey proposals. The binary is built at work, so
+  DESIGN.md has the steps (Node, `vp`, basis-ui's tarballs beside the repo),
+  and no release artifact is made.
+- **Proposals skip Epics and Features**, as age does: they are "in progress"
+  for as long as their children are, and the hours belong to the children.
+- **`/items`' budget is 310 kB**: the generated client every page loads grows
+  with each route; the display options now load when first opened.
 - **No Grid layout yet.** Items offers List and Board; the parallax grid for
   the whole mirror was left for later, since List and Board cover the plan's
   screens and the grid needs the rows as Arrow.
@@ -698,10 +707,12 @@ the answer is one line.
    assignee picker reads them. `[serve] people = ["…", "…"]` names them
    instead, and wins when both are given. With neither, the people are
    whoever holds an open in-scope item. The manager is always one of them.
-3. **How the binary reaches the work machine** — needs Jacob; asked at
-   phase 6.
-4. **Reading other people's hours** — needs Jacob; asked at phase 6. Until
-   then the team grid shows proposed hours in grey, never red.
+3. **How the binary reaches the work machine: built there** (Jacob,
+   2026-11-24). DESIGN.md's "Building it at work" has the steps; no release
+   artifact.
+4. **Reading other people's hours: yes, anyone's** (Jacob, 2026-11-24).
+   `[timelog] others_visible` defaults to true; false falls back to grey
+   proposals, never red.
 5. **Blocked: a tag named `Blocked`**, matched without regard to case.
    `[serve] blocked_tag` names another.
 6. **In review: derived** from a linked active pull request, as proposed.
