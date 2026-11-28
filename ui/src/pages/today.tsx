@@ -18,9 +18,16 @@ import {
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
-import type { NeedsMeOutput, RowOutput, SnapshotOutput, TodayOutput } from "#api/client.ts";
+import type {
+  NeedsMeOutput,
+  RowOutput,
+  SnapshotOutput,
+  SprintOutput,
+  TodayOutput,
+} from "#api/client.ts";
 import { useItemActions } from "#board/item-actions.ts";
-import { useMark, useToday, workday } from "#board/queues.ts";
+import { useMark, useToday } from "#board/queues.ts";
+import { useSprint } from "#board/sprint.ts";
 import { byRecency } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
 import { Detail } from "#components/detail.tsx";
@@ -89,22 +96,19 @@ function sectionsOf(snapshot: SnapshotOutput): readonly Section[] {
   ].filter((section) => section.rows.length > 0);
 }
 
-/** Working days from today to `finish`, today counted. */
-function workingDaysUntil(finish: string): number {
-  const end = Date.parse(finish);
-  let left = 0;
-  for (const day = new Date(); day.getTime() <= end; day.setDate(day.getDate() + 1)) {
-    left += workday(day) ? 1 : 0;
+/** The sprint line under the title, from the server's own count, the one Sprint shows: today and the finish day
+ * included. */
+function sprintText(sprint: SprintOutput | undefined): string {
+  if (sprint === undefined) {
+    return "";
   }
-  return left;
+  return sprint.bucket === "current"
+    ? `${sprint.name}, ${String(sprint.daysLeft)} working days left`
+    : "no sprint scheduled";
 }
 
-function sprintLine(snapshot: SnapshotOutput): string {
-  const current = snapshot.iterations.find((iteration) => iteration.bucket === "current");
-  if (current?.finish === null || current === undefined) {
-    return "no sprint scheduled";
-  }
-  return `${current.name}, ${String(workingDaysUntil(current.finish))} working days left`;
+function SprintLine({ seq }: { readonly seq: number | undefined }): ReactElement {
+  return <>{sprintText(useSprint(undefined, seq))}</>;
 }
 
 function QueueCard({
@@ -230,7 +234,7 @@ function TodayPage(): ReactElement {
   return (
     <Page
       title="Today"
-      description={snapshot === undefined ? undefined : sprintLine(snapshot)}
+      description={<SprintLine seq={snapshot?.seq} />}
       layout="fill"
       actions={<DigestButton />}
     >

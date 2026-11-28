@@ -666,6 +666,9 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 - **Query values read `+` as a space.** The generated client form-encodes
   them; the server had read `Blake+Okoro` literally, which `/api/hours` had
   too.
+- **Today's sprint line is the server's count.** The page had counted the
+  days itself and missed the finish day (4 against Sprint's 6); it now reads
+  `/api/sprint`, so the two pages say the same.
 - **Edits to one item go one at a time.** The coordinator used to send each
   at once, so a second edit before the first landed carried a stale revision
   and was refused; it now waits and goes tested against the revision the
