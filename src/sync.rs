@@ -654,6 +654,11 @@ pub trait WorkItemSource {
     fn team_current_iterations(&self) -> Result<Vec<String>> {
         Ok(Vec::new())
     }
+    /// The configured teams' capacity for the sprints either side of the
+    /// current one and the current one, and none without a team.
+    fn team_capacity(&self) -> Result<Vec<crate::model::SprintCapacity>> {
+        Ok(Vec::new())
+    }
     /// Display name of the signed-in user, used to mark their own work items.
     fn display_name(&self) -> Result<Option<String>>;
     /// The project's Git repositories, and the project's own GUID. One cheap
@@ -870,6 +875,10 @@ impl WorkItemSource for AzureClient {
 
     fn team_current_iterations(&self) -> Result<Vec<String>> {
         self.fetch_team_current_iterations()
+    }
+
+    fn team_capacity(&self) -> Result<Vec<crate::model::SprintCapacity>> {
+        self.fetch_team_capacity()
     }
 
     fn repositories(&self) -> Result<(Vec<Repo>, Option<String>)> {
@@ -1343,6 +1352,9 @@ struct Worker {
     /// list — a full pull, or an incremental one that asked for the list.
     /// `None` until the first pull of the run, which always asks.
     last_reconcile: Option<Instant>,
+    /// When the teams' capacity was last read, which an idle pull reads at
+    /// most once an hour.
+    capacity_read: Option<Instant>,
     /// How long a timer pull may go without reconciling.
     reconcile_every: Duration,
     /// A write Azure DevOps took whose local copy could not be written, said
@@ -1362,6 +1374,7 @@ impl Worker {
             throttled: None,
             force_full: false,
             last_reconcile: None,
+            capacity_read: None,
             reconcile_every: RECONCILE_EVERY,
             cache_miss: None,
         }
@@ -1935,6 +1948,7 @@ impl Worker {
         self.sync_pipelines(events)?;
         self.sync_pull_requests(events)?;
         self.sync_team_sprint(events)?;
+        self.sync_team_capacity(events, true);
         Ok(SyncOutcome::Pulled {
             snapshot: Box::new(self.reload()?),
             mode: SyncMode::Full,
@@ -2008,11 +2022,13 @@ impl Worker {
         let pipelines_changed = self.sync_pipelines(events)?;
         let pull_requests_changed = self.sync_pull_requests(events)?;
         let sprint_changed = self.sync_team_sprint(events)?;
+        let capacity_changed = self.sync_team_capacity(events, false);
         if count == 0
             && !repos_changed
             && !pipelines_changed
             && !pull_requests_changed
             && !sprint_changed
+            && !capacity_changed
         {
             return Ok(SyncOutcome::Unchanged);
         }
@@ -2071,6 +2087,36 @@ impl Worker {
         }
         repository.set_meta(db::TEAM_ITERATION_KEY, &sprint)?;
         Ok(true)
+    }
+
+    /// Reads the teams' capacity on a full pull, and otherwise at most once an
+    /// hour of this run, storing it only when it moved. Answers whether anything was written. A
+    /// read that fails leaves what is stored and says so.
+    fn sync_team_capacity(&mut self, events: &Sender<SyncEvent>, full: bool) -> bool {
+        const HOUR: Duration = Duration::from_secs(3600);
+        let fresh = self.capacity_read.is_some_and(|at| at.elapsed() < HOUR);
+        if fresh && !full {
+            return false;
+        }
+        self.capacity_read = Some(Instant::now());
+        let read = match self.source(events) {
+            Ok(source) => source.team_capacity(),
+            Err(error) => Err(error),
+        };
+        let capacity = match read {
+            Ok(capacity) => capacity,
+            Err(error) => return self.warn(events, "Team capacity", &error),
+        };
+        let Ok(repository) = self.repository() else {
+            return false;
+        };
+        let stored = repository.meta(db::TEAM_CAPACITY_KEY).ok().flatten();
+        let text = serde_json::to_string(&capacity).unwrap_or_default();
+        // Nothing to say and nothing said: an idle pull writes nothing.
+        if stored.as_deref() == Some(text.as_str()) || (stored.is_none() && capacity.is_empty()) {
+            return false;
+        }
+        repository.set_meta(db::TEAM_CAPACITY_KEY, &text).is_ok()
     }
 
     /// Reports a read on the side of a pull that failed, and answers that

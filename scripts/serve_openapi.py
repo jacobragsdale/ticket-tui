@@ -157,6 +157,33 @@ S["View"] = obj("View", {
     "name": STR, "query": STR, "web": {"anyOf": [ref("WebView"), {"type": "null"}]}, "pinned": BOOL, "count": INT,
 })
 S["ViewBody"] = obj("ViewBody", {"query": STR, "web": ref("WebView")}, required=["query"])
+NUMBER = {"type": "number"}
+IDS = array(INT)
+S["SprintScope"] = obj("SprintScope", {"planned": IDS, "added": IDS, "carried": IDS, "carriedTwice": IDS, "removed": IDS})
+S["SprintStates"] = obj("SprintStates", {"todo": IDS, "doing": IDS, "review": IDS, "done": IDS})
+S["PersonLoad"] = obj("PersonLoad", {
+    "person": nullable("string"), "todo": INT, "doing": INT, "review": INT, "done": INT, "remaining": NUMBER,
+    "capacity": nullable("number"), "daysOff": INT,
+})
+S["SprintLink"] = obj("SprintLink", {"path": STR, "name": STR})
+S["Sprint"] = obj("Sprint", {
+    "path": STR, "name": STR, "start": nullable("string"), "finish": nullable("string"),
+    "bucket": nullable("string"), "previous": nullable("string"), "next": nullable("string"),
+    "daysLeft": INT, "workingDays": INT, "trailing": INT, "scope": ref("SprintScope"), "states": ref("SprintStates"),
+    "people": array(ref("PersonLoad")), "noActivity": IDS, "leftovers": IDS, "capacityKnown": BOOL,
+    "sprints": array(ref("SprintLink")),
+})
+S["ChangeKind"] = enum("ChangeKind", ["state", "assigned", "sprint", "comments", "prOpened", "prClosed"])
+S["ItemChange"] = obj("ItemChange", {"item": INT, "at": STR, "by": nullable("string"), "kind": ref("ChangeKind"), "text": STR})
+S["InboxRow"] = obj("InboxRow", {"item": INT, "title": STR, "latest": STR, "unread": BOOL, "changes": array(ref("ItemChange"))})
+S["Inbox"] = obj("Inbox", {"rows": array(ref("InboxRow")), "unread": INT, "now": STR})
+S["InboxAction"] = obj("InboxAction", {
+    "item": INT, "action": enum("InboxActionKind", ["read", "unread", "done", "snooze", "mute", "unmute"]),
+})
+S["Person"] = obj("Person", {
+    "person": STR, "items": IDS, "attention": array(ref("AttentionEntry")), "changes": array(ref("ItemChange")),
+    "since": STR,
+})
 S["HourEntry"] = obj("HourEntry", {"id": STR, "task": INT, "hours": {"type": "number"}})
 S["ProposedHours"] = obj("ProposedHours", {"task": INT, "hours": {"type": "number"}})
 S["DayHours"] = obj("DayHours", {
@@ -252,6 +279,27 @@ P = {
         "operationId": "set_mark", "summary": "Acknowledge, snooze, mark seen or mute, or take one off",
         "requestBody": body(ref("MarkBody")),
         "responses": {"204": {"description": "Kept"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
+    }},
+    "/sprint": {"get": {
+        "operationId": "get_sprint", "summary": "One sprint: scope, states, each person against capacity, and two lists",
+        "parameters": [{"name": "path", "in": "query", "required": False, "schema": STR}],
+        "responses": {"200": ok(ref("Sprint")), "401": PROBLEM, "404": PROBLEM},
+    }},
+    "/inbox": {
+        "get": {
+            "operationId": "get_inbox", "summary": "What changed since I last looked, one row per work item",
+            "responses": {"200": ok(ref("Inbox")), "401": PROBLEM},
+        },
+        "post": {
+            "operationId": "mark_inbox", "summary": "Read, finish, snooze or mute one Inbox row",
+            "requestBody": body(ref("InboxAction")),
+            "responses": {"204": {"description": "Marked"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
+        },
+    },
+    "/person": {"get": {
+        "operationId": "get_person", "summary": "One person: their work, their attention entries, what changed since yesterday",
+        "parameters": [{"name": "name", "in": "query", "required": True, "schema": STR}],
+        "responses": {"200": ok(ref("Person")), "401": PROBLEM, "422": PROBLEM},
     }},
     "/hours": {
         "get": {

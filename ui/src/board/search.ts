@@ -2,6 +2,8 @@
  * and the chosen item. Each is optional, so a link names only what it changes, and one a stale link holds that the
  * page cannot take is dropped rather than failing the page. */
 
+import { sprintListOf } from "#board/sprint.ts";
+import type { SprintList } from "#board/sprint.ts";
 import type { HighlightOutput } from "#api/client.ts";
 import { defaultFields, fieldsOf, highlightsOf, orderOf } from "#board/display.ts";
 import type { Order, ShownField } from "#board/display.ts";
@@ -130,6 +132,29 @@ function validateAttentionSearch(raw: Readonly<Record<string, unknown>>): Attent
   return { entry: typeof raw["entry"] === "string" ? raw["entry"] : undefined };
 }
 
+/** Sprint's search parameters: which sprint, and which figure's list is open below. */
+interface SprintSearch {
+  readonly path?: string | undefined;
+  readonly list?: SprintList | undefined;
+}
+
+function validateSprintSearch(raw: Readonly<Record<string, unknown>>): SprintSearch {
+  return {
+    list: sprintListOf(raw["list"]),
+    path: typeof raw["path"] === "string" ? raw["path"] : undefined,
+  };
+}
+
+/** Inbox's search parameters: the chosen row. */
+interface InboxSearch {
+  readonly item?: number | undefined;
+}
+
+function validateInboxSearch(raw: Readonly<Record<string, unknown>>): InboxSearch {
+  const item = Number(raw["item"]);
+  return { item: Number.isInteger(item) && item > 0 ? item : undefined };
+}
+
 /** Hours' search parameters: the tab. */
 interface HoursSearch {
   readonly tab?: "team" | undefined;
@@ -143,11 +168,15 @@ export {
   itemsView,
   validateAttentionSearch,
   validateHoursSearch,
+  validateInboxSearch,
+  validateSprintSearch,
   validateItemsSearch,
   validateTeamSearch,
   validateTodaySearch,
   type AttentionSearch,
   type HoursSearch,
+  type InboxSearch,
+  type SprintSearch,
   type ItemsSearch,
   type ItemsView,
   type TeamSearch,

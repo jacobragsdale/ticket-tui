@@ -106,11 +106,7 @@ function LaneHeader({
   const quiet = mine.filter((card) => faded(card.row)).length;
   return (
     <span className="flex flex-col gap-1">
-      <ButtonLink
-        variant="link"
-        size="xs"
-        href={`/items?query=${encodeURIComponent(`assignee:"${name}" state:@open`)}`}
-      >
+      <ButtonLink variant="link" size="xs" href={`/people/${encodeURIComponent(name)}`}>
         {name}
       </ButtonLink>
       <Badge variant={doing > limit ? "warning" : "outline"}>

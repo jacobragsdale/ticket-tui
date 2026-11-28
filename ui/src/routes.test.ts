@@ -7,4 +7,5 @@ import { checkRoutes } from "@basis/ui/testing";
 
 import { routeTree } from "#routes.ts";
 
-checkRoutes(routeTree);
+// /people/$name is asked for as /person?name=, so no fixture path gives its name.
+checkRoutes(routeTree, { params: { "/people/$name": { name: "Avery Chen" } } });

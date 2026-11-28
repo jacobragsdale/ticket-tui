@@ -86,6 +86,11 @@ pub const REVISIONS_TOKEN_KEY: &str = "revisions_token";
 
 pub const CLASSIFICATION_FETCHED_KEY: &str = "classification_nodes_fetched_at";
 
+/// The configured teams' capacity for the sprint before, the current one and
+/// the one after, as a JSON list of [`crate::model::SprintCapacity`]. Capacity
+/// moves seldom, so a run reads it at most once an hour.
+pub const TEAM_CAPACITY_KEY: &str = "team_capacity";
+
 /// Azure DevOps is the source of truth and a full pull rebuilds every row, so a
 /// database at another schema version is dropped and recreated rather than
 /// migrated; the pull that follows refills it. The `sync_meta` settings go

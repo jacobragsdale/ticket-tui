@@ -610,7 +610,7 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 | 4 | Done, 2026-11-24 | Local tables that survive pulls and rebuilds (`local_marks`, `local_state`, `local_views`); `/api/attention` with the ten rules and their statuses, `/api/today` with New to me (who assigned it, from the revisions feed) and Needs me, `/api/marks`; acting on an item acknowledges it and marks it seen; `is:new`. The page: Today as the landing page, Attention grouped by person with Ack, Snooze, `Shift-A`/`Shift-H`, and sidebar counts (basis-ui's new `AppShell` badges, `aaa5977`). Checked: route tests (an acknowledgement hiding a reason, clearing it, a comment acknowledging), schema tests, `vp run verify`, both pages looked at on the seeded team (59 open entries over six people, 2 new to me, 4 needing me) | The rules' thresholds against a real team; the approvals waiting on me (not in the database) |
 | 5 | Done, 2026-11-24 | Saved views in `local_views`, shared with the TUI (which carries its session file's views over once, then reads and writes them there, keeping the board's fields), `/api/views` with counts, pins in the sidebar with counts (basis-ui's `sidebarSections`), the views menu with the unsaved dot, Save, Save as, Revert, Pin, Delete; display options (order, fields, density, done days, highlight rules); filter chips whose `×` uses the server's formatting; all of it in the address. Checked: a view body round trip test, route tests for views (the TUI's fields kept, counts), `vp run verify`, a browser drive (chips, a highlight rule matching 10 rows, a view saved and pinned with its count of 35) | The Grid layout (the parallax grid) is not built; the TUI shares views but not the board's choices |
 | 6 | Done, 2026-11-27 | The time interface (`src/timelog.rs`: none, a fixture file, or the `[timelog]` commands in team-skills' shape, run without a shell); `/api/hours` (by person and day: required, logged, proposed; log, accept, copy yesterday, for me only); proposals from the revisions feed and pull requests, whole blocks summing to the day; the Hours page, My week (type, click a proposal, accept a day or the week, copy yesterday) and Team (two weeks, short amber, missing red, proposed grey where the others can't be read); the synthetic team's hours in `<database>.hours.json`. Checked: unit tests (proposal sums, no shell, field mapping, fixture file), a route test, `vp run verify`, a browser drive (25 proposals, Accept today filled the day to 8, the team grid 14 red and 5 amber) | The firm's real time commands and their JSON; time off as anything but a task; hours on Today and Team's rows |
-| 7 | Not started | | |
+| 7 | Done, 2026-11-27 | Team capacity read on pull (capacities and team days off for the sprints either side of the current one, `sync_meta` `team_capacity`, at most hourly, written only when it moved); `/api/sprint` (scope from the revisions feed, states, people against capacity for the days left, no activity, leftovers), the Sprint page with arrows and a list behind every number; `/api/inbox` and the Inbox (unread, done, snooze, mute; `local_marks` kinds; badge); `/api/person` and `/people/NAME` from Team and Sprint; `1`–`7` between pages. Checked: unit tests (days off, capacity answers in both shapes, sprints around the current), route tests (shapes, `+` as a space), cargo fmt/clippy/test, `vp run verify` incl. axe on every route, a browser drive (digits, the Added list, the arrows, reading lowers the badge, Shift-E, a person's 34 rows and changes) | Capacity against a real team's settings; mentions (the mirror has no comment text); failed builds and tags in Inbox and the person page |
 | 8 | Not started | | |
 
 ### Found while building
@@ -657,6 +657,14 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
   for as long as their children are, and the hours belong to the children.
 - **`/items`' budget is 310 kB**: the generated client every page loads grows
   with each route; the display options now load when first opened.
+- **Inbox mute lasts until the item is assigned to me**, not until I am
+  mentioned: the revisions feed carries no comment text. Tag changes ("tagged
+  Blocked") are not in it either, so the Inbox does not show them.
+- **Capacity is read per run, hourly**, kept in memory, so an idle pull still
+  writes nothing (a test caught the first version writing a timestamp).
+- **Query values read `+` as a space.** The generated client form-encodes
+  them; the server had read `Blake+Okoro` literally, which `/api/hours` had
+  too.
 - **No Grid layout yet.** Items offers List and Board; the parallax grid for
   the whole mirror was left for later, since List and Board cover the plan's
   screens and the grid needs the rows as Arrow.

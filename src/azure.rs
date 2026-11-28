@@ -425,6 +425,45 @@ impl AzureClient {
         Ok(sprints)
     }
 
+    /// The configured teams' capacity for the sprint before the current one,
+    /// the current one and the one after: each member's hours a day and days
+    /// off, and the team's days off. Two reads a sprint a team; a team's
+    /// sprints with the same path are merged.
+    pub fn fetch_team_capacity(&self) -> Result<Vec<crate::model::SprintCapacity>> {
+        let mut out: Vec<crate::model::SprintCapacity> = Vec::new();
+        for team in &self.config.teams {
+            let listed =
+                self.get(&self.team_settings_url(team, "iterations", &version_query())?)?;
+            for sprint in sprints_around_current(&listed) {
+                let tail = format!("iterations/{}/capacities", sprint.id);
+                let members = parse_capacities(&self.get(&self.team_settings_url(
+                    team,
+                    &tail,
+                    &version_query(),
+                )?)?);
+                let tail = format!("iterations/{}/teamdaysoff", sprint.id);
+                let team_off = parse_days_off(
+                    self.get(&self.team_settings_url(team, &tail, &version_query())?)?
+                        .get("daysOff"),
+                );
+                match out.iter_mut().find(|known| known.iteration == sprint.path) {
+                    Some(known) => {
+                        known.members.extend(members);
+                        known.team_days_off.extend(team_off);
+                    }
+                    None => out.push(crate::model::SprintCapacity {
+                        iteration: sprint.path,
+                        start: sprint.start,
+                        finish: sprint.finish,
+                        team_days_off: team_off,
+                        members,
+                    }),
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// The names of the project's teams, for `ticket-tui teams` to print so
     /// the right one can be copied into `config.toml` as written.
     pub fn fetch_teams(&self) -> Result<Vec<String>> {
@@ -1941,6 +1980,104 @@ fn parse_repositories(response: &Value, project: &str) -> (Vec<Repo>, Option<Str
     (repos, project_id)
 }
 
+/// One of a team's sprints as its iterations list names it.
+struct TeamSprint {
+    id: String,
+    path: String,
+    start: Option<String>,
+    finish: Option<String>,
+}
+
+/// The sprint before the current one, the current one and the one after, from
+/// a team's iterations list, in its order (which is by date).
+fn sprints_around_current(listed: &Value) -> Vec<TeamSprint> {
+    let all: Vec<(TeamSprint, String)> = listed
+        .get("value")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|sprint| {
+            let date = |key: &str| {
+                sprint
+                    .pointer(&format!("/attributes/{key}"))
+                    .and_then(Value::as_str)
+                    .map(|raw| raw.chars().take(10).collect())
+            };
+            Some((
+                TeamSprint {
+                    id: sprint.get("id")?.as_str()?.to_owned(),
+                    path: sprint.get("path")?.as_str()?.to_owned(),
+                    start: date("startDate"),
+                    finish: date("finishDate"),
+                },
+                sprint
+                    .pointer("/attributes/timeFrame")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            ))
+        })
+        .collect();
+    let Some(current) = all
+        .iter()
+        .position(|(_, frame)| frame.eq_ignore_ascii_case("current"))
+    else {
+        return Vec::new();
+    };
+    all.into_iter()
+        .enumerate()
+        .filter(|(index, _)| index.abs_diff(current) <= 1)
+        .map(|(_, (sprint, _))| sprint)
+        .collect()
+}
+
+/// Days off, `[{start, end}]`, as `[start, end]` days.
+fn parse_days_off(list: Option<&Value>) -> Vec<[String; 2]> {
+    list.and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|range| {
+            let day = |key: &str| {
+                range
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .map(|raw| raw.chars().take(10).collect())
+            };
+            Some([day("start")?, day("end")?])
+        })
+        .collect()
+}
+
+/// Each member's capacity from a sprint's `capacities`, which version 7.1
+/// answers as `{teamMembers: [...]}` and older versions as `{value: [...]}`.
+fn parse_capacities(response: &Value) -> Vec<crate::model::MemberCapacity> {
+    response
+        .get("teamMembers")
+        .or_else(|| response.get("value"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|member| {
+            let person = member
+                .pointer("/teamMember/displayName")?
+                .as_str()?
+                .to_owned();
+            let per_day = member
+                .get("activities")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|activity| activity.get("capacityPerDay").and_then(Value::as_f64))
+                .sum::<f64>();
+            Some(crate::model::MemberCapacity {
+                person,
+                per_day,
+                days_off: parse_days_off(member.get("daysOff")),
+            })
+        })
+        .collect()
+}
+
 fn version_query() -> String {
     format!("api-version={API_VERSION}")
 }
@@ -3039,6 +3176,39 @@ mod revision_feed_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capacity_reads_both_answer_shapes_and_the_sprints_around_the_current_one() {
+        let listed = json!({"value": [
+            {"id": "a", "path": "P\\S1", "attributes": {"startDate": "2026-11-02T00:00:00Z", "finishDate": "2026-11-13T00:00:00Z", "timeFrame": "past"}},
+            {"id": "b", "path": "P\\S2", "attributes": {"startDate": "2026-11-16T00:00:00Z", "finishDate": "2026-11-27T00:00:00Z", "timeFrame": "past"}},
+            {"id": "c", "path": "P\\S3", "attributes": {"startDate": "2026-11-30T00:00:00Z", "finishDate": "2026-12-11T00:00:00Z", "timeFrame": "current"}},
+            {"id": "d", "path": "P\\S4", "attributes": {"timeFrame": "future"}},
+            {"id": "e", "path": "P\\S5", "attributes": {"timeFrame": "future"}}
+        ]});
+        let around: Vec<String> = sprints_around_current(&listed)
+            .into_iter()
+            .map(|sprint| sprint.id)
+            .collect();
+        assert_eq!(around, ["b", "c", "d"]);
+        let member = json!({
+            "teamMember": {"displayName": "Avery Chen"},
+            "activities": [{"name": "Development", "capacityPerDay": 5}, {"name": "Testing", "capacityPerDay": 1}],
+            "daysOff": [{"start": "2026-12-01T00:00:00Z", "end": "2026-12-02T00:00:00Z"}]
+        });
+        for answer in [
+            json!({"teamMembers": [member.clone()]}),
+            json!({"value": [member]}),
+        ] {
+            let members = parse_capacities(&answer);
+            assert_eq!(members.len(), 1);
+            assert_eq!(members[0].per_day, 6.0);
+            assert_eq!(
+                members[0].days_off,
+                vec![["2026-12-01".to_owned(), "2026-12-02".to_owned()]]
+            );
+        }
+    }
 
     fn config() -> AzureConfig {
         AzureConfig {

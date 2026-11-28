@@ -39,7 +39,7 @@
         "carried": 0,
         "stuck": false,
         "blocked": false,
-        "remaining": 6.0
+        "remaining": 3.0
       },
       "description": "Settlement rework.\n\nWhy: the desk asked for it in the last review.\n\n- Done when the report matches.",
       "acceptanceCriteria": "",

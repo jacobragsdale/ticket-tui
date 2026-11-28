@@ -119,20 +119,41 @@ def revisions_of(rows, rng, now, calendar, current, comments, never_touched, ass
             if state == "Done":
                 plans[item]["closed_at"] = stamp(changed)
             else:
-                plans[item]["remaining_work"] = rng.choice([200, 400, 600, 800, 1200, 1600])
+                plans[item]["remaining_work"] = rng.choice([100, 200, 300, 400, 600, 800])
         elif state == "Removed":
             events.append((changed, ME, "Removed", assignee, sprint, 0))
             plans[item] = {"state_changed_at": stamp(changed), "closed_at": stamp(changed)}
         elif not untouched and assignee is not None:
             # Planned work: its assignee has looked at it.
             events.append((changed, assignee, "To Do", assignee, sprint, 0))
-            plans[item] = {"state_changed_at": stamp(created), "remaining_work": rng.choice([400, 800, 1600])}
+            plans[item] = {"state_changed_at": stamp(created), "remaining_work": rng.choice([200, 400, 600])}
         else:
             plans[item] = {"state_changed_at": stamp(created)}
         events.sort(key=lambda event: event[0])
         for rev, (when, by, at_state, holder, path, comment_count) in enumerate(events, start=1):
             revisions.append((ORG, item, rev, stamp(when), by, at_state, holder, path, comment_count))
     return revisions, plans
+
+
+def capacity_of(calendar, current):
+    """The team's capacity for the sprints either side of the current one, as the team's settings would hold it: six
+    hours a day for each developer and two for the manager; Casey off at the end of this sprint, Dana for two days of
+    the next, and a team day off in the one after the current."""
+    index = next(i for i, (path, _, _) in enumerate(calendar) if path == current)
+    out = []
+    for offset, (path, start, finish) in enumerate(calendar[max(index - 1, 0):index + 2], start=-1):
+        members = []
+        for person in PEOPLE:
+            off = []
+            if offset == 0 and person == "Casey Nguyen":
+                off.append([(finish - dt.timedelta(days=1)).isoformat(), finish.isoformat()])
+            if offset == 1 and person == "Dana Ruiz":
+                off.append([(start + dt.timedelta(days=2)).isoformat(), (start + dt.timedelta(days=3)).isoformat()])
+            members.append({"person": person, "per_day": 2.0 if person == ME else 6.0, "days_off": off})
+        team_off = [[(start + dt.timedelta(days=4)).isoformat()] * 2] if offset == 1 else []
+        out.append({"iteration": path, "start": start.isoformat(), "finish": finish.isoformat(),
+                    "team_days_off": team_off, "members": members})
+    return out
 
 
 def hours_of(rows, rng, today):
@@ -398,7 +419,8 @@ def main() -> int:
                        [("organization", ORG), ("project", PROJECT), ("me_display_name", ME),
                         ("watermark_changed_at", max(row[16] for row in rows)),
                         ("classification_nodes_fetched_at", stamp(now)),
-                        ("team_current_iteration", current)])
+                        ("team_current_iteration", current),
+                        ("team_capacity", json.dumps(capacity_of(calendar, current)))])
     hours_file = args.database.with_name(args.database.name + ".hours.json")
     hours_file.write_text(json.dumps({"entries": hours_of(rows, rng, args.today)}, indent=1) + "\n")
     print(f"{len(rows)} work items, {len(prs)} pull requests, current sprint {current} -> {args.database}")

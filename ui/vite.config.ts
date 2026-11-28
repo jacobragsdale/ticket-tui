@@ -12,6 +12,8 @@ export default defineConfig({
       "/today": { css: 30, js: 300 },
       "/attention": { css: 30, js: 300 },
       "/hours": { css: 30, js: 300 },
+      "/sprint": { css: 30, js: 300 },
+      "/inbox": { css: 30, js: 310 },
       "/items/73001": { css: 30, js: 285 },
     },
   }),

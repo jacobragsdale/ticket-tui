@@ -58,7 +58,7 @@ pub fn apply(shared: &Shared, body: &MarkBody) -> Result<(), Refusal> {
         .map_err(|error| (500, "The mark was not saved", format!("{error:#}")))
 }
 
-fn store(shared: &Shared, marks: &[Mark], clear: bool) -> anyhow::Result<()> {
+pub(super) fn store(shared: &Shared, marks: &[Mark], clear: bool) -> anyhow::Result<()> {
     let mut repository = SqliteTicketRepository::open_existing(&shared.database)?;
     for mark in marks {
         if clear {

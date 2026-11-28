@@ -52,6 +52,8 @@ pub struct Loaded {
     pub new_baseline: Option<Timestamp>,
     /// The saved views, shared with the TUI, by name, with their bodies.
     pub views: Vec<(String, serde_json::Value)>,
+    /// The teams' capacity for the sprints around the current one.
+    pub capacity: Vec<crate::model::SprintCapacity>,
 }
 
 /// One work item as the page draws it.
@@ -302,6 +304,7 @@ fn clone_loaded(data: &Loaded) -> Loaded {
         blocked_tag: data.blocked_tag.clone(),
         marks: data.marks.clone(),
         new_baseline: data.new_baseline,
+        capacity: data.capacity.clone(),
         views: data.views.clone(),
     }
 }

@@ -25,10 +25,12 @@ pub mod demo;
 pub mod detail;
 pub mod hours;
 pub mod http;
+pub mod inbox;
 pub mod lock;
 pub mod marks;
 pub mod openapi;
 pub mod query;
+pub mod sprint;
 pub mod views;
 pub mod writes;
 
@@ -413,6 +415,10 @@ pub fn load(repository: &SqliteTicketRepository, me: Option<String>) -> Result<L
         new_baseline: repository
             .local_state(NEW_BASELINE_KEY)?
             .and_then(|raw| Timestamp::parse(&raw).ok()),
+        capacity: repository
+            .meta(db::TEAM_CAPACITY_KEY)?
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default(),
     })
 }
 

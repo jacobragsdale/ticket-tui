@@ -432,6 +432,47 @@ fn api_route(
                 error.to_string(),
             ),
         },
+        (Method::Get, ["sprint"]) => {
+            let path = parameter(query, "path").map(query_decode);
+            match super::sprint::sprint(shared, path.as_deref()) {
+                Some(sprint) => Reply::json(200, &sprint),
+                None => Reply::problem(
+                    404,
+                    "not-found",
+                    "No such sprint",
+                    "the team has no current sprint, and none was named",
+                ),
+            }
+        }
+        (Method::Get, ["inbox"]) => {
+            let board = shared.board.read().expect("board");
+            Reply::json(
+                200,
+                &super::inbox::inbox(&board.data, crate::timestamp::Timestamp::now()),
+            )
+        }
+        (Method::Post, ["inbox"]) => {
+            match serde_json::from_slice::<super::inbox::InboxBody>(body) {
+                Ok(mark) => match super::inbox::act(shared, &mark) {
+                    Ok(()) => no_content(),
+                    Err((status, title, detail)) => {
+                        Reply::problem(status, "invalid-request", title, detail)
+                    }
+                },
+                Err(error) => Reply::problem(
+                    422,
+                    "invalid-request",
+                    "The Inbox action is not valid",
+                    error.to_string(),
+                ),
+            }
+        }
+        (Method::Get, ["person"]) => match parameter(query, "name").map(query_decode) {
+            Some(name) if !name.trim().is_empty() => {
+                Reply::json(200, &person_answer(shared, &name))
+            }
+            _ => Reply::problem(422, "invalid-request", "A person is named", "give name"),
+        },
         (Method::Get, ["hours"]) => {
             let (since, until) = super::hours::range(
                 parameter(query, "from"),
@@ -532,6 +573,22 @@ fn attention_answer(shared: &Shared) -> Value {
     json!({"entries": entries, "open": open})
 }
 
+fn person_answer(shared: &Shared, name: &str) -> super::inbox::Person {
+    let board = shared.board.read().expect("board");
+    let roster = roster(shared, &board.data);
+    let now = crate::timestamp::Timestamp::now();
+    let entries = super::attention::attention(
+        &board.data,
+        &board.signals,
+        &super::attention::Rules {
+            wip_limit: shared.settings.wip_limit,
+            roster: &roster,
+            now,
+        },
+    );
+    super::inbox::person(&board.data, &board.signals, entries, name, now)
+}
+
 fn today_answer(shared: &Shared) -> Value {
     let board = shared.board.read().expect("board");
     json!({
@@ -544,7 +601,7 @@ fn today_answer(shared: &Shared) -> Value {
 /// named), or one person by name.
 fn hours_people(shared: &Shared, person: Option<&str>) -> Vec<String> {
     let board = shared.board.read().expect("board");
-    let person = person.map(percent_decode);
+    let person = person.map(query_decode);
     match person.as_deref() {
         Some("me") => board.data.me.clone().into_iter().collect(),
         Some("team") | None => roster(shared, &board.data),
@@ -563,6 +620,12 @@ fn no_content() -> Reply {
 }
 
 /// A path segment with its `%XX` escapes undone, for a view's name.
+/// A query string's value: `+` is a space there, as a form writes one, and
+/// the rest is percent-encoded. A path segment's `+` stays a plus.
+fn query_decode(value: &str) -> String {
+    percent_decode(&value.replace('+', " "))
+}
+
 fn percent_decode(segment: &str) -> String {
     url::form_urlencoded::parse(format!("x={}", segment.replace('+', "%2B")).as_bytes())
         .next()

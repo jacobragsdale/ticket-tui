@@ -28,9 +28,12 @@ import {
   Changes,
   EditResult,
   Hours,
+  Inbox,
   ItemDetail,
+  Person,
   QueryResult,
   Snapshot,
+  Sprint,
   Today,
   View
 } from './model';
@@ -41,7 +44,10 @@ import type {
   EditBody,
   GetChangesParams,
   GetHoursParams,
+  GetPersonParams,
+  GetSprintParams,
   HoursAction,
+  InboxAction,
   MarkBody,
   Problem,
   QueryRequest,
@@ -1414,6 +1420,502 @@ export const useSetMark = <TError = ErrorType<Problem>,
       > => {
       return useMutation(getSetMarkMutationOptions(options), queryClient);
     }
+
+export type getSprintResponse200 = {
+  data: Sprint
+  status: 200
+}
+
+export type getSprintResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getSprintResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getSprintResponseSuccess = (getSprintResponse200) & {
+  headers: Headers;
+};
+export type getSprintResponseError = (getSprintResponse401 | getSprintResponse404) & {
+  headers: Headers;
+};
+
+export const getGetSprintUrl = (params?: GetSprintParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/sprint?${stringifiedParams}` : `/sprint`
+}
+
+/**
+ * @summary One sprint: scope, states, each person against capacity, and two lists
+ */
+export const getSprint = async (params?: GetSprintParams, options?: Parameters<typeof apiFetch>[1]): Promise<getSprintResponseSuccess> => {
+
+  return apiFetch<getSprintResponseSuccess>(getGetSprintUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Sprint
+  }
+);}
+
+
+
+
+
+export const getGetSprintQueryKey = (params?: GetSprintParams,) => {
+    return [
+    `/sprint`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSprintQueryOptions = <TData = Awaited<ReturnType<typeof getSprint>>, TError = ErrorType<Problem>>(params?: GetSprintParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSprint>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSprintQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSprint>>> = ({ signal }) => getSprint(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSprint>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSprintQueryResult = NonNullable<Awaited<ReturnType<typeof getSprint>>>
+export type GetSprintQueryError = ErrorType<Problem>
+
+
+export function useGetSprint<TData = Awaited<ReturnType<typeof getSprint>>, TError = ErrorType<Problem>>(
+ params: undefined |  GetSprintParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSprint>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSprint>>,
+          TError,
+          Awaited<ReturnType<typeof getSprint>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSprint<TData = Awaited<ReturnType<typeof getSprint>>, TError = ErrorType<Problem>>(
+ params?: GetSprintParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSprint>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSprint>>,
+          TError,
+          Awaited<ReturnType<typeof getSprint>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSprint<TData = Awaited<ReturnType<typeof getSprint>>, TError = ErrorType<Problem>>(
+ params?: GetSprintParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSprint>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One sprint: scope, states, each person against capacity, and two lists
+ */
+
+export function useGetSprint<TData = Awaited<ReturnType<typeof getSprint>>, TError = ErrorType<Problem>>(
+ params?: GetSprintParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSprint>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSprintQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getInboxResponse200 = {
+  data: Inbox
+  status: 200
+}
+
+export type getInboxResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getInboxResponseSuccess = (getInboxResponse200) & {
+  headers: Headers;
+};
+export type getInboxResponseError = (getInboxResponse401) & {
+  headers: Headers;
+};
+
+export const getGetInboxUrl = () => {
+
+
+
+
+  return `/inbox`
+}
+
+/**
+ * @summary What changed since I last looked, one row per work item
+ */
+export const getInbox = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getInboxResponseSuccess> => {
+
+  return apiFetch<getInboxResponseSuccess>(getGetInboxUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Inbox
+  }
+);}
+
+
+
+
+
+export const getGetInboxQueryKey = () => {
+    return [
+    `/inbox`
+    ] as const;
+    }
+
+
+export const getGetInboxQueryOptions = <TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInboxQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInbox>>> = ({ signal }) => getInbox({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInboxQueryResult = NonNullable<Awaited<ReturnType<typeof getInbox>>>
+export type GetInboxQueryError = ErrorType<Problem>
+
+
+export function useGetInbox<TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInbox>>,
+          TError,
+          Awaited<ReturnType<typeof getInbox>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInbox<TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInbox>>,
+          TError,
+          Awaited<ReturnType<typeof getInbox>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInbox<TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What changed since I last looked, one row per work item
+ */
+
+export function useGetInbox<TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetInboxQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type markInboxResponse204 = {
+  data: void
+  status: 204
+}
+
+export type markInboxResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type markInboxResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type markInboxResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type markInboxResponseSuccess = (markInboxResponse204) & {
+  headers: Headers;
+};
+export type markInboxResponseError = (markInboxResponse401 | markInboxResponse403 | markInboxResponse422) & {
+  headers: Headers;
+};
+
+export const getMarkInboxUrl = () => {
+
+
+
+
+  return `/inbox`
+}
+
+/**
+ * @summary Read, finish, snooze or mute one Inbox row
+ */
+export const markInbox = async (inboxAction: InboxAction, options?: Parameters<typeof apiFetch>[1]): Promise<markInboxResponseSuccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<markInboxResponseSuccess>(getMarkInboxUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inboxAction)
+  }
+);}
+
+
+
+
+
+export const getMarkInboxMutationKey = () => ['markInbox'] as const;
+
+export const getMarkInboxMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInbox>>, TError,MarkInboxMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markInbox>>, TError,MarkInboxMutationVariables, TContext> => {
+
+const mutationKey = getMarkInboxMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markInbox>>, MarkInboxMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  markInbox(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkInboxMutationResult = NonNullable<Awaited<ReturnType<typeof markInbox>>>
+    export type MarkInboxMutationBody = InboxAction
+    export type MarkInboxMutationError = ErrorType<Problem>
+    export type MarkInboxMutationVariables = {data: InboxAction}
+
+    /**
+ * @summary Read, finish, snooze or mute one Inbox row
+ */
+export const useMarkInbox = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInbox>>, TError,MarkInboxMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markInbox>>,
+        TError,
+        MarkInboxMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkInboxMutationOptions(options), queryClient);
+    }
+
+export type getPersonResponse200 = {
+  data: Person
+  status: 200
+}
+
+export type getPersonResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getPersonResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type getPersonResponseSuccess = (getPersonResponse200) & {
+  headers: Headers;
+};
+export type getPersonResponseError = (getPersonResponse401 | getPersonResponse422) & {
+  headers: Headers;
+};
+
+export const getGetPersonUrl = (params: GetPersonParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/person?${stringifiedParams}` : `/person`
+}
+
+/**
+ * @summary One person: their work, their attention entries, what changed since yesterday
+ */
+export const getPerson = async (params: GetPersonParams, options?: Parameters<typeof apiFetch>[1]): Promise<getPersonResponseSuccess> => {
+
+  return apiFetch<getPersonResponseSuccess>(getGetPersonUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Person
+  }
+);}
+
+
+
+
+
+export const getGetPersonQueryKey = (params?: GetPersonParams,) => {
+    return [
+    `/person`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPersonQueryOptions = <TData = Awaited<ReturnType<typeof getPerson>>, TError = ErrorType<Problem>>(params: GetPersonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerson>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPersonQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPerson>>> = ({ signal }) => getPerson(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPerson>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPersonQueryResult = NonNullable<Awaited<ReturnType<typeof getPerson>>>
+export type GetPersonQueryError = ErrorType<Problem>
+
+
+export function useGetPerson<TData = Awaited<ReturnType<typeof getPerson>>, TError = ErrorType<Problem>>(
+ params: GetPersonParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerson>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPerson>>,
+          TError,
+          Awaited<ReturnType<typeof getPerson>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPerson<TData = Awaited<ReturnType<typeof getPerson>>, TError = ErrorType<Problem>>(
+ params: GetPersonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerson>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPerson>>,
+          TError,
+          Awaited<ReturnType<typeof getPerson>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPerson<TData = Awaited<ReturnType<typeof getPerson>>, TError = ErrorType<Problem>>(
+ params: GetPersonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerson>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One person: their work, their attention entries, what changed since yesterday
+ */
+
+export function useGetPerson<TData = Awaited<ReturnType<typeof getPerson>>, TError = ErrorType<Problem>>(
+ params: GetPersonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerson>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPersonQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type getHoursResponse200 = {
   data: Hours

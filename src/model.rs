@@ -81,6 +81,32 @@ pub struct Revision {
     pub comment_count: Option<i64>,
 }
 
+/// One team member's capacity in one sprint, as the team's capacity settings
+/// hold it: hours a day over every activity, and the days they are off.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MemberCapacity {
+    pub person: String,
+    pub per_day: f64,
+    /// Days off, each `[start, end]` as `YYYY-MM-DD`, both included.
+    #[serde(default)]
+    pub days_off: Vec<[String; 2]>,
+}
+
+/// One sprint's capacity: its path, dates, the team's days off, and each
+/// member's capacity. Stored as JSON under `sync_meta`'s `team_capacity`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SprintCapacity {
+    pub iteration: String,
+    #[serde(default)]
+    pub start: Option<String>,
+    #[serde(default)]
+    pub finish: Option<String>,
+    #[serde(default)]
+    pub team_days_off: Vec<[String; 2]>,
+    #[serde(default)]
+    pub members: Vec<MemberCapacity>,
+}
+
 /// One page of the reporting-revisions feed, and where the next starts.
 #[derive(Clone, Debug, Default)]
 pub struct RevisionsPage {

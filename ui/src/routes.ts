@@ -6,31 +6,47 @@
 import {
   AppShell,
   CircleExclamationPointIcon,
+  CalendarIcon,
   ClockIcon,
+  InboxIcon,
   SunIcon,
   TableIcon,
   UsersIcon,
 } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
-import { createElement } from "react";
+import { Fragment, createElement } from "react";
 
 import { useBadges } from "#board/badges.ts";
+import { useNavKeys } from "#board/nav-keys.ts";
 import { PinnedViews } from "#components/pinned-views.tsx";
 import { usePageCommands } from "#board/commands.ts";
 import {
   validateAttentionSearch,
   validateHoursSearch,
+  validateInboxSearch,
   validateItemsSearch,
+  validateSprintSearch,
   validateTeamSearch,
   validateTodaySearch,
 } from "#board/search.ts";
+
+/** Binds the digits; drawn inside the shell, below its shortcut provider. */
+function NavKeys(): null {
+  useNavKeys();
+  return null;
+}
 
 function Shell(): ReturnType<typeof AppShell> {
   return createElement(AppShell, {
     appName: "ticket-tui",
     badges: useBadges(),
     commands: usePageCommands(),
-    sidebarSections: createElement(PinnedViews),
+    sidebarSections: createElement(
+      Fragment,
+      null,
+      createElement(NavKeys),
+      createElement(PinnedViews),
+    ),
   });
 }
 
@@ -66,6 +82,28 @@ const attentionRoute = createRoute({
   validateSearch: validateAttentionSearch,
 });
 
+const sprintRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/sprint.tsx"), "SprintPage"),
+  getParentRoute: () => rootRoute,
+  path: "/sprint",
+  staticData: { icon: CalendarIcon, title: "Sprint" },
+  validateSearch: validateSprintSearch,
+});
+
+const inboxRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/inbox.tsx"), "InboxPage"),
+  getParentRoute: () => rootRoute,
+  path: "/inbox",
+  staticData: { icon: InboxIcon, title: "Inbox" },
+  validateSearch: validateInboxSearch,
+});
+
+const personRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/person.tsx"), "PersonPage"),
+  getParentRoute: () => rootRoute,
+  path: "/people/$name",
+});
+
 const hoursRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/hours.tsx"), "HoursPage"),
   getParentRoute: () => rootRoute,
@@ -94,8 +132,11 @@ const routeTree = rootRoute.addChildren([
   todayRoute,
   teamRoute,
   attentionRoute,
+  sprintRoute,
   hoursRoute,
   itemsRoute,
+  inboxRoute,
+  personRoute,
   itemRoute,
 ]);
 

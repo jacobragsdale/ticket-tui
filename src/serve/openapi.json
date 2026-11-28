@@ -603,6 +603,179 @@
         }
       }
     },
+    "/sprint": {
+      "get": {
+        "operationId": "get_sprint",
+        "summary": "One sprint: scope, states, each person against capacity, and two lists",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sprint"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inbox": {
+      "get": {
+        "operationId": "get_inbox",
+        "summary": "What changed since I last looked, one row per work item",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "mark_inbox",
+        "summary": "Read, finish, snooze or mute one Inbox row",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Marked"
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/person": {
+      "get": {
+        "operationId": "get_person",
+        "summary": "One person: their work, their attention entries, what changed since yesterday",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/hours": {
       "get": {
         "operationId": "get_hours",
@@ -2367,6 +2540,419 @@
         },
         "required": [
           "query"
+        ]
+      },
+      "SprintScope": {
+        "title": "SprintScope",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planned": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "carried": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "carriedTwice": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "planned",
+          "added",
+          "carried",
+          "carriedTwice",
+          "removed"
+        ]
+      },
+      "SprintStates": {
+        "title": "SprintStates",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "todo": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "doing": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "review": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "todo",
+          "doing",
+          "review",
+          "done"
+        ]
+      },
+      "PersonLoad": {
+        "title": "PersonLoad",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "person": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "todo": {
+            "type": "integer"
+          },
+          "doing": {
+            "type": "integer"
+          },
+          "review": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "capacity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "daysOff": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "person",
+          "todo",
+          "doing",
+          "review",
+          "done",
+          "remaining",
+          "capacity",
+          "daysOff"
+        ]
+      },
+      "SprintLink": {
+        "title": "SprintLink",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name"
+        ]
+      },
+      "Sprint": {
+        "title": "Sprint",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finish": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bucket": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "daysLeft": {
+            "type": "integer"
+          },
+          "workingDays": {
+            "type": "integer"
+          },
+          "trailing": {
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SprintScope"
+          },
+          "states": {
+            "$ref": "#/components/schemas/SprintStates"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonLoad"
+            }
+          },
+          "noActivity": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "leftovers": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "capacityKnown": {
+            "type": "boolean"
+          },
+          "sprints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SprintLink"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "start",
+          "finish",
+          "bucket",
+          "previous",
+          "next",
+          "daysLeft",
+          "workingDays",
+          "trailing",
+          "scope",
+          "states",
+          "people",
+          "noActivity",
+          "leftovers",
+          "capacityKnown",
+          "sprints"
+        ]
+      },
+      "ChangeKind": {
+        "title": "ChangeKind",
+        "type": "string",
+        "enum": [
+          "state",
+          "assigned",
+          "sprint",
+          "comments",
+          "prOpened",
+          "prClosed"
+        ]
+      },
+      "ItemChange": {
+        "title": "ItemChange",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "at",
+          "by",
+          "kind",
+          "text"
+        ]
+      },
+      "InboxRow": {
+        "title": "InboxRow",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "string"
+          },
+          "unread": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemChange"
+            }
+          }
+        },
+        "required": [
+          "item",
+          "title",
+          "latest",
+          "unread",
+          "changes"
+        ]
+      },
+      "Inbox": {
+        "title": "Inbox",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxRow"
+            }
+          },
+          "unread": {
+            "type": "integer"
+          },
+          "now": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "unread",
+          "now"
+        ]
+      },
+      "InboxAction": {
+        "title": "InboxAction",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "integer"
+          },
+          "action": {
+            "title": "InboxActionKind",
+            "type": "string",
+            "enum": [
+              "read",
+              "unread",
+              "done",
+              "snooze",
+              "mute",
+              "unmute"
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "action"
+        ]
+      },
+      "Person": {
+        "title": "Person",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttentionEntry"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemChange"
+            }
+          },
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "person",
+          "items",
+          "attention",
+          "changes",
+          "since"
         ]
       },
       "HourEntry": {

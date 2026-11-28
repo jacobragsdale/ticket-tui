@@ -599,7 +599,12 @@ one starts from the continuation token the last left in `sync_meta` as
 `revisions_token`, so an idle project's read is one request that answers
 nothing. A pull reads at most twenty pages of a thousand revisions, so a large
 project's first read spreads over several pulls rather than holding one up.
-Each revision keeps what the signals follow — state, assignee, iteration,
+A pull also reads the configured teams' capacity — for each team, its
+iterations, then `iterations/{id}/capacities` and `iterations/{id}/teamdaysoff`
+for the sprint before the current one, the current one and the one after —
+on a full pull, and otherwise at most once an hour of a run, and stores it in
+`sync_meta` as `team_capacity` only when it moved, so an idle pull still
+writes nothing. A failed read leaves what is stored and says so. Each revision keeps what the signals follow — state, assignee, iteration,
 comment count, who changed it and when — in `work_item_revisions`, which a
 full pull leaves alone. Throttling holds the next pull off as usual; any other
 failure of the feed is a warning, never a failed pull.
@@ -2088,6 +2093,10 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `POST /api/marks` | `{subject, kind, reason?, until?, clear?}`: acknowledge, snooze, mark seen or mute a work item (its id) or a person (`person:NAME`), or take the mark off |
 | `GET /api/views` | The saved views, shared with the TUI, each with its query, the board's choices, whether it is pinned, and how many open work items it lists now |
 | `PUT`, `DELETE /api/views/{name}` | Save a view (`{query, web}`) over whatever its body held, or delete it |
+| `GET /api/sprint` | One sprint, `path` or the current one: dates, working days left, how far behind an even pace, scope (planned, added after start, carried, carried 2+, removed), states (to do, doing, in review, done), each person's counts, Remaining Work and capacity for the days left less days off, the open work with no activity, the open leftovers of earlier sprints, and the sprints either side; every figure a list of ids. `404` when there is no current sprint |
+| `GET /api/inbox` | What changed since I last looked, one row per work item, newest first, each with its changes and whether it is unread, and the server's clock |
+| `POST /api/inbox` | `{item, action}`, the action `read`, `unread`, `done`, `snooze`, `mute` or `unmute`; `204` |
+| `GET /api/person` | `name`'s page: the work they hold (open, or finished since the working day before), their Attention entries, and what changed on it since the start of the working day before |
 | `GET /api/hours` | Hours by person and day: required, logged, and proposed. `person` is `me`, `team` (the roster, the default) or a name; `range=week` is this week's Monday to Friday, else `from` and `to`, two working weeks to today when left out, at most 31 days |
 | `POST /api/hours` | For me only: `{action: "log", date, task, hours}` sets one work item's hours on one day (`0` removes them), `{action: "accept", dates}` logs the proposals for those days, `{action: "copyYesterday", date}` logs the working day before's entries on `date`; `204`, or `422 hours-refused` with the time system's error |
 | `POST /api/sync` | Pull now (`204`); a follower or offline server ignores it |
@@ -2205,6 +2214,8 @@ comment…` posts one (`Ctrl-Enter`). Choosing an item opens the panel beside th
 | `u` | Undo the last edit, as the TUI's `u`: one more edit with its own revision test; the last twenty are kept, and the toast after an edit has an Undo button too |
 | `+`, `n`, `Shift-N` | Quick capture (an Issue on you, in the current sprint, tagged `inbox`), a new work item, a new child of the chosen one |
 | Arrows, `Home`, `End` | On a board, move between cards; `Enter` opens one and `Space` chooses it |
+| `1`–`7` | Today, Team, Attention, Sprint, Hours, Items, Inbox, as the TUI's digits switch its tabs |
+| `Shift-E`, `Shift-H`, `Shift-M` | On the Inbox: done, snooze to the next working morning, mute until assigned to me |
 | `?`, `Ctrl-K` | Every key; the command palette |
 
 ### Signals and Team
@@ -2316,6 +2327,44 @@ that database on its own — a manager and four developers in three areas, two-
 week sprints around a given day, pull requests, every name made up — for
 looking at the board: `--database team.sqlite3 serve --no-sync`.
 
+### Sprint, Inbox and a person's page
+
+**Sprint** opens on the current sprint, with arrows to the ones either side.
+Its first line gives the dates, the working days left, and "Trailing by N"
+when fewer are done than an even pace over the working days would have by now.
+Scope is read from the revisions feed: planned is what was in the sprint at
+the end of its first day, added what came in after, removed what was in it
+then or since and is not now, carried what came from earlier sprints (once,
+and two or more times: the forgotten-ticket signal for sprints). State counts
+the work in it, in review being in progress with an active pull request, or
+resolved. Each person's row has their counts, Remaining Work against their
+capacity for the days left less their and the team's days off (a bar, "over"
+past it), and opens their page; unassigned work is the last row. Every number
+opens its list below, which starts on the sprint's work with no activity, and
+the open leftovers of earlier sprints are one click away. Epics, Features and
+Initiatives are left out. The classic sprint board is Items with
+`iteration:@current`.
+
+**Inbox** is what changed since I last looked, one row per work item, built
+from the revisions feed and the pull requests the sync reads, so it fills
+while no browser is open: state moves, assignments, sprint moves, comments,
+pull requests opened, merged or abandoned. My own changes are left out, and
+the list reaches back two weeks, or to the board's first run if later.
+Choosing a row reads it, and a new change makes it unread again; the sidebar
+counts the unread rows. `Shift-E` marks it done, until its next change;
+`Shift-H` snoozes it to eight in the morning of the next working day;
+`Shift-M` mutes it until a change assigns it to me. The marks are
+`local_marks` of kinds `inbox-read`, `inbox-done`, `inbox-snooze` and
+`inbox-mute`, with when in `until`.
+
+**A person's page**, `/people/NAME`, is reached from a name on Team or Sprint:
+the work they hold, their Attention entries, what changed on their work since
+the start of the working day before (anybody's changes on their items, and
+theirs on any), and their week of hours — the stand-up and 1:1 page.
+
+A query value's `+` is a space, as a form writes one; a path segment's stays a
+plus.
+
 ### Building it at work
 
 `cargo build --release` embeds whatever `ui/dist` holds; with no `ui/dist` the
@@ -2375,6 +2424,7 @@ the `classification_nodes_fetched_at` below:
 | `organization`, `project` | Where the stored work items were pulled from |
 | `sync_scope` | The extra WIQL condition that pull narrowed the project with, empty for a project pulled whole |
 | `revisions_token` | Where the next read of the reporting-revisions feed starts |
+| `team_capacity` | The configured teams' capacity for the sprint before the current one, the current one and the one after, as JSON: each sprint's path, dates and team days off, and each member's hours a day and days off |
 | `pr_refresh_pending` | The pull requests whose work items, threads or build policy the last pull could not read in full, or passed over for its budget, as a JSON list of ids the next pull reads again |
 
 The watermark is where the next incremental pull starts asking; a database

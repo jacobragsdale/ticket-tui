@@ -597,6 +597,46 @@ fn hours_propose_what_a_day_lacks_and_accepting_logs_it() {
 }
 
 #[test]
+fn sprint_inbox_and_person_answer_in_their_documented_shapes() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    let (status, inbox) = send(&server, "GET", "/api/inbox", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&inbox, "Inbox");
+    let (status, problem) = send(
+        &server,
+        "POST",
+        "/api/inbox",
+        Some(json!({"item": 1, "action": "file"})),
+        &[],
+    );
+    assert_eq!(status, 422, "{problem}");
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/inbox",
+        Some(json!({"item": 1, "action": "done"})),
+        &[],
+    );
+    assert_eq!(status, 204);
+    let (status, person) = send(&server, "GET", "/api/person?name=Some+Body%2B1", None, &[]);
+    assert_eq!(status, 200);
+    assert_eq!(
+        person["person"], "Some Body+1",
+        "a form's + is a space, %2B a plus"
+    );
+    openapi::tests::check(&person, "Person");
+    let (status, _) = send(&server, "GET", "/api/person", None, &[]);
+    assert_eq!(status, 422);
+    let (status, sprint) = send(&server, "GET", "/api/sprint", None, &[]);
+    if status == 200 {
+        openapi::tests::check(&sprint, "Sprint");
+    } else {
+        assert_eq!(status, 404, "{sprint}");
+    }
+}
+
+#[test]
 fn an_offline_board_refuses_a_write_before_anything_changes() {
     let server = start(tickets());
     let (status, problem) = send(
