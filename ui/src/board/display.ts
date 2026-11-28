@@ -45,11 +45,12 @@ const naturalDirections: Readonly<Record<SortField, SortDirection>> = {
 /** The order a list takes when no sort is chosen and the server ranked nothing: the newest change first. */
 const defaultSort: Sort = { dir: "desc", field: "changed" };
 
-/** A sort from its address form: `age`, `age:asc`, `priority:desc`; `undefined` for anything else. */
+/** Whether a word names a column, which a sort may be by. */
 function isColumn(value: string): value is ColumnId {
   return columnIds.some((id) => id === value);
 }
 
+/** A sort from its address form: `age`, `age:asc`, `priority:desc`; `undefined` for anything else. */
 function sortOf(value?: unknown): Sort | undefined {
   if (typeof value !== "string") {
     return undefined;
@@ -198,7 +199,6 @@ function highlightsOf(value: unknown): readonly HighlightOutput[] {
 export {
   defaultSort,
   highlightsOf,
-  naturalDirections,
   nextSort,
   sortLabel,
   sortOf,

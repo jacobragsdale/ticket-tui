@@ -9,6 +9,7 @@ import { getSprint } from "#api/client.ts";
 import type { IterationOutput, RowOutput, SprintOutput } from "#api/client.ts";
 import { filterQuery } from "#board/filters.ts";
 import { useSeqQuery } from "#board/seq-query.ts";
+import { shortDay } from "#components/viz/scale.ts";
 
 /** The lists a figure on the Sprint page opens: the server's, and three it splits scope into so the parts of the scope
  * bar add up (planned and added each without what was carried in, and carried once). */
@@ -105,12 +106,13 @@ function holdsFinished(list: SprintList): boolean {
   );
 }
 
-/** The query that lists exactly these work items on Items, `id:1,2,3`; undefined for none. */
+/** The query that lists exactly these work items on Items, each once and in order, `id:1,2,3`; none for no ids. */
 function idsQuery(ids: readonly number[]): string | undefined {
-  return ids.length === 0 ? undefined : `id:${ids.join(",")}`;
+  const unique = [...new Set(ids)].toSorted((left, right) => left - right);
+  return unique.length === 0 ? undefined : `id:${unique.join(",")}`;
 }
 
-/** The query that lists the sprint's work: `iteration:"Ledger\Sprint 24"`. */
+/** The query that lists the sprint's work: `iteration:"Ledger\\Sprint 24"`, its backslash doubled inside quotes. */
 function sprintQuery(path: string): string {
   return filterQuery("iteration", path);
 }
@@ -126,24 +128,9 @@ function dayText(value: string): string {
   return value.slice(0, "YYYY-MM-DD".length);
 }
 
-const monthNames = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
+/** An API date-time's day: `24 Nov`. */
 function dayWords(value: string): string {
-  const day = Temporal.PlainDate.from(dayText(value));
-  return `${String(day.day)} ${monthNames[day.month - 1] ?? ""}`;
+  return shortDay(Temporal.PlainDate.from(dayText(value)));
 }
 
 /** A sprint's dates in words: `23 Nov – 4 Dec`, or `no dates`. */
@@ -214,6 +201,12 @@ function pickerSprints(
   });
 }
 
+/** Whether an iteration is a sprint with dates, as a sprint's link and hover card name one: not the backlog, and not a
+ * path the tree does not hold. */
+function isSprint(iteration: IterationOutput | undefined): boolean {
+  return iteration !== undefined && iteration.bucket !== null && iteration.bucket !== "backlog";
+}
+
 const httpOk = 200;
 
 const notFound = 404;
@@ -263,6 +256,7 @@ export {
   idsFor,
   idsOf,
   idsQuery,
+  isSprint,
   nobody,
   personKey,
   pickerSprints,

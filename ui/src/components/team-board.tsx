@@ -13,7 +13,7 @@ import { stateFor } from "#board/moves.ts";
 import { workflow } from "#board/rows.ts";
 import { doneShownFor } from "#board/team-board.ts";
 import type { TeamCard } from "#board/team-board.ts";
-import { useNarrow } from "#board/team-width.ts";
+import { useWide } from "#board/screen.ts";
 import { TeamLane } from "#components/team-lane.tsx";
 import type { TeamLaneProps } from "#components/team-lane.tsx";
 import { TicketCard } from "#components/ticket-card.tsx";
@@ -108,7 +108,7 @@ function Stacked(props: TeamBoardProps): ReactElement {
 }
 
 function TeamBoard(props: TeamBoardProps): ReactElement {
-  const narrow = useNarrow();
+  const narrow = !useWide();
   if (narrow) {
     return <Stacked {...props} />;
   }

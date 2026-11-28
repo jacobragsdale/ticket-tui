@@ -187,7 +187,6 @@ export {
   hoursToday,
   laneFigures,
   personQueries,
-  reviewQuery,
   sprintOf,
   teamCards,
   teamSummary,

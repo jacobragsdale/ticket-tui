@@ -4,6 +4,7 @@
 
 import type { RowOutput } from "#api/client.ts";
 import { keyOf, keysOf } from "#board/items-pivot.ts";
+import { isOpen } from "#board/rows.ts";
 import type { PivotField } from "#board/items-pivot.ts";
 
 interface Tally {
@@ -53,13 +54,14 @@ function topOf(
 /** The last bucket of the ages, which gathers everything past it. */
 const ageCap = 30;
 
-/** Work in progress by its age in working days, one bucket a day from 0 to 30, the last "30 and more". */
+/** Open work in progress by its age in working days, one bucket a day from 0 to 30, the last "30 and more": the age
+ * histogram on Items and on Insights. */
 function ageBuckets(
   rows: readonly RowOutput[],
 ): readonly { readonly bucket: number; readonly count: number }[] {
   const counts = Array.from({ length: ageCap + 1 }, () => 0);
   for (const row of rows) {
-    if (row.age !== null) {
+    if (row.age !== null && isOpen(row)) {
       const at = Math.min(Math.max(row.age, 0), ageCap);
       counts[at] = (counts[at] ?? 0) + 1;
     }

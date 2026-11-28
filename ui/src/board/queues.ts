@@ -55,4 +55,4 @@ function workingDaysFromNow(days: number): string {
   return at.toISOString();
 }
 
-export { useAttention, useMark, useToday, workday, workingDaysFromNow };
+export { useAttention, useMark, useToday, workingDaysFromNow };

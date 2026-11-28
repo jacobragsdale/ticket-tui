@@ -12,7 +12,7 @@ import type { ItemActions } from "#board/item-actions.ts";
 import { stateFor } from "#board/moves.ts";
 import { stagesOf } from "#board/person-stages.ts";
 import { columnOf, workflow } from "#board/rows.ts";
-import { useNarrow } from "#board/team-width.ts";
+import { useWide } from "#board/screen.ts";
 import { RowTable } from "#components/row-table.tsx";
 import { TicketCard } from "#components/ticket-card.tsx";
 
@@ -30,7 +30,7 @@ interface PersonWorkProps {
 }
 
 function PersonWork(props: PersonWorkProps): ReactElement {
-  const narrow = useNarrow();
+  const narrow = !useWide();
   const { snapshot, rows, actions } = props;
   if (props.layout === "list" || narrow) {
     return (

@@ -12,6 +12,11 @@ function formatFor(value: number, format: NumberFormat | undefined): NumberForma
   return format ?? (Number.isInteger(value) ? whole : undefined);
 }
 
+/** Whether a chart's axis counts in whole steps: its numbers are written with no decimals, as they are unless told. */
+function wholeSteps(format: NumberFormat | undefined): boolean {
+  return format?.decimals === undefined || format.decimals === 0;
+}
+
 /** An amount with its unit, when it has one: `43 h`, `31`. */
 function amount(value: number, format?: NumberFormat, unit?: string): string {
   const text = numberText(value, formatFor(value, format));
@@ -32,4 +37,4 @@ function listed(
   return entries.map((entry) => `${entry.label} ${amount(entry.value, format, unit)}`).join(", ");
 }
 
-export { amount, formatFor, labelled, listed };
+export { amount, formatFor, labelled, listed, wholeSteps };

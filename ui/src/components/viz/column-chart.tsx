@@ -21,7 +21,7 @@ import {
   niceTicks,
   percent,
 } from "#components/viz/scale.ts";
-import { amount, listed } from "#components/viz/text.ts";
+import { amount, listed, wholeSteps } from "#components/viz/text.ts";
 import { Swatch } from "#components/viz/swatch.tsx";
 import { chosen, seriesTone } from "#components/viz/tones.ts";
 import type { MarkTarget, Tone } from "#components/viz/tones.ts";
@@ -141,7 +141,7 @@ function ColumnChart({
         : Math.max(0, ...column.values),
     ),
   );
-  const whole = format?.decimals === undefined || format.decimals === 0;
+  const whole = wholeSteps(format);
   const ticks = niceTicks(largest, undefined, whole);
   const top = niceMax(largest, undefined, whole);
   const step = labelStep(columns.length, labelsFit(width));

@@ -1,6 +1,7 @@
 /* Whether the screen is wide enough for the peek panel to sit beside the list, as it does from the `md` breakpoint;
  * on a phone it covers the page. Attention and Inbox choose their first row by themselves only on a wide screen, so a
- * phone opens on the list rather than under a panel. */
+ * phone opens on the list rather than under a panel; below it, Team stacks a board per person under their header and
+ * a person's page shows their work as a list. */
 
 import { useSyncExternalStore } from "react";
 

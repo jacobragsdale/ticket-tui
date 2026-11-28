@@ -21,7 +21,7 @@ import { byDay, rowMatches } from "#board/inbox-changes.ts";
 import type { InboxFilter } from "#board/inbox-changes.ts";
 import { useInbox, useMarkInbox } from "#board/inbox.ts";
 import { useItemActions } from "#board/item-actions.ts";
-import { useWide } from "#board/attention-screen.ts";
+import { useWide } from "#board/screen.ts";
 import { useStepKeys } from "#board/walk.ts";
 import { useBoard } from "#board/store.ts";
 import { InboxLine } from "#components/inbox-parts.tsx";

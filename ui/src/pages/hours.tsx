@@ -203,7 +203,7 @@ function HoursPage(): ReactElement {
           value={tab}
           onValueChange={(value) => {
             navigate({
-              search: value === "team" ? { tab: "team" } : { from: search.from },
+              search: value === "team" ? { tab: "team" } : {},
             }).catch(reportError);
           }}
         >

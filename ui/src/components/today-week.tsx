@@ -1,6 +1,6 @@
-/* Today's strip for the week so far: my hours by day, logged with what is proposed stacked on it, against the 8-hour
- * day, each day opening My week; and how much of my work finished this week, opening that list in Items. The hours
- * leave out when no time system is set up. */
+/* Today's strip for the week so far: my hours by day, logged with what is proposed stacked on it, against the hours a
+ * day requires, each day opening My week; and how much of my work finished this week, opening that list in Items. The
+ * hours are left out when no time system is set up. */
 
 import { Card, CardContent, CardHeader, CardTitle, Num, defaultZone } from "@basis/ui";
 import type { ReactElement } from "react";

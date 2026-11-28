@@ -157,7 +157,7 @@ function TitleCell({
       {tone === undefined ? null : <span aria-hidden className={toneLooks[tone]} />}
       <button
         type="button"
-        aria-pressed={chosen}
+        aria-current={chosen ? "true" : undefined}
         className="min-w-0 truncate rounded-sm text-left after:absolute after:inset-0"
         onClick={() => {
           handleChoose(row.id);

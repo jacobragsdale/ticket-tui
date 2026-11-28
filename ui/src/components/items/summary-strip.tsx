@@ -18,14 +18,13 @@ import type { BarRow } from "#components/viz/bar-list.tsx";
 import { Histogram } from "#components/viz/histogram.tsx";
 import { Legend } from "#components/viz/legend.tsx";
 import { SegmentBar } from "#components/viz/segment-bar.tsx";
+import { stageTones } from "#components/viz/tones.ts";
 import type { MarkTarget, Tone } from "#components/viz/tones.ts";
 
-const stageTones: Readonly<Record<string, Tone>> = {
-  doing: "info",
-  done: "success",
-  review: "chart-7",
-  todo: "neutral",
-};
+/** A stage key's tone; an unknown key, as removed work's, is neutral. */
+function stageOf(key: string): Tone {
+  return Object.entries(stageTones).find(([stage]) => stage === key)?.[1] ?? "neutral";
+}
 
 /** How many people or sprints show before the rest gather as "others". */
 const topShown = 6;
@@ -81,7 +80,7 @@ function StagePanel({ rows, narrow }: PanelProps): ReactElement {
     key: entry.key,
     label: keyLabel("stage", entry.key),
     target: narrow("stage", entry.key),
-    tone: stageTones[entry.key] ?? "neutral",
+    tone: stageOf(entry.key),
     value: entry.count,
   }));
   // The bar is a picture, since a thin segment is too narrow to hit; the legend's entries open each stage's rows.

@@ -1,7 +1,7 @@
 /* The card every board draws for a work item, inside the board's own button, so nothing in it is a link or a button:
  * its type, id and priority on the first line with the age meter at its end, the title, then a quiet footer of who
- * holds it (when asked), its code, its children's progress, its exceptions and its tags. Work gone quiet keeps full
- * contrast: its title turns muted and its quiet marker says how long. */
+ * holds it (when asked), its code, its children's progress, its exceptions and its tags. Work gone quiet keeps its
+ * card as it is, but for a muted title and a quiet marker saying how long. */
 
 import { Avatar, AvatarFallback, cn } from "@basis/ui";
 import type { ReactElement } from "react";

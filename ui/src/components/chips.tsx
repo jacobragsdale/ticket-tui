@@ -40,6 +40,22 @@ const categoryWords: Readonly<Record<RowOutput["category"], string>> = {
   Unknown: "to do",
 };
 
+/** A state's dot alone, in its category's colour, its name in its title and for a screen reader. */
+function StateDot({
+  state,
+  category,
+}: {
+  readonly state: string;
+  readonly category: RowOutput["category"];
+}): ReactElement {
+  return (
+    <>
+      <span className={dotLooks[category]} title={state} />
+      <span className="sr-only">{state}</span>
+    </>
+  );
+}
+
 /** A state: a dot in its category's colour, then its name. */
 function StateChip({
   state,
@@ -155,4 +171,4 @@ function TypeIcon({
   );
 }
 
-export { CodeChip, PriorityChip, StateChip, TypeIcon };
+export { CodeChip, PriorityChip, StateChip, StateDot, TypeIcon };

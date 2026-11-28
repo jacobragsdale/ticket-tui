@@ -44,4 +44,12 @@ function chosen(target: MarkTarget | undefined): boolean {
   return target?.link !== undefined || target?.onSelect !== undefined;
 }
 
-export { chosen, seriesTone, tones, type MarkLink, type MarkTarget, type Tone };
+/** Each workflow stage's tone, wherever work is drawn by stage: To do, Doing, In review, Done. */
+const stageTones = {
+  doing: "info",
+  done: "success",
+  review: "chart-7",
+  todo: "neutral",
+} as const satisfies Readonly<Record<string, Tone>>;
+
+export { chosen, seriesTone, stageTones, tones, type MarkLink, type MarkTarget, type Tone };

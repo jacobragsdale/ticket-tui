@@ -16,7 +16,7 @@ import { Legend } from "#components/viz/legend.tsx";
 import { Mark } from "#components/viz/mark.tsx";
 import { belowEnds, datesOf, lineName, pathOf } from "#components/viz/line-parts.ts";
 import { dayOf, fraction, niceMax, niceTicks, percent, shortDay } from "#components/viz/scale.ts";
-import { amount } from "#components/viz/text.ts";
+import { amount, wholeSteps } from "#components/viz/text.ts";
 import { Swatch, TonePath } from "#components/viz/swatch.tsx";
 import { chosen, seriesTone } from "#components/viz/tones.ts";
 import type { Tone } from "#components/viz/tones.ts";
@@ -124,7 +124,7 @@ function LineChart({
     ideal?.from.value ?? 0,
     ideal?.to.value ?? 0,
   );
-  const whole = format?.decimals === undefined || format.decimals === 0;
+  const whole = wholeSteps(format);
   const top = niceMax(largest, undefined, whole);
   const interactive = series.some((entry) => entry.points.some((point) => chosen(point.target)));
   return (

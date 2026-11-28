@@ -1,5 +1,6 @@
-/* The query box with its completion, loaded just after the page: the toolbar's widest control, with completion of the token under the caret: a field's name while no
- * colon is typed, then that field's values with how many rows each would match. The list offers and never takes: it
+/* The query box with its completion, loaded when the box is first focused or the pointer comes near it: completion of
+ * the token under the caret, a field's name while no colon is typed, then that field's values with how many rows each
+ * would match. The list offers and never takes: it
  * opens only on a token it can complete, the arrows move through it, Tab takes the line marked (the first unless one
  * is), Enter takes one only once the arrows have marked it, and Escape closes it, a second Escape leaving the box. The
  * box's text is the query and only typing changes it, so plain typing and Enter are never held up. */

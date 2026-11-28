@@ -22,7 +22,7 @@ import {
   stacked,
   stackedMax,
 } from "#components/viz/scale.ts";
-import { listed } from "#components/viz/text.ts";
+import { listed, wholeSteps } from "#components/viz/text.ts";
 import { TonePath } from "#components/viz/swatch.tsx";
 import { chosen, seriesTone } from "#components/viz/tones.ts";
 import type { MarkTarget, Tone } from "#components/viz/tones.ts";
@@ -95,7 +95,7 @@ function StackedArea({
 }): ReactElement {
   const [plotRef, plotWidth] = usePlotWidth<HTMLDivElement>();
   const axis = dateAxis(dates);
-  const whole = format?.decimals === undefined || format.decimals === 0;
+  const whole = wholeSteps(format);
   const largest = stackedMax(series.map((entry) => entry.values));
   const top = niceMax(largest, undefined, whole);
   const words: Words = { format, series, unit };

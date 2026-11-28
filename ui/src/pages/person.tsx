@@ -123,7 +123,7 @@ function PersonBody({
         sprint={person?.load ?? null}
       />
       <Section title="Needs a conversation">
-        <Conversation entries={entries} byId={page.byId} choose={choose} />
+        <Conversation entries={entries} byId={page.byId} selected={search.sel} choose={choose} />
       </Section>
       <div className="grid gap-5 lg:grid-cols-2">
         <Section title="Since yesterday">

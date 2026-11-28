@@ -11,7 +11,9 @@ import { loadParts, personLoad } from "#board/people.ts";
 import { leaf, shareOf } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
 import { CodeChip, PriorityChip, StateChip, TypeIcon } from "#components/chips.tsx";
-import { AgeMeter, Blocked, Carried, Quiet, SegmentBar, Untouched } from "#components/signals.tsx";
+import { AgeMeter, Blocked, Carried, Quiet, Untouched } from "#components/signals.tsx";
+import { SegmentBar } from "#components/viz/segment-bar.tsx";
+import { stageTones } from "#components/viz/tones.ts";
 
 function CardLinks({ children }: { readonly children: ReactNode }): ReactElement {
   return <span className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs">{children}</span>;
@@ -57,7 +59,16 @@ function PersonCard({ name }: { readonly name: string | null }): ReactElement {
     <span className="flex flex-col gap-2">
       <span className="font-medium">{name ?? "Unassigned"}</span>
       {name === null ? null : <WipMeter wip={load.wip} limit={snapshot?.settings.wipLimit ?? 0} />}
-      <SegmentBar parts={loadParts(load)} label={`${String(load.todo + load.wip)} open`} />
+      <SegmentBar
+        segments={loadParts(load).map((part) => ({
+          key: part.key,
+          label: part.label,
+          tone: stageTones[part.key],
+          value: part.count,
+        }))}
+        label={`${String(load.todo + load.wip)} open`}
+        size="xs"
+      />
       <span className="grid grid-cols-2 gap-x-3 text-xs">
         {counts.map(([label, count]) => (
           <span key={label} className="flex justify-between">
@@ -170,4 +181,4 @@ function SprintCard({
   );
 }
 
-export { ItemCard, ItemSignals, PersonCard, SprintCard };
+export { ItemCard, PersonCard, SprintCard };

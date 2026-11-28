@@ -4,13 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { getInbox, getPerson, markInbox } from "#api/client.ts";
-import type {
-  InboxAction,
-  InboxOutput,
-  InboxRowOutput,
-  ItemChangeOutput as ChangeOutput,
-  PersonOutput,
-} from "#api/client.ts";
+import type { InboxAction, InboxOutput, InboxRowOutput, PersonOutput } from "#api/client.ts";
 import { useSeqQuery } from "#board/seq-query.ts";
 
 const httpOk = 200;
@@ -37,47 +31,6 @@ function usePerson(name: string, seq: number | undefined): PersonOutput | undefi
   );
 }
 
-/** One change in words: `Avery: To do → Doing`, `2 comments`, `PR opened: …`. */
-function changeText(change: ChangeOutput): string {
-  const who = change.by === null ? "" : `${change.by.split(" ")[0] ?? change.by}: `;
-  const texts: Readonly<Record<ChangeOutput["kind"], string>> = {
-    assigned: `assigned to ${change.text}`,
-    comments: change.text === "1" ? "a comment" : `${change.text} comments`,
-    prClosed: `PR ${change.text}`,
-    prOpened: `PR opened: ${change.text}`,
-    sprint: `moved to ${change.text}`,
-    state: change.text,
-  };
-  return `${who}${texts[change.kind]}`;
-}
-
-/** A row's changes in one line, each kind once, newest last. */
-function summary(changes: readonly ChangeOutput[]): string {
-  const seen = new Set<string>();
-  const parts: string[] = [];
-  for (const change of changes.toReversed()) {
-    if (!seen.has(change.kind)) {
-      seen.add(change.kind);
-      parts.unshift(changeText(change));
-    }
-  }
-  return parts.join(" · ");
-}
-
-const minuteMs = 60_000;
-const hourMinutes = 60;
-const dayHours = 24;
-
-/** How long ago `at` was, against `now`: `5m`, `2h`, `3d`. */
-function ago(at: string, now: number): string {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(at)) / minuteMs));
-  if (minutes < hourMinutes) {
-    return `${String(minutes)}m`;
-  }
-  const hours = Math.floor(minutes / hourMinutes);
-  return hours < dayHours ? `${String(hours)}h` : `${String(Math.floor(hours / dayHours))}d`;
-}
-
 /** Marks every unread row read at once, then has the Inbox asked again. */
 function useMarkAllRead(): (rows: readonly InboxRowOutput[]) => void {
   const client = useQueryClient();
@@ -92,4 +45,4 @@ function useMarkAllRead(): (rows: readonly InboxRowOutput[]) => void {
   };
 }
 
-export { ago, changeText, summary, useInbox, useMarkAllRead, useMarkInbox, usePerson };
+export { useInbox, useMarkAllRead, useMarkInbox, usePerson };

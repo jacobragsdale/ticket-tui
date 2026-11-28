@@ -14,8 +14,10 @@ import type {
 } from "#api/client.ts";
 import { filterQuery, itemsSearch } from "#board/filters.ts";
 import type { ItemsSearch } from "#board/search.ts";
+import { ageCap } from "#board/items-summary.ts";
 import { isOpen, leaf } from "#board/rows.ts";
 import { useSeqQuery } from "#board/seq-query.ts";
+import { idsQuery } from "#board/sprint.ts";
 import type { MarkTarget } from "#components/viz/tones.ts";
 
 function useInsights(seq: number | undefined, enabled = true): InsightsOutput | undefined {
@@ -35,11 +37,8 @@ function useDigest(seq: number | undefined, enabled: boolean): DigestOutput | un
 
 /** Items' search parameters that list exactly these ids, finished ones too; none for no ids. */
 function idsSearch(ids: readonly number[]): ItemsSearch | undefined {
-  if (ids.length === 0) {
-    return undefined;
-  }
-  const unique = [...new Set(ids)].toSorted((left, right) => left - right);
-  return itemsSearch(`id:${unique.join(",")}`, true);
+  const query = idsQuery(ids);
+  return query === undefined ? undefined : itemsSearch(query, true);
 }
 
 /** The rows behind a chart's mark, as a link to Items; none for no rows, which leaves the mark a picture. */
@@ -60,32 +59,16 @@ function cycleIds(
     .flatMap((bucket) => bucket.ids);
 }
 
-/** Days past which an age or a cycle time gathers in the histogram's last bucket, "30+". */
-const lastBucket = 30;
-
 /** Open work in progress, containers left out: what the age histogram counts, as `is:started` lists it. */
 function workInProgress(rows: readonly RowOutput[]): readonly RowOutput[] {
   return rows.filter((row) => row.age !== null && isOpen(row));
-}
-
-/** Work in progress by age in working days, one bucket a day to 30, the last holding 30 and more. */
-function ageBuckets(rows: readonly RowOutput[]): readonly {
-  readonly bucket: number;
-  readonly count: number;
-}[] {
-  const counts = Array.from({ length: lastBucket + 1 }, () => 0);
-  for (const row of workInProgress(rows)) {
-    const at = Math.min(row.age ?? 0, lastBucket);
-    counts[at] = (counts[at] ?? 0) + 1;
-  }
-  return counts.map((count, bucket) => ({ bucket, count }));
 }
 
 /** The ids of work in progress aged from `from` to `to` working days, `to` undefined for `from` and older. */
 function ageIds(rows: readonly RowOutput[], from: number, to?: number): readonly number[] {
   return workInProgress(rows)
     .filter((row) => {
-      const age = Math.min(row.age ?? 0, lastBucket);
+      const age = Math.min(row.age ?? 0, ageCap);
       return age >= from && (to === undefined || age <= to);
     })
     .map((row) => row.id);
@@ -191,17 +174,14 @@ function sharesBySprint(snapshot: SnapshotOutput): readonly Share[] {
 }
 
 export {
-  ageBuckets,
   ageIds,
   cycleIds,
   idsSearch,
   idsTarget,
-  lastBucket,
   lastWeek,
   sharesBy,
   sharesBySprint,
   useDigest,
   useInsights,
-  workInProgress,
   type Share,
 };

@@ -15,14 +15,7 @@ import type { StateList } from "#board/sprint.ts";
 import { PersonLink } from "#components/links.tsx";
 import { Meter } from "#components/viz/meter.tsx";
 import { SegmentBar } from "#components/viz/segment-bar.tsx";
-import type { Tone } from "#components/viz/tones.ts";
-
-const stateTones: Readonly<Record<StateList, Tone>> = {
-  doing: "info",
-  done: "success",
-  review: "chart-7",
-  todo: "neutral",
-};
+import { stageTones } from "#components/viz/tones.ts";
 
 /** A count that opens its list narrowed to the person; a zero is plain text, as there is nothing behind it. */
 function Count({
@@ -151,7 +144,7 @@ function SprintPeople({ sprint }: { readonly sprint: SprintOutput }): ReactEleme
                   segments={stateLists.map((list) => ({
                     key: list,
                     label: sprintListLabels[list],
-                    tone: stateTones[list],
+                    tone: stageTones[list],
                     value: load[list],
                   }))}
                 />

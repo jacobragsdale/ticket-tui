@@ -10,7 +10,8 @@ import type { RowOutput } from "#api/client.ts";
 import { columnOf, workflow } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
 import { FilterLink, ItemLink, PersonLink, SprintLink } from "#components/links.tsx";
-import { SegmentBar } from "#components/signals.tsx";
+import { SegmentBar } from "#components/viz/segment-bar.tsx";
+import { stageTones } from "#components/viz/tones.ts";
 
 /** The heading of a group the table made, as a link of its kind. */
 function GroupName({
@@ -48,10 +49,11 @@ function GroupName({
 
 function GroupSummary({ rows }: { readonly rows: readonly RowOutput[] }): ReactElement {
   const hours = rows.flatMap((row) => (row.remaining === null ? [] : [row.remaining]));
-  const parts = workflow.map((column) => ({
-    count: rows.filter((row) => columnOf(row) === column.id).length,
+  const segments = workflow.map((column) => ({
     key: column.id,
     label: column.title,
+    tone: stageTones[column.id],
+    value: rows.filter((row) => columnOf(row) === column.id).length,
   }));
   return (
     <span className="ml-auto flex shrink-0 items-center gap-3 text-xs font-normal text-muted-foreground">
@@ -60,7 +62,9 @@ function GroupSummary({ rows }: { readonly rows: readonly RowOutput[] }): ReactE
           <Num value={sumPrecise(hours)} decimals={1} /> h
         </span>
       )}
-      <SegmentBar parts={parts} label={`${String(rows.length)} items`} width="short" />
+      <span className="w-20 shrink-0">
+        <SegmentBar segments={segments} label={`${String(rows.length)} items`} size="xs" />
+      </span>
     </span>
   );
 }
@@ -69,6 +73,8 @@ function GroupSummary({ rows }: { readonly rows: readonly RowOutput[] }): ReactE
  * and its rows. */
 interface ShownGroup {
   readonly key: string;
+  /** What the group is called in words, for its fold button; its key unless set. */
+  readonly name?: string | undefined;
   readonly title: ReactNode;
   readonly note: ReactNode;
   readonly rows: readonly RowOutput[];
@@ -98,7 +104,7 @@ function GroupHeader({
           variant="ghost"
           size="icon-xs"
           aria-expanded={open}
-          aria-label={open ? "Collapse the group" : "Expand the group"}
+          aria-label={`${open ? "Collapse" : "Expand"} ${group.name ?? group.key}`}
           onClick={toggle}
         >
           {open ? <ChevronDownIcon /> : <ChevronRightIcon />}

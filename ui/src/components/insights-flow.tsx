@@ -7,7 +7,8 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import type { InsightsOutput, RowOutput } from "#api/client.ts";
-import { ageBuckets, ageIds, cycleIds, idsTarget } from "#board/insights.ts";
+import { ageIds, cycleIds, idsTarget } from "#board/insights.ts";
+import { ageBuckets } from "#board/items-summary.ts";
 import type { InsightsSearch } from "#board/page-search.ts";
 import { InsightsPanel } from "#components/insights-panel.tsx";
 import { ColumnChart } from "#components/viz/column-chart.tsx";
@@ -52,8 +53,8 @@ function Throughput({
           size="sm"
           value={[created ? "created" : "started"]}
           onValueChange={(value) => {
+            // A change of what the chart shows is a step, as every page's filters are: Back undoes it.
             navigate({
-              replace: true,
               search: { compare: value[0] === "created" ? "created" : undefined },
             }).catch(reportError);
           }}

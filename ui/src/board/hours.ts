@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getHours, logHours } from "#api/client.ts";
 import type { DayHoursOutput, GetHoursParams, HoursAction, HoursOutput } from "#api/client.ts";
 import { useSeqQuery } from "#board/seq-query.ts";
+import { weekdayOf } from "#components/viz/scale.ts";
 
 /** The request for one person's hours: this week, the last two working weeks, or the Monday to Friday from `from`. */
 function hoursParams(person: string, span: "week" | "fortnight", from?: string): GetHoursParams {
@@ -44,13 +45,11 @@ function useLogHours(): (action: HoursAction) => void {
   };
 }
 
-const weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-
 /** A day as a column heading: `Tue 24`; text that is no date as it is. */
 function dayLabel(date: string): string {
   try {
     const day = Temporal.PlainDate.from(date);
-    return `${weekdayNames[day.dayOfWeek - 1] ?? ""} ${String(day.day)}`;
+    return `${weekdayOf(day)} ${String(day.day)}`;
   } catch {
     return date;
   }

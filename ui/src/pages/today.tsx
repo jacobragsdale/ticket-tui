@@ -68,6 +68,7 @@ function groupOf(section: Section, sorted: OwnSort["sorted"]): RowGroup {
   return {
     collapsed: section.collapsed,
     key: section.key,
+    name: section.title,
     note: section.note,
     rows: sorted(section.rows),
     title: (

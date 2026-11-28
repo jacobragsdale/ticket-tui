@@ -5,7 +5,6 @@ import { expect, test } from "vite-plus/test";
 
 import type { WeekOutput } from "#api/client.ts";
 import {
-  ageBuckets,
   ageIds,
   cycleIds,
   idsSearch,
@@ -13,6 +12,7 @@ import {
   sharesBy,
   sharesBySprint,
 } from "#board/insights.ts";
+import { ageBuckets } from "#board/items-summary.ts";
 import { rowOf } from "#board/row-sample.ts";
 import { snapshotOf, sprint } from "#board/team-sample.ts";
 

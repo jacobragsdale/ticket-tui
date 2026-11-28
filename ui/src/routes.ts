@@ -1,5 +1,5 @@
 /* The board's routes, in AppShell: each page's title and icon in its staticData put it in the sidebar, the breadcrumbs
- * and the command palette, and each loads as its own chunk. Items keeps its query, area, layout, grouping and the
+ * and the command palette, and each loads as its own chunk. Items keeps its query, view, layout, grouping and the
  * chosen item in its search parameters, read by validateItemsSearch, so a view is a link and a stale link opens as
  * the default rather than failing. */
 

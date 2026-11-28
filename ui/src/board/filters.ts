@@ -34,7 +34,8 @@ function quoteValue(value: string): string {
 }
 
 /** The query that selects rows whose `field` is `value`: `assignee:"Avery Chen"`, `tag:urgent`, `priority:1`,
- * `area:"Fabrikam\Payments"`. A `null` person is `assignee:@none`; a `null` priority is the server's `—`. */
+ * `area:Fabrikam\Payments`, `iteration:"Ledger\\Sprint 24"`. A `null` person is `assignee:@none`; a `null` priority
+ * is the server's `—`. */
 function filterQuery(field: FilterField, value: string | number | null): string {
   if (value === null) {
     return field === "assignee" ? "assignee:@none" : `${field}:—`;
@@ -47,4 +48,4 @@ function itemsSearch(query: string, finished?: boolean): ItemsSearch {
   return finished === true ? { finished: true, query } : { query };
 }
 
-export { filterFields, filterQuery, itemsSearch, quoteValue, type FilterField };
+export { filterQuery, itemsSearch, quoteValue, type FilterField };

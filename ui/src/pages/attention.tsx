@@ -18,14 +18,20 @@ import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import type { AttentionEntryOutput, RowOutput } from "#api/client.ts";
-import { filteredLines, followingLine, groupLines, reasonLabels } from "#board/attention.ts";
+import {
+  filteredLines,
+  followingLine,
+  groupLines,
+  reasonLabels,
+  statusCounts,
+} from "#board/attention.ts";
 import type { AttentionFilter, Line, LineGroup } from "#board/attention.ts";
 import { filterQuery } from "#board/filters.ts";
 import type { AttentionSearch } from "#board/page-search.ts";
 import type { ItemActions } from "#board/item-actions.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useAttention, useMark, workingDaysFromNow } from "#board/queues.ts";
-import { useWide } from "#board/attention-screen.ts";
+import { useWide } from "#board/screen.ts";
 import { useStepKeys } from "#board/walk.ts";
 import { useBoard } from "#board/store.ts";
 import { AttentionRow } from "#components/attention-parts.tsx";
@@ -196,7 +202,11 @@ function AttentionList({ state }: { readonly state: AttentionState }): ReactElem
   return (
     <div className="flex flex-col gap-4">
       {state.groups.map((group) => (
-        <section key={group.key} aria-label={group.key} className="flex flex-col">
+        <section
+          key={group.key}
+          aria-label={group.reason === undefined ? group.key : reasonLabels[group.reason]}
+          className="flex flex-col"
+        >
           <GroupHeading group={group} />
           <ul className="flex flex-col">
             {group.lines.map((line) => {
@@ -224,9 +234,7 @@ function AttentionPage(): ReactElement {
   useAttentionKeys(state);
   const { chosenRow, actions, choose } = state;
   const navigate = useNavigate({ from: "/attention" });
-  const open = new Set(
-    (state.entries ?? []).filter((entry) => entry.status === "open").map((entry) => entry.subject),
-  ).size;
+  const { open } = statusCounts(state.entries ?? []);
   return (
     <Page
       title="Attention"

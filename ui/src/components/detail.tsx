@@ -160,7 +160,7 @@ function PageLayout({ parts }: { readonly parts: Parts }): ReactElement {
 }
 
 /** An id the server does not hold: say so, and the way back. */
-function NotFound({ id }: { readonly id: number }): ReactElement {
+function NotFound({ id }: { readonly id: number | string }): ReactElement {
   return (
     <Empty>
       <EmptyHeader>

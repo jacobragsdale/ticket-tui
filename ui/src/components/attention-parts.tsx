@@ -74,16 +74,20 @@ function PersonLine({
         </Avatar>
       </span>
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        {/* The row chooses the line; the name is a link to their page, above it. */}
         <button
           type="button"
-          aria-pressed={chosen}
+          aria-current={chosen ? "true" : undefined}
           className="rounded-sm text-left after:absolute after:inset-0"
           onClick={() => {
             choose(line);
           }}
         >
-          {person}
+          <span className="sr-only">{person}&apos;s line</span>
         </button>
+        <span className="relative z-raised">
+          <PersonLink name={person} />
+        </span>
         {line.entries.map((entry) => (
           <ReasonChip key={entry.reason} entry={entry} />
         ))}
@@ -134,7 +138,7 @@ function AttentionRow({
         </span>
         <button
           type="button"
-          aria-pressed={chosen}
+          aria-current={chosen ? "true" : undefined}
           className="min-w-0 rounded-sm text-left after:absolute after:inset-0"
           onClick={() => {
             choose(line);
@@ -156,21 +160,6 @@ function AttentionRow({
       </span>
     </li>
   );
-}
-
-/** A line as the person page lists it: the same row, without the assignee. */
-function EntryLine({
-  line,
-  row,
-  chosen,
-  choose,
-}: {
-  readonly line: Line;
-  readonly row: RowOutput | undefined;
-  readonly chosen: boolean;
-  readonly choose: (line: Line) => void;
-}): ReactElement | null {
-  return <AttentionRow line={line} row={row} chosen={chosen} choose={choose} />;
 }
 
 function Folded({
@@ -195,7 +184,7 @@ function Folded({
       <CollapsibleContent>
         <ul className="flex flex-col">
           {linesOf(entries).map((line) => (
-            <EntryLine
+            <AttentionRow
               key={line.key}
               line={line}
               row={
@@ -211,4 +200,4 @@ function Folded({
   );
 }
 
-export { AttentionRow, EntryLine, Folded, ReasonChip };
+export { AttentionRow, Folded };

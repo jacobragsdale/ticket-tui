@@ -16,7 +16,7 @@ import type { ReactElement } from "react";
 
 import type { AttentionEntryOutput, RowOutput } from "#api/client.ts";
 import { linesOf } from "#board/attention.ts";
-import { EntryLine, Folded } from "#components/attention-parts.tsx";
+import { AttentionRow, Folded } from "#components/attention-parts.tsx";
 
 function NotFound({ name }: { readonly name: string }): ReactElement {
   return (
@@ -42,10 +42,13 @@ function NotFound({ name }: { readonly name: string }): ReactElement {
 function Conversation({
   entries,
   byId,
+  selected,
   choose,
 }: {
   readonly entries: readonly AttentionEntryOutput[];
   readonly byId: ReadonlyMap<number, RowOutput>;
+  /** The item in the page's panel, whose line shows as chosen. */
+  readonly selected: number | undefined;
   readonly choose: (id: number) => void;
 }): ReactElement {
   const open = entries.filter((entry) => entry.status === "open");
@@ -66,11 +69,11 @@ function Conversation({
             {linesOf(open).map((line) => {
               const item = line.entries[0]?.item;
               return (
-                <EntryLine
+                <AttentionRow
                   key={line.key}
                   line={line}
                   row={item === undefined || item === null ? undefined : byId.get(item)}
-                  chosen={false}
+                  chosen={item !== null && item !== undefined && item === selected}
                   choose={pick}
                 />
               );

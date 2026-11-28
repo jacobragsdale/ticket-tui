@@ -71,7 +71,12 @@ function PieceView({
         {piece.path.map((state, index) => (
           // A path can pass through a state twice, so its place keys it.
           <span key={`${String(index)}-${state}`} className="inline-flex items-center gap-1.5">
-            {index === 0 ? null : <ArrowRightIcon aria-label="to" className="size-3 shrink-0" />}
+            {index === 0 ? null : (
+              <>
+                <ArrowRightIcon aria-hidden className="size-3 shrink-0" />
+                <span className="sr-only">to</span>
+              </>
+            )}
             <StateChip state={state} category={stateCategory(states, type, state)} />
           </span>
         ))}
@@ -239,7 +244,7 @@ function InboxLine({
           </span>
           <button
             type="button"
-            aria-pressed={chosen}
+            aria-current={chosen ? "true" : undefined}
             className={
               row.unread
                 ? "min-w-0 rounded-sm text-left font-semibold after:absolute after:inset-0 md:truncate"

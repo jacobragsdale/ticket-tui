@@ -1,5 +1,5 @@
 /* An Attention line's actions: Ack and Snooze as icon buttons with tooltips naming their keys, Snooze offering its
- * durations; Bring back for a line snoozed or acknowledged. Snooze also comes as a word, for a row that shows it so. */
+ * durations; Bring back for a line snoozed or acknowledged. */
 
 import {
   Button,
@@ -36,38 +36,25 @@ function Tip({ name, keys }: { readonly name: string; readonly keys?: string }):
   );
 }
 
-function SnoozeMenu({
-  entry,
-  icon = false,
-}: {
-  readonly entry: AttentionEntryOutput;
-  /** Whether the trigger is an icon button with a tooltip rather than a word. */
-  readonly icon?: boolean;
-}): ReactElement {
+function SnoozeMenu({ entry }: { readonly entry: AttentionEntryOutput }): ReactElement {
   const mark = useMark();
   const snooze = (until: string | null): void => {
     mark({ kind: "snooze", subject: entry.subject, until });
   };
   return (
     <DropdownMenu>
-      {icon ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <DropdownMenuTrigger
-                render={<Button variant="ghost" size="icon-xs" aria-label="Snooze" />}
-              />
-            }
-          >
-            <ClockIcon />
-          </TooltipTrigger>
-          <Tip name="Snooze" keys="Shift H" />
-        </Tooltip>
-      ) : (
-        <DropdownMenuTrigger render={<Button variant="outline" size="xs" />}>
-          Snooze
-        </DropdownMenuTrigger>
-      )}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="icon-xs" aria-label="Snooze" />}
+            />
+          }
+        >
+          <ClockIcon />
+        </TooltipTrigger>
+        <Tip name="Snooze" keys="Shift H" />
+      </Tooltip>
       <DropdownMenuContent align="end">
         <div className="contents proportional-nums">
           <DropdownMenuItem
@@ -82,7 +69,7 @@ function SnoozeMenu({
               snooze(workingDaysFromNow(snoozeDays.day));
             }}
           >
-            Tomorrow
+            Next working day
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
@@ -147,9 +134,9 @@ function LineActions({ line }: { readonly line: Line }): ReactElement | null {
         </TooltipTrigger>
         <Tip name="Acknowledge: hide for 3 working days" keys="Shift A" />
       </Tooltip>
-      <SnoozeMenu entry={first} icon />
+      <SnoozeMenu entry={first} />
     </>
   );
 }
 
-export { LineActions, SnoozeMenu };
+export { LineActions };

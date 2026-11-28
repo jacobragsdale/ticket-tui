@@ -108,13 +108,12 @@ function Tags({
           variant="ghost"
           size="xs"
           title="Edit tags"
-          aria-label="Add a tag"
           onClick={() => {
             add("tags");
           }}
         >
           <PlusIcon data-icon="inline-start" />
-          {row.tags.length === 0 ? "Add a tag" : "Tag"}
+          {row.tags.length === 0 ? "Add a tag" : "Edit tags"}
         </Button>
       )}
     </>

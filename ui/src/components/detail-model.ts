@@ -1,7 +1,7 @@
 /* What the details make of an item's answer before drawing it, kept apart from the drawing so it can be tested: the
  * comments and the field changes merged into one timeline, a revision's changes grouped into one entry, the states it
- * has been through as the parts of a bar, its siblings in order, a reviewer's vote in words, and the long fields read
- * into paragraphs and lists. Nothing here formats a number for display. */
+ * has been through as the parts of a bar, its siblings in order and a reviewer's vote in words (the long fields are
+ * read in `detail-prose-model.ts`). Nothing here formats a number for display. */
 
 import type {
   ChangeOutput,

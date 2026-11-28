@@ -17,20 +17,11 @@ import type { ReactElement } from "react";
 import type { ItemDetailOutput, ItemRefOutput, RowOutput } from "#api/client.ts";
 import { filterQuery, itemsSearch } from "#board/filters.ts";
 import { initials } from "#board/rows.ts";
-import { TypeIcon } from "#components/chips.tsx";
+import { StateDot, TypeIcon } from "#components/chips.tsx";
 import { siblingsOf } from "#components/detail-model.ts";
 import type { DetailEdits } from "#components/detail-actions.ts";
 import { ItemLink } from "#components/links.tsx";
 import { ChildrenProgress } from "#components/signals.tsx";
-
-const dotLooks: Readonly<Record<RowOutput["category"], string>> = {
-  Completed: "size-2 shrink-0 rounded-full bg-success",
-  InProgress: "size-2 shrink-0 rounded-full bg-info",
-  Proposed: "size-2 shrink-0 rounded-full border border-muted-foreground",
-  Removed: "size-2 shrink-0 rounded-full bg-muted-foreground",
-  Resolved: "size-2 shrink-0 rounded-full bg-primary",
-  Unknown: "size-2 shrink-0 rounded-full border border-muted-foreground",
-};
 
 /** How far in a row of the tree sits. */
 const depthLooks = ["pl-0", "pl-4", "pl-8", "pl-12", "pl-16"] as const;
@@ -79,8 +70,7 @@ function TreeRow({
       aria-current={current ? "true" : undefined}
     >
       <TypeIcon type={item.type} />
-      <span className={dotLooks[item.category]} title={item.state} />
-      <span className="sr-only">{item.state}</span>
+      <StateDot state={item.state} category={item.category} />
       <span className="min-w-0 flex-1 truncate">
         {current ? (
           <span className="font-medium">{item.title}</span>
@@ -258,4 +248,4 @@ function DetailFamily({
   );
 }
 
-export { DetailFamily, PersonDot };
+export { DetailFamily };

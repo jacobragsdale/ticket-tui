@@ -19,6 +19,7 @@ import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { filterQuery, itemsSearch } from "#board/filters.ts";
 import type { FilterField } from "#board/filters.ts";
 import { initials, leaf } from "#board/rows.ts";
+import { isSprint } from "#board/sprint.ts";
 import { useSnapshotNow } from "#board/store.ts";
 import { ItemCard, PersonCard, SprintCard } from "#components/link-cards.tsx";
 
@@ -129,8 +130,7 @@ function SprintLink({
   readonly children?: ReactNode;
 }): ReactElement {
   const iteration = useSnapshotNow()?.iterations.find((entry) => entry.path === path);
-  const sprint =
-    iteration !== undefined && iteration.bucket !== "backlog" && iteration.bucket !== null;
+  const sprint = isSprint(iteration);
   return (
     <HoverCard>
       <HoverCardTrigger

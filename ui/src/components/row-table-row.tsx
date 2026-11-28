@@ -1,5 +1,5 @@
-/* A row of the row table: its checkbox, shown on hover or once anything is ticked, then a cell per column, the title
- * a button stretched over the whole row. */
+/* A row of the row table: its checkbox, shown on hover, on the chosen row or once anything is ticked, then a cell per
+ * column, the title a button stretched over the whole row. */
 
 import { Checkbox } from "@basis/ui";
 import type { ReactElement } from "react";

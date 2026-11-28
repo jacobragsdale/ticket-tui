@@ -89,7 +89,7 @@ function SegmentBar({
           </span>
         ))}
       </div>
-      {(legend ?? size === "md") && size === "md" ? (
+      {size === "md" && legend !== false ? (
         <Legend
           format={format}
           items={segments.map((segment) => ({

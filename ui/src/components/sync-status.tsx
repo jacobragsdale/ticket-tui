@@ -128,4 +128,4 @@ function HeaderSync(): ReactElement | null {
   );
 }
 
-export { HeaderSync, SyncNow, SyncStatus };
+export { HeaderSync, SyncStatus };

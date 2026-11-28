@@ -5,7 +5,7 @@
 import type { ReactElement } from "react";
 
 import type { HoursOutput } from "#api/client.ts";
-import { dayLabel } from "#board/hours.ts";
+import { dayLabel, proposedOn } from "#board/hours.ts";
 import { ColumnChart } from "#components/viz/column-chart.tsx";
 
 function PersonWeek({
@@ -38,9 +38,7 @@ function PersonWeek({
           key: day.date,
           label: dayLabel(day.date),
           target: { link },
-          values: [
-            day.known ? day.logged : day.proposed.reduce((sum, entry) => sum + entry.hours, 0),
-          ],
+          values: [day.known ? day.logged : proposedOn(day)],
         }))}
       />
       {known ? null : (

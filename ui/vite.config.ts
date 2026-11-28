@@ -10,13 +10,13 @@ export default defineConfig({
     // and the matrix each load when first used.
     budget: {
       "/": { css: 32, js: 295 },
-      "/items": { css: 32, js: 360 },
+      "/items": { css: 32, js: 361 },
       "/team": { css: 32, js: 349 },
       "/today": { css: 32, js: 351 },
-      "/attention": { css: 32, js: 336 },
+      "/attention": { css: 32, js: 337 },
       "/hours": { css: 32, js: 333 },
       "/sprint": { css: 32, js: 362 },
-      "/inbox": { css: 32, js: 331 },
+      "/inbox": { css: 32, js: 332 },
       "/insights": { css: 32, js: 316 },
       "/items/73001": { css: 32, js: 346 },
     },

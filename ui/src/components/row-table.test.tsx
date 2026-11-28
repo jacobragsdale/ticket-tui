@@ -46,8 +46,11 @@ function renderTable(handlers: {
 
 function titles(): readonly string[] {
   const table = screen.getByRole("table", { name: "Work items" });
+  // The body's buttons, past the header's row group: each row's title.
   return within(table)
-    .getAllByRole("button", { pressed: false })
+    .getAllByRole("rowgroup")
+    .slice(1)
+    .flatMap((group) => within(group).getAllByRole("button"))
     .map((button) => button.textContent);
 }
 

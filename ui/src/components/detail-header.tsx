@@ -16,6 +16,7 @@ import type { ReactElement } from "react";
 import type { ItemDetailOutput, RowOutput } from "#api/client.ts";
 import { filterQuery, itemsSearch } from "#board/filters.ts";
 import { initials, leaf } from "#board/rows.ts";
+import { isSprint } from "#board/sprint.ts";
 import { useSnapshotNow } from "#board/store.ts";
 import { StateChip, TypeIcon } from "#components/chips.tsx";
 import { copyText, personTarget, sprintTarget } from "#components/detail-actions.ts";
@@ -62,9 +63,9 @@ function KeyFields({
   readonly row: RowOutput;
   readonly edits: DetailEdits;
 }): ReactElement {
-  const iteration = useSnapshotNow()?.iterations.find((entry) => entry.path === row.iteration);
-  const sprint =
-    iteration !== undefined && iteration.bucket !== null && iteration.bucket !== "backlog";
+  const sprint = isSprint(
+    useSnapshotNow()?.iterations.find((entry) => entry.path === row.iteration),
+  );
   const finished = row.category === "Completed" || row.category === "Removed";
   return (
     <div className="-ml-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
@@ -94,10 +95,13 @@ function KeyFields({
             )}
           </Editable>
         )}
-        <GoLink
-          label={row.assignee === null ? "Unassigned items" : `${row.assignee}'s page`}
-          target={personTarget(row.assignee)}
-        />
+        {/* Read-only, the name is the link already. */}
+        {edits.onEditField === undefined ? null : (
+          <GoLink
+            label={row.assignee === null ? "Unassigned items" : `${row.assignee}'s page`}
+            target={personTarget(row.assignee)}
+          />
+        )}
       </span>
       <span className="group inline-flex min-w-0 items-center">
         <Editable field="iteration" edits={edits} label="Change sprint">

@@ -18,10 +18,11 @@ import {
   stateLists,
   todayMark,
 } from "#board/sprint.ts";
-import type { SprintList, StateList } from "#board/sprint.ts";
+import type { SprintList } from "#board/sprint.ts";
 import { Legend } from "#components/viz/legend.tsx";
 import { LineChart } from "#components/viz/line-chart.tsx";
 import { SegmentBar } from "#components/viz/segment-bar.tsx";
+import { stageTones } from "#components/viz/tones.ts";
 import type { Tone } from "#components/viz/tones.ts";
 
 const sectionLabel = "text-xs font-medium tracking-wide text-muted-foreground uppercase";
@@ -78,13 +79,6 @@ function Burnup({ sprint }: { readonly sprint: SprintOutput }): ReactElement {
     </div>
   );
 }
-
-const stateTones: Readonly<Record<StateList, Tone>> = {
-  doing: "info",
-  done: "success",
-  review: "chart-7",
-  todo: "neutral",
-};
 
 /** The share of a bar under which a segment is too narrow to be a 24 px target, even on a phone, and stays a
  * picture; its legend entry still opens its list. */
@@ -158,7 +152,7 @@ function States({ sprint }: { readonly sprint: SprintOutput }): ReactElement {
         parts={stateLists.map((list) => ({
           key: list,
           label: sprintListLabels[list],
-          tone: stateTones[list],
+          tone: stageTones[list],
           value: idsOf(sprint, list).length,
         }))}
       />

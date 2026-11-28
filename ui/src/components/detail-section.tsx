@@ -60,7 +60,7 @@ function Section({
           <button
             type="button"
             aria-expanded={open}
-            aria-controls={body}
+            aria-controls={open ? body : undefined}
             className="-ml-1 inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-sm pr-1 pl-0.5 text-xs font-medium tracking-wide text-muted-foreground uppercase outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               remembered.set(name, !open);
@@ -135,6 +135,8 @@ function Editable({
         open(field);
       }}
     >
+      {/* The button names what it changes, not only the value it shows. */}
+      <span className="sr-only">{label ?? `Change ${fieldLabels[field].toLowerCase()}`}: </span>
       {children}
     </Button>
   );

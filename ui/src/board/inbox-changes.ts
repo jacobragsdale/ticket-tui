@@ -2,6 +2,7 @@
  * as readable pieces, who made them, and the days the rows fall on. */
 
 import type { InboxRowOutput, ItemChangeOutput as ChangeOutput } from "#api/client.ts";
+import { longDay } from "#components/viz/scale.ts";
 
 /** The kinds of change the Inbox filters by: a pull request's opening and closing are one kind. */
 const changeKinds = ["state", "assigned", "sprint", "comments", "pr"] as const;
@@ -128,22 +129,6 @@ function changedBy(changes: readonly ChangeOutput[]): readonly string[] {
   ];
 }
 
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-const months = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
 /** A day's heading: Today, Yesterday, else `Tue 24 Nov`. */
 function dayLabel(day: Temporal.PlainDate, today: Temporal.PlainDate): string {
   const back = day.until(today, { largestUnit: "days" }).days;
@@ -153,7 +138,7 @@ function dayLabel(day: Temporal.PlainDate, today: Temporal.PlainDate): string {
   if (back === 1) {
     return "Yesterday";
   }
-  return `${weekdays[day.dayOfWeek - 1] ?? ""} ${String(day.day)} ${months[day.month - 1] ?? ""}`;
+  return longDay(day);
 }
 
 /** Rows grouped by the day of their latest change in the zone given, newest day first, each day in the rows' order. */
@@ -192,7 +177,6 @@ export {
   kindCounts,
   piecesOf,
   rowMatches,
-  stateMove,
   type ChangeKind,
   type ChangePiece,
   type InboxFilter,

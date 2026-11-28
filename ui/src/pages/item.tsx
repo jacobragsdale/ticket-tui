@@ -18,7 +18,7 @@ import type { ReactElement } from "react";
 import type { RowOutput } from "#api/client.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useBoard } from "#board/store.ts";
-import { Detail } from "#components/detail.tsx";
+import { Detail, NotFound } from "#components/detail.tsx";
 import { siblingsOf } from "#components/detail-model.ts";
 import { copyText } from "#components/detail-actions.ts";
 
@@ -122,6 +122,14 @@ function ItemPage(): ReactElement {
   const row = board.byId.get(number);
   const actions = useItemActions(board.snapshot, row === undefined ? [] : [row]);
   usePageKeys(row, id);
+  // An address such as /items/abc names no work item: say so rather than ask for /items/NaN.
+  if (!Number.isInteger(number) || number <= 0) {
+    return (
+      <Page title={`Item ${id}`} breadcrumb={id}>
+        <NotFound id={id} />
+      </Page>
+    );
+  }
   return (
     <Page
       title={row === undefined ? `Item ${id}` : row.title}

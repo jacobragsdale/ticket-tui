@@ -39,6 +39,8 @@ interface Tones {
 /** A group a page made itself, such as Today's sections: its key, its heading and an optional note beside it. */
 interface RowGroup {
   readonly key: string;
+  /** The heading in words, for the fold button's name, when `title` is more than words. */
+  readonly name?: string;
   readonly title: ReactNode;
   readonly note?: ReactNode;
   readonly rows: readonly RowOutput[];
@@ -190,6 +192,7 @@ function groupsOf(props: RowTableProps, state: TableState): readonly ShownGroup[
     return props.groups.map((group) => ({
       collapsed: group.collapsed,
       key: group.key,
+      name: group.name ?? (typeof group.title === "string" ? group.title : undefined),
       note: group.note,
       rows: sortOwn(group.rows),
       title: group.title,
@@ -206,6 +209,7 @@ function groupsOf(props: RowTableProps, state: TableState): readonly ShownGroup[
       : [
           {
             key: group.name,
+            name: group.label,
             note: null,
             rows: group.rows,
             title: <GroupName grouping={state.grouping} name={group.label} sample={sample} />,

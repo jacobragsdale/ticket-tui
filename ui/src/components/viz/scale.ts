@@ -138,9 +138,14 @@ function shortDay(day: Temporal.PlainDate): string {
   return `${String(day.day)} ${monthNames[day.month - 1] ?? ""}`;
 }
 
+/** A day's weekday, short: `Tue`. */
+function weekdayOf(day: Temporal.PlainDate): string {
+  return weekdayNames[day.dayOfWeek - 1] ?? "";
+}
+
 /** A day with its weekday, as a title names it: `Tue 24 Nov`. */
 function longDay(day: Temporal.PlainDate): string {
-  return `${weekdayNames[day.dayOfWeek - 1] ?? ""} ${shortDay(day)}`;
+  return `${weekdayOf(day)} ${shortDay(day)}`;
 }
 
 /** Neighbouring buckets gathered into one bin: its first and last bucket, whether it is the open-ended last, and its
@@ -192,8 +197,8 @@ function binPosition(value: number, bins: readonly Bin[]): number {
 
 export {
   bandCentre,
-  binned,
   binPosition,
+  binned,
   dayIndex,
   dayOf,
   daysBetween,
@@ -203,11 +208,11 @@ export {
   labelStep,
   longDay,
   niceMax,
-  niceStep,
   niceTicks,
   percent,
   shortDay,
   stacked,
   stackedMax,
+  weekdayOf,
   type Bin,
 };
