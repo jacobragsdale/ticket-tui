@@ -1,0 +1,18 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_digest",
+  "recorded_at": "2026-11-24T15:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/digest"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "since": "2026-11-23",
+      "until": "2026-11-27",
+      "markdown": "# The week of 2026-11-23 to 2026-11-27\n\n## Finished (14)\n\n- 73016 Rework rounding (Avery Chen)\n- 73022 Cache vendor feed (Avery Chen)\n- 73069 Index holiday calendar (Dana Ruiz)\n- 73222 Audit FX rates (Avery Chen)\n- 73225 Retry position loader (Avery Chen)\n- 73227 Rework vendor feed (Avery Chen)\n- 73231 Fix settlement job (Blake Okoro)\n- 73232 Split ledger snapshot (Blake Okoro)\n- 73235 Migrate ledger snapshot (Blake Okoro)\n- 73237 Add rounding (Dana Ruiz)\n- 73242 Add curve export (Dana Ruiz)\n- 73249 Index settlement job (Casey Nguyen)\n- 73255 Migrate batch window (Blake Okoro)\n- 73263 Split fee schedule (Dana Ruiz)\n\n## Started (0)\n\nNone.\n\n## Added to the sprint after it began (2)\n\n- 73047 Rework vendor feed (Casey Nguyen)\n- 73089 Add curve export (unassigned)\n\n## Open past the 85th percentile of cycle time (20)\n\n- 73008 Retry rate limiter (Avery Chen)\n- 73009 Reconcile rounding (Avery Chen)\n- 73010 Migrate holiday calendar (Avery Chen)\n- 73027 Fix reconciliation report (Blake Okoro)\n- 73028 Export ledger snapshot (Blake Okoro)\n- 73029 Add rate limiter (Blake Okoro)\n- 73030 Reconcile reconciliation report (Blake Okoro)\n- 73031 Fix vendor feed (Blake Okoro)\n- 73032 Vendor feed schema change (Blake Okoro)\n- 73057 Audit pricing cache (Dana Ruiz)\n- 73059 Vendor feed schema change (Dana Ruiz)\n- 73074 Validate holiday calendar (Jordan Lee)\n- 73075 Audit payment retries (Jordan Lee)\n- 73207 Migrate rate limiter (Casey Nguyen)\n- 73209 Reconcile ledger snapshot (Dana Ruiz)\n- 73211 Reconcile batch window (Blake Okoro)\n- 73218 Cache settlement job (Casey Nguyen)\n- 73220 Audit pricing cache (Dana Ruiz)\n- 73221 Audit duplicate imports (Dana Ruiz)\n- 73252 Reconcile fee schedule (Dana Ruiz)\n\n## Carried two sprints or more (9)\n\n- 73010 Migrate holiday calendar (Avery Chen)\n- 73015 Retry fee schedule (Avery Chen)\n- 73028 Export ledger snapshot (Blake Okoro)\n- 73031 Fix vendor feed (Blake Okoro)\n- 73047 Rework vendor feed (Casey Nguyen)\n- 73055 Migrate fee schedule (Casey Nguyen)\n- 73062 Audit holiday calendar (Dana Ruiz)\n- 73089 Add curve export (unassigned)\n- 73245 Fix ladder report (Jordan Lee)\n\n## Short days of hours (16)\n\n- Avery Chen: 2026-11-24 (4 of 8)\n- Avery Chen: 2026-11-25 (0 of 8)\n- Avery Chen: 2026-11-26 (0 of 8)\n- Blake Okoro: 2026-11-24 (0 of 8)\n- Blake Okoro: 2026-11-25 (0 of 8)\n- Blake Okoro: 2026-11-26 (0 of 8)\n- Casey Nguyen: 2026-11-23 (0 of 8)\n- Casey Nguyen: 2026-11-24 (0 of 8)\n- Casey Nguyen: 2026-11-25 (0 of 8)\n- Casey Nguyen: 2026-11-26 (0 of 8)\n- Dana Ruiz: 2026-11-24 (2 of 8)\n- Dana Ruiz: 2026-11-25 (0 of 8)\n- Dana Ruiz: 2026-11-26 (0 of 8)\n- Jordan Lee: 2026-11-24 (6 of 8)\n- Jordan Lee: 2026-11-25 (0 of 8)\n- Jordan Lee: 2026-11-26 (0 of 8)\n"
+    }
+  }
+}

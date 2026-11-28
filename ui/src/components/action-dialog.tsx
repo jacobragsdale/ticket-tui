@@ -24,6 +24,7 @@ interface Doers {
   readonly undo: () => void;
   readonly create: (body: CreateBody) => void;
   readonly comment: (id: number, text: string) => void;
+  readonly start: () => void;
 }
 
 function ActionDialog({
@@ -53,6 +54,9 @@ function ActionDialog({
           if (choice === "me") {
             close();
             doers.assignToMe();
+          } else if (choice === "start") {
+            close();
+            doers.start();
           } else if (choice === "child") {
             doers.capture(true, targets[0]);
           } else {

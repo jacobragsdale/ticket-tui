@@ -282,7 +282,18 @@ fn start_demo(dir: &std::path::Path) -> Server {
     repository
         .set_meta(crate::db::ME_DISPLAY_NAME_KEY, "Avery")
         .unwrap();
-    let loaded = super::load(&repository, None).unwrap();
+    let work_item_type = tickets()[0].work_item_type.clone();
+    repository
+        .replace_type_states(
+            &work_item_type,
+            &[
+                crate::model::StateOption::new("New", crate::model::StateCategory::Proposed),
+                crate::model::StateOption::new("Active", crate::model::StateCategory::InProgress),
+                crate::model::StateOption::new("Done", crate::model::StateCategory::Completed),
+            ],
+        )
+        .unwrap();
+    let loaded = super::load(&repository, Some("Avery".into())).unwrap();
     drop(repository);
     let bound = http::bind(IpAddr::V4(Ipv4Addr::LOCALHOST), 0).unwrap();
     let port = bound.port();
@@ -634,6 +645,93 @@ fn sprint_inbox_and_person_answer_in_their_documented_shapes() {
     } else {
         assert_eq!(status, 404, "{sprint}");
     }
+}
+
+#[test]
+fn two_quick_edits_to_one_item_both_land_the_second_waiting_for_the_first() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    for body in [
+        json!({"field": "title", "value": "Fix the loader again", "rev": 1}),
+        json!({"field": "priority", "value": "2", "rev": 1}),
+    ] {
+        let (status, answer) = send(&server, "POST", "/api/items/1/edit", Some(body), &[]);
+        assert_eq!(status, 200, "{answer}");
+    }
+    let changes = wait_for(&server, |changes| {
+        changes["rows"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == 1 && row["rev"] == 3))
+    });
+    let row = changes["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == 1)
+        .unwrap()
+        .clone();
+    assert_eq!(row["title"], "Fix the loader again");
+    assert_eq!(row["priority"], 2);
+    let refused = changes["notices"]
+        .as_array()
+        .is_some_and(|notices| notices.iter().any(|notice| notice["kind"] == "error"));
+    assert!(!refused, "{changes}");
+}
+
+#[test]
+fn starting_work_assigns_it_and_moves_it_in_two_chained_writes_that_both_land() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = start_demo(dir.path());
+    // Work item 2 is Done in the fixtures; reopen it unassigned first.
+    let (status, _) = send(
+        &server,
+        "POST",
+        "/api/items/2/edit",
+        Some(json!({"field": "state", "value": "New", "rev": 1})),
+        &[],
+    );
+    assert_eq!(status, 200);
+    wait_for(&server, |changes| {
+        changes["rows"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == 2 && row["rev"] == 2))
+    });
+    let (status, started) = send(&server, "POST", "/api/items/2/start", None, &[]);
+    assert_eq!(status, 200, "{started}");
+    openapi::tests::check(&started, "StartResult");
+    assert_eq!(started["branch"], "2-loader-docs");
+    assert_eq!(started["undo"].as_array().unwrap().len(), 2, "{started}");
+    // Both writes land: the second tested against the revision the first left.
+    let changes = wait_for(&server, |changes| {
+        changes["rows"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == 2 && row["rev"] == 4))
+    });
+    let row = changes["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == 2)
+        .unwrap()
+        .clone();
+    assert_eq!(row["state"], "Active");
+    assert_eq!(row["assignee"], "Avery");
+    let refused = changes["notices"]
+        .as_array()
+        .is_some_and(|notices| notices.iter().any(|notice| notice["kind"] == "error"));
+    assert!(!refused, "{changes}");
+    let (status, insights) = send(&server, "GET", "/api/insights", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&insights, "Insights");
+    let (status, digest) = send(&server, "GET", "/api/digest?date=2026-11-24", None, &[]);
+    assert_eq!(status, 200);
+    openapi::tests::check(&digest, "Digest");
+    assert!(
+        digest["markdown"]
+            .as_str()
+            .unwrap()
+            .starts_with("# The week of 2026-11-23 to 2026-11-27")
+    );
 }
 
 #[test]

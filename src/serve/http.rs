@@ -383,6 +383,37 @@ fn api_route(
                 error.to_string(),
             ),
         },
+        (Method::Post, ["items", id, "start"]) => match id.parse::<i64>() {
+            Ok(id) => match super::writes::start(shared, id) {
+                Ok(started) => {
+                    super::marks::acted(shared, id);
+                    Reply::json(200, &started)
+                }
+                Err(refusal) => {
+                    Reply::problem(refusal.status, refusal.kind, refusal.title, refusal.detail)
+                }
+            },
+            Err(_) => Reply::problem(
+                404,
+                "not-found",
+                "No such work item",
+                format!("{id:?} is not an id"),
+            ),
+        },
+        (Method::Get, ["insights"]) => {
+            let board = shared.board.read().expect("board");
+            Reply::json(
+                200,
+                &super::insights::insights(
+                    &board.data,
+                    &board.signals,
+                    crate::timestamp::Timestamp::now(),
+                ),
+            )
+        }
+        (Method::Get, ["digest"]) => {
+            Reply::json(200, &digest_answer(shared, parameter(query, "date")))
+        }
         (Method::Post, ["items", id, "comment"]) => {
             let id = id.parse::<i64>().unwrap_or_default();
             match serde_json::from_slice::<writes::CommentBody>(body) {
@@ -571,6 +602,46 @@ fn attention_answer(shared: &Shared) -> Value {
         .filter(|entry| entry.status == "open")
         .count();
     json!({"entries": entries, "open": open})
+}
+
+/// The week's digest, with the roster's short days when a time system can
+/// say.
+fn digest_answer(shared: &Shared, date: Option<&str>) -> super::insights::Digest {
+    let day = date
+        .and_then(|raw| {
+            time::Date::parse(
+                raw,
+                time::macros::format_description!("[year]-[month]-[day]"),
+            )
+            .ok()
+        })
+        .unwrap_or_else(|| crate::timestamp::Timestamp::now().local_date());
+    let (since, until) = super::insights::week_of(day);
+    let today = crate::timestamp::Timestamp::now().local_date();
+    let people = hours_people(shared, Some("team"));
+    let hours = super::hours::hours(shared, &people, since, until.min(today));
+    let short: Vec<super::insights::ShortDay> = hours
+        .people
+        .iter()
+        .flat_map(|person| {
+            person
+                .days
+                .iter()
+                .filter(|day| {
+                    day.known
+                        && day.date.as_str() < today.to_string().as_str()
+                        && day.logged < day.required
+                })
+                .map(|day| super::insights::ShortDay {
+                    person: person.person.clone(),
+                    date: day.date.clone(),
+                    logged: day.logged,
+                    required: day.required,
+                })
+        })
+        .collect();
+    let board = shared.board.read().expect("board");
+    super::insights::digest(&board.data, &board.signals, day, &short)
 }
 
 fn person_answer(shared: &Shared, name: &str) -> super::inbox::Person {

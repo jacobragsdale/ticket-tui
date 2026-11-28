@@ -25,6 +25,7 @@ import type { TeamSearch } from "#board/search.ts";
 import { stateFor } from "#board/moves.ts";
 import { columnOf, faded, workflow } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
+import { TeamInsights } from "#components/team-insights.tsx";
 import { TicketCard } from "#components/ticket-card.tsx";
 
 const route = getRouteApi("/team");
@@ -124,11 +125,13 @@ function Controls({
   sprint,
   hideDone,
   hideEmpty,
+  insights,
 }: {
   readonly snapshot: SnapshotOutput;
   readonly sprint: string;
   readonly hideDone: boolean;
   readonly hideEmpty: boolean;
+  readonly insights: boolean;
 }): ReactElement {
   const navigate = useNavigate({ from: "/team" });
   return (
@@ -153,6 +156,19 @@ function Controls({
             </NativeSelectOption>
           ))}
       </NativeSelect>
+      <span className="flex items-center gap-2 text-sm">
+        <Label>
+          <Checkbox
+            checked={insights}
+            onCheckedChange={(checked) => {
+              navigate({ search: (before) => ({ ...before, insights: checked }) }).catch(
+                reportError,
+              );
+            }}
+          />
+          Insights
+        </Label>
+      </span>
       <span className="flex items-center gap-2 text-sm">
         <Label>
           <Checkbox
@@ -220,10 +236,12 @@ function TeamPage(): ReactElement {
           sprint={search.sprint ?? ""}
           hideDone={search.hideDone ?? false}
           hideEmpty={search.hideEmpty ?? false}
+          insights={search.insights ?? false}
         />
       }
     >
       {actions.dialog}
+      <TeamInsights shown={search.insights ?? false} />
       <Board
         aria-label="Team"
         className="flex-1"

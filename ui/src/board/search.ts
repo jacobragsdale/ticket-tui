@@ -102,6 +102,7 @@ interface TeamSearch {
   readonly sprint?: string | undefined;
   readonly hideDone?: boolean | undefined;
   readonly hideEmpty?: boolean | undefined;
+  readonly insights?: boolean | undefined;
   readonly sel?: number | undefined;
 }
 
@@ -109,6 +110,7 @@ function validateTeamSearch(raw: Readonly<Record<string, unknown>>): TeamSearch 
   return {
     hideDone: raw["hideDone"] === true ? true : undefined,
     hideEmpty: raw["hideEmpty"] === true ? true : undefined,
+    insights: raw["insights"] === true ? true : undefined,
     sel: selection(raw["sel"]),
     sprint: typeof raw["sprint"] === "string" ? raw["sprint"] : undefined,
   };

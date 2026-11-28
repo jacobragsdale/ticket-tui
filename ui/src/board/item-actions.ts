@@ -1,6 +1,7 @@
 /* What can be done to the chosen work items, and the dialog that does it, shared by every page that lists them: the
  * field editors (`S` state, `a` assignee, and the rest through `e`, the actions menu), assign to me (`I`), quick
- * capture (`+`), a new item (`n`) or child (`N`), and undo (`u`). Every action works on the selection when there is
+ * capture (`+`), a new item (`n`) or child (`N`), undo (`u`), and copy-branch-and-start (`B`: assign to me, move to
+ * in progress, copy the branch name the TUI would use). Every action works on the selection when there is
  * one and on the chosen item otherwise, so `x` then `S` moves several at once. Each is also a palette command. */
 
 import { PencilIcon, PlusIcon, useShortcut } from "@basis/ui";
@@ -35,6 +36,7 @@ function useActionKeys(doers: Doers, targets: readonly RowOutput[]): void {
   });
   useShortcut("e", "Actions", doers.openActions);
   useShortcut("shift+i", "Assign to me", doers.assignToMe);
+  useShortcut("shift+b", "Copy branch and start", doers.start);
   useShortcut("u", "Undo the last edit", doers.undo);
   useShortcut("+", "Quick capture", () => {
     doers.capture(false);
@@ -70,6 +72,13 @@ function commandsOf(doers: Doers): readonly PaletteCommand[] {
     field("area", "Change area"),
     { group: "Edit", id: "me", label: "Assign to me", run: doers.assignToMe, shortcut: "shift+i" },
     { group: "Edit", id: "undo", label: "Undo the last edit", run: doers.undo, shortcut: "u" },
+    {
+      group: "Edit",
+      id: "start",
+      label: "Copy branch and start",
+      run: doers.start,
+      shortcut: "shift+b",
+    },
     {
       group: "Create",
       icon: PlusIcon,
@@ -130,6 +139,12 @@ function useDoers(
     openEditor: (field) => {
       if (targets.length > 0) {
         setOpen({ field, kind: "edit" });
+      }
+    },
+    start: () => {
+      const [first] = targets;
+      if (first !== undefined) {
+        report(edits.start(first.id));
       }
     },
     undo: () => {

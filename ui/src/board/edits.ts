@@ -14,6 +14,7 @@ import {
   editItem,
   editItems,
   getGetSnapshotQueryKey,
+  startItem,
 } from "#api/client.ts";
 import type {
   CreateBody,
@@ -65,6 +66,19 @@ function said(field: Field, value: string | null, ids: readonly number[]): strin
   return `Updated ${subject} · ${fieldLabels[field]} → ${value === null || value === "" ? "none" : value}`;
 }
 
+/** Copies a branch name where the browser allows it (a secure page: localhost, not a plain-HTTP address on the
+ * tailnet), and says it either way, the name in the toast to select by hand. */
+async function copied(branch: string): Promise<void> {
+  // A plain-HTTP page has no clipboard.
+  const clipboard = globalThis.isSecureContext ? navigator.clipboard : undefined;
+  if (clipboard === undefined) {
+    toast.add({ title: `Started · branch ${branch}` });
+    return;
+  }
+  await clipboard.writeText(branch);
+  toast.add({ title: `Started · copied ${branch}` });
+}
+
 interface Edits {
   /** Sets one field on the work items, one or many. */
   readonly edit: (ids: readonly number[], field: Field, value: string | null) => Promise<void>;
@@ -72,6 +86,8 @@ interface Edits {
   readonly undo: () => Promise<void>;
   readonly comment: (id: number, text: string) => Promise<void>;
   readonly create: (body: CreateBody) => Promise<void>;
+  /** Assigns one item to me, moves it to in progress, and copies its branch name. */
+  readonly start: (id: number) => Promise<void>;
 }
 
 function useEdits(revisionOf: (id: number) => number | undefined): Edits {
@@ -109,6 +125,12 @@ function useEdits(revisionOf: (id: number) => number | undefined): Edits {
     create: async (body) => {
       await createItem(body);
       toast.add({ title: `Creating "${body.title}"…` });
+    },
+    start: async (id) => {
+      const answer = await startItem(id);
+      fold(client, answer.data);
+      remember(answer.data.undo);
+      await copied(answer.data.branch);
     },
     edit: async (ids, field, value) => {
       const back = await send(ids, field, value);

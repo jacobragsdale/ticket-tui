@@ -184,6 +184,14 @@ S["Person"] = obj("Person", {
     "person": STR, "items": IDS, "attention": array(ref("AttentionEntry")), "changes": array(ref("ItemChange")),
     "since": STR,
 })
+S["StartResult"] = obj("StartResult", {"rows": array(ref("Row")), "undo": array(ref("Undo")), "branch": STR})
+S["Week"] = obj("Week", {"start": STR, "finished": INT})
+S["Insights"] = obj("Insights", {
+    "cycleP50": nullable("integer"), "cycleP70": nullable("integer"), "cycleP85": nullable("integer"),
+    "finishedCounted": INT, "throughput": array(ref("Week")), "inProgress": INT, "pastP85": IDS,
+    "carriedTwice": IDS, "unowned": IDS, "quiet": IDS,
+})
+S["Digest"] = obj("Digest", {"since": STR, "until": STR, "markdown": STR})
 S["HourEntry"] = obj("HourEntry", {"id": STR, "task": INT, "hours": {"type": "number"}})
 S["ProposedHours"] = obj("ProposedHours", {"task": INT, "hours": {"type": "number"}})
 S["DayHours"] = obj("DayHours", {
@@ -279,6 +287,20 @@ P = {
         "operationId": "set_mark", "summary": "Acknowledge, snooze, mark seen or mute, or take one off",
         "requestBody": body(ref("MarkBody")),
         "responses": {"204": {"description": "Kept"}, "401": PROBLEM, "403": PROBLEM, "422": PROBLEM},
+    }},
+    "/items/{id}/start": {"post": {
+        "operationId": "start_item", "summary": "Assign to me, move to in progress, and answer with the branch name",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": INT}],
+        "responses": {"200": ok(ref("StartResult")), "401": PROBLEM, "403": PROBLEM, "404": PROBLEM, "409": PROBLEM},
+    }},
+    "/insights": {"get": {
+        "operationId": "get_insights", "summary": "The team's flow: cycle time, throughput, work in progress, exceptions",
+        "responses": {"200": ok(ref("Insights")), "401": PROBLEM},
+    }},
+    "/digest": {"get": {
+        "operationId": "get_digest", "summary": "The week's digest as Markdown",
+        "parameters": [{"name": "date", "in": "query", "required": False, "schema": STR}],
+        "responses": {"200": ok(ref("Digest")), "401": PROBLEM},
     }},
     "/sprint": {"get": {
         "operationId": "get_sprint", "summary": "One sprint: scope, states, each person against capacity, and two lists",

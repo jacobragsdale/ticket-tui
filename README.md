@@ -70,7 +70,9 @@ with a lane per person, and a detail panel, all on the TUI's query language.
 It pulls as the TUI does, or follows a TUI already pulling, and only its own
 page may use it. Sprint sets each person's remaining work against the
 team's capacity, the Inbox lists what changed since you last looked, and a
-name opens that person's stand-up page. Its Hours page proposes each day's hours from the work in
+name opens that person's stand-up page. `Shift-B` assigns an item to you,
+starts it and copies its branch name, and `ticket-tui digest` prints the
+week as Markdown. Its Hours page proposes each day's hours from the work in
 progress and logs them through the time commands `[timelog]` names, the ones
 team-skills uses. The page is built from `ui/` and embedded in a release
 build. [DESIGN.md](DESIGN.md#the-web-board) has the flags, routes and checks.

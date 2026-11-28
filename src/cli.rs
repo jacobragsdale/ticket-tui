@@ -226,6 +226,15 @@ pub enum Command {
     },
     /// Print the project's teams, one name a line, to copy into config.toml
     Teams,
+    /// Print the week's digest as Markdown: what finished, started, was added
+    /// to the sprint, is stuck past the 85th percentile, and has been carried
+    /// twice. Read from the database alone; the web board's digest adds the
+    /// short days of hours
+    Digest {
+        /// Any day of the week to digest, YYYY-MM-DD; this week when left out
+        #[arg(long)]
+        week_of: Option<String>,
+    },
     /// Open a web board over the database, at http://127.0.0.1:PORT/
     Serve(ServeArgs),
     /// Launch a coding agent on a work item in Herdr, print the prompt for
@@ -621,6 +630,7 @@ pub fn run(cli: &Cli, command: &Command) -> Result<()> {
         Command::Approvals(command) => run_approvals(cli, command),
         Command::Status { json } => run_status(cli, &database, *json),
         Command::Teams => run_teams(cli),
+        Command::Digest { week_of } => run_digest(&database, week_of.as_deref()),
         Command::Serve(args) => run_serve(cli, args),
     }
 }
@@ -1040,6 +1050,29 @@ fn run_status(cli: &Cli, database: &Path, json: bool) -> Result<()> {
     if let Some(line) = status::report(&status, json)? {
         emit(&line);
     }
+    Ok(())
+}
+
+fn run_digest(database: &Path, week_of: Option<&str>) -> Result<()> {
+    let day = match week_of {
+        Some(raw) => time::Date::parse(
+            raw,
+            time::macros::format_description!("[year]-[month]-[day]"),
+        )
+        .with_context(|| format!("--week-of {raw:?} is not a day, YYYY-MM-DD"))?,
+        None => Timestamp::now().local_date(),
+    };
+    let repository = open_database(database)?;
+    let me = resolve_me(
+        repository.meta(db::ME_DISPLAY_NAME_KEY)?,
+        std::env::var("TICKET_TUI_ME").ok(),
+    );
+    let data = crate::serve::load(&repository, me)?;
+    let signals = crate::serve::board::signals_of(&data, Timestamp::now());
+    print!(
+        "{}",
+        crate::serve::insights::digest(&data, &signals, day, &[]).markdown
+    );
     Ok(())
 }
 

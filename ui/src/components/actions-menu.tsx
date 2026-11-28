@@ -32,7 +32,7 @@ function ActionsMenu({
   onClose,
 }: {
   readonly targets: readonly RowOutput[];
-  readonly pick: (choice: Field | "child" | "me") => void;
+  readonly pick: (choice: Field | "child" | "me" | "start") => void;
   readonly onClose: () => void;
 }): ReactElement {
   const subject =
@@ -76,6 +76,15 @@ function ActionsMenu({
                 }}
               >
                 New child<CommandShortcut>N</CommandShortcut>
+              </CommandItem>
+            ) : null}
+            {targets.length === 1 ? (
+              <CommandItem
+                onSelect={() => {
+                  pick("start");
+                }}
+              >
+                Copy branch and start<CommandShortcut>B</CommandShortcut>
               </CommandItem>
             ) : null}
           </CommandGroup>

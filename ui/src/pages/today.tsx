@@ -24,6 +24,7 @@ import { useMark, useToday, workday } from "#board/queues.ts";
 import { byRecency } from "#board/rows.ts";
 import { useBoard } from "#board/store.ts";
 import { Detail } from "#components/detail.tsx";
+import { DigestButton } from "#components/digest-dialog.tsx";
 import { RowLines } from "#components/row-list.tsx";
 
 const route = getRouteApi("/today");
@@ -231,6 +232,7 @@ function TodayPage(): ReactElement {
       title="Today"
       description={snapshot === undefined ? undefined : sprintLine(snapshot)}
       layout="fill"
+      actions={<DigestButton />}
     >
       {actions.dialog}
       <div className="flex min-h-0 flex-1 gap-3">

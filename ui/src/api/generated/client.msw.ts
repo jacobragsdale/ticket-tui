@@ -38,12 +38,14 @@ import type {
   Changes,
   CommentBody,
   CreateBody,
+  Digest,
   EditBody,
   EditResult,
   Hours,
   HoursAction,
   Inbox,
   InboxAction,
+  Insights,
   ItemDetail,
   MarkBody,
   Person,
@@ -52,6 +54,7 @@ import type {
   QueryResult,
   Snapshot,
   Sprint,
+  StartResult,
   Today,
   View,
   ViewBody
@@ -196,6 +199,39 @@ export const getSetMarkResponseMock403 = (overrideResponse: Partial<Extract<Prob
 
 
 export const getSetMarkResponseMock422 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getStartItemResponseMock = (overrideResponse: Partial<Extract<StartResult, object>> = {}): StartResult => ({rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int(), age: faker.helpers.arrayElement([faker.number.int(), null]), ageBand: faker.number.int(), moved: faker.helpers.arrayElement([faker.number.int(), null]), quiet: faker.helpers.arrayElement([faker.number.int(), null]), untouched: faker.datatype.boolean(), carried: faker.number.int(), stuck: faker.datatype.boolean(), blocked: faker.datatype.boolean(), remaining: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), null])})), undo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), field: faker.helpers.arrayElement(Field.options), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), branch: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStartItemResponseMock200 = (overrideResponse: Partial<Extract<StartResult, object>> = {}): StartResult => ({rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), rev: faker.number.int(), type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(StateCategory.options), assignee: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), priority: faker.helpers.arrayElement([faker.number.int(), null]), area: faker.string.alpha({length: {min: 10, max: 20}}), iteration: faker.string.alpha({length: {min: 10, max: 20}}), tags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', changedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', parent: faker.helpers.arrayElement([faker.number.int(), null]), childrenDone: faker.number.int(), childrenTotal: faker.number.int(), code: faker.helpers.arrayElement(CodeState.options), pullRequests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), url: faker.string.alpha({length: {min: 10, max: 20}}), detailsRev: faker.number.int(), age: faker.helpers.arrayElement([faker.number.int(), null]), ageBand: faker.number.int(), moved: faker.helpers.arrayElement([faker.number.int(), null]), quiet: faker.helpers.arrayElement([faker.number.int(), null]), untouched: faker.datatype.boolean(), carried: faker.number.int(), stuck: faker.datatype.boolean(), blocked: faker.datatype.boolean(), remaining: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), null])})), undo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), field: faker.helpers.arrayElement(Field.options), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), branch: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStartItemResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getStartItemResponseMock403 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getStartItemResponseMock404 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+
+export const getStartItemResponseMock409 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getGetInsightsResponseMock = (overrideResponse: Partial<Extract<Insights, object>> = {}): Insights => ({cycleP50: faker.helpers.arrayElement([faker.number.int(), null]), cycleP70: faker.helpers.arrayElement([faker.number.int(), null]), cycleP85: faker.helpers.arrayElement([faker.number.int(), null]), finishedCounted: faker.number.int(), throughput: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({start: faker.string.alpha({length: {min: 10, max: 20}}), finished: faker.number.int()})), inProgress: faker.number.int(), pastP85: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), carriedTwice: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), unowned: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), quiet: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), ...overrideResponse})
+
+
+export const getGetInsightsResponseMock200 = (overrideResponse: Partial<Extract<Insights, object>> = {}): Insights => ({cycleP50: faker.helpers.arrayElement([faker.number.int(), null]), cycleP70: faker.helpers.arrayElement([faker.number.int(), null]), cycleP85: faker.helpers.arrayElement([faker.number.int(), null]), finishedCounted: faker.number.int(), throughput: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({start: faker.string.alpha({length: {min: 10, max: 20}}), finished: faker.number.int()})), inProgress: faker.number.int(), pastP85: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), carriedTwice: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), unowned: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), quiet: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), ...overrideResponse})
+
+
+export const getGetInsightsResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
+
+export const getGetDigestResponseMock = (overrideResponse: Partial<Extract<Digest, object>> = {}): Digest => ({since: faker.string.alpha({length: {min: 10, max: 20}}), until: faker.string.alpha({length: {min: 10, max: 20}}), markdown: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getGetDigestResponseMock200 = (overrideResponse: Partial<Extract<Digest, object>> = {}): Digest => ({since: faker.string.alpha({length: {min: 10, max: 20}}), until: faker.string.alpha({length: {min: 10, max: 20}}), markdown: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getGetDigestResponseMock401 = (overrideResponse: Partial<Extract<Problem, object>> = {}): Problem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int(), ...faker.helpers.arrayElement([{ detail: faker.string.alpha({length: {min: 10, max: 20}}) }, {}]), ...overrideResponse})
 
 export const getGetSprintResponseMock = (overrideResponse: Partial<Extract<Sprint, object>> = {}): Sprint => ({path: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), start: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), finish: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), bucket: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), previous: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), next: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), daysLeft: faker.number.int(), workingDays: faker.number.int(), trailing: faker.number.int(), scope: {planned: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), added: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), carried: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), carriedTwice: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int()))}, states: {todo: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), doing: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), review: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), done: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int()))}, people: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({person: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), todo: faker.number.int(), doing: faker.number.int(), review: faker.number.int(), done: faker.number.int(), remaining: faker.number.float({fractionDigits: 2}), capacity: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), null]), daysOff: faker.number.int()})), noActivity: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), leftovers: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.number.int())), capacityKnown: faker.datatype.boolean(), sprints: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({path: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
 
@@ -967,6 +1003,159 @@ export const getSetMarkMockHandler422 = (overrideResponse?: Problem | ((info: Pa
   }, options)
 }
 
+export const getStartItemMockHandler = (overrideResponse?: StartResult | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<StartResult> | StartResult), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/items/:id/start', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartItemResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getStartItemMockHandler200 = (overrideResponse?: StartResult | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<StartResult> | StartResult), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/items/:id/start', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartItemResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getStartItemMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/items/:id/start', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartItemResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getStartItemMockHandler403 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/items/:id/start', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartItemResponseMock403(),
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getStartItemMockHandler404 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/items/:id/start', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartItemResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getStartItemMockHandler409 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/items/:id/start', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartItemResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getGetInsightsMockHandler = (overrideResponse?: Insights | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Insights> | Insights), options?: RequestHandlerOptions) => {
+  return http.get('*/insights', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetInsightsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetInsightsMockHandler200 = (overrideResponse?: Insights | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Insights> | Insights), options?: RequestHandlerOptions) => {
+  return http.get('*/insights', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetInsightsResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetInsightsMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.get('*/insights', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetInsightsResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getGetDigestMockHandler = (overrideResponse?: Digest | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Digest> | Digest), options?: RequestHandlerOptions) => {
+  return http.get('*/digest', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDigestResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetDigestMockHandler200 = (overrideResponse?: Digest | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Digest> | Digest), options?: RequestHandlerOptions) => {
+  return http.get('*/digest', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDigestResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetDigestMockHandler401 = (overrideResponse?: Problem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Problem> | Problem), options?: RequestHandlerOptions) => {
+  return http.get('*/digest', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDigestResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getGetSprintMockHandler = (overrideResponse?: Sprint | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Sprint> | Sprint), options?: RequestHandlerOptions) => {
   return http.get('*/sprint', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -1468,6 +1657,9 @@ export const getTicketTuiServeMock = () => [
   getGetAttentionMockHandler(),
   getGetTodayMockHandler(),
   getSetMarkMockHandler(),
+  getStartItemMockHandler(),
+  getGetInsightsMockHandler(),
+  getGetDigestMockHandler(),
   getGetSprintMockHandler(),
   getGetInboxMockHandler(),
   getMarkInboxMockHandler(),

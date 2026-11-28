@@ -1,7 +1,8 @@
 # Plan: a web board for ticket-tui
 
-Status: being built since 2026-11-24; the table under [Status](#status) says
-how far it has got, and is updated in the same commit as the work. The research behind it is
+Status: phases 0 to 8 built, 2026-11-24 to 2026-11-27; the table under
+[Status](#status) says what each holds and what is unverified, and is updated
+in the same commit as the work. The research behind it is
 `~/dev/reports/Issue tracker views and features.md` (16 trackers and a dozen
 manager, flow and time tools), with notes in
 `~/dev/research_notes/Issue tracker views and features/`.
@@ -611,7 +612,7 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 | 5 | Done, 2026-11-24 | Saved views in `local_views`, shared with the TUI (which carries its session file's views over once, then reads and writes them there, keeping the board's fields), `/api/views` with counts, pins in the sidebar with counts (basis-ui's `sidebarSections`), the views menu with the unsaved dot, Save, Save as, Revert, Pin, Delete; display options (order, fields, density, done days, highlight rules); filter chips whose `×` uses the server's formatting; all of it in the address. Checked: a view body round trip test, route tests for views (the TUI's fields kept, counts), `vp run verify`, a browser drive (chips, a highlight rule matching 10 rows, a view saved and pinned with its count of 35) | The Grid layout (the parallax grid) is not built; the TUI shares views but not the board's choices |
 | 6 | Done, 2026-11-27 | The time interface (`src/timelog.rs`: none, a fixture file, or the `[timelog]` commands in team-skills' shape, run without a shell); `/api/hours` (by person and day: required, logged, proposed; log, accept, copy yesterday, for me only); proposals from the revisions feed and pull requests, whole blocks summing to the day; the Hours page, My week (type, click a proposal, accept a day or the week, copy yesterday) and Team (two weeks, short amber, missing red, proposed grey where the others can't be read); the synthetic team's hours in `<database>.hours.json`. Checked: unit tests (proposal sums, no shell, field mapping, fixture file), a route test, `vp run verify`, a browser drive (25 proposals, Accept today filled the day to 8, the team grid 14 red and 5 amber) | The firm's real time commands and their JSON; time off as anything but a task; hours on Today and Team's rows |
 | 7 | Done, 2026-11-27 | Team capacity read on pull (capacities and team days off for the sprints either side of the current one, `sync_meta` `team_capacity`, at most hourly, written only when it moved); `/api/sprint` (scope from the revisions feed, states, people against capacity for the days left, no activity, leftovers), the Sprint page with arrows and a list behind every number; `/api/inbox` and the Inbox (unread, done, snooze, mute; `local_marks` kinds; badge); `/api/person` and `/people/NAME` from Team and Sprint; `1`–`7` between pages. Checked: unit tests (days off, capacity answers in both shapes, sprints around the current), route tests (shapes, `+` as a space), cargo fmt/clippy/test, `vp run verify` incl. axe on every route, a browser drive (digits, the Added list, the arrows, reading lowers the badge, Shift-E, a person's 34 rows and changes) | Capacity against a real team's settings; mentions (the mirror has no comment text); failed builds and tags in Inbox and the person page |
-| 8 | Not started | | |
+| 8 | Done, 2026-11-27 | Copy branch and start (`POST /api/items/{id}/start`, `Shift-B`, the actions menu and palette: assign to me, first in-progress state, the TUI's branch name to the clipboard or the toast); edits to one item now queue behind the one out, so chained and quick edits and multi-field undo land; `GET /api/insights` and the Insights panel on Team (cycle-time percentiles, six weeks of throughput, WIP, four exception lists linking to Items; team only); `GET /api/digest`, the Weekly digest dialog on Today, and `ticket-tui digest`. Checked: route tests (start lands both writes on the revision-testing demo connector, two quick edits both land, shapes), cargo fmt/clippy/test, `vp run verify`, a browser drive (Shift-B copied `73088-index-rounding` and the row went Doing on me at rev 5, the insights panel and its Carried 2+ link, the digest's six sections) | The clipboard over plain HTTP on the tailnet (the toast carries the name instead); a mailed digest is left to a scheduled job |
 
 ### Found while building
 
@@ -665,6 +666,13 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 - **Query values read `+` as a space.** The generated client form-encodes
   them; the server had read `Blake+Okoro` literally, which `/api/hours` had
   too.
+- **Edits to one item go one at a time.** The coordinator used to send each
+  at once, so a second edit before the first landed carried a stale revision
+  and was refused; it now waits and goes tested against the revision the
+  first left. Copy-branch-and-start needed it, and undo of two fields gets it
+  free.
+- **Insights are the team's.** Per the research, no per-person figure and no
+  velocity or burndown; the panel names exceptions as lists.
 - **No Grid layout yet.** Items offers List and Board; the parallax grid for
   the whole mirror was left for later, since List and Board cover the plan's
   screens and the grid needs the rows as Arrow.

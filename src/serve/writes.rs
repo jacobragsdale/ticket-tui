@@ -254,6 +254,7 @@ fn apply(
         expected_revision: expected,
         edit: edit.clone(),
         before: Box::new(ticket),
+        then: Vec::new(),
     });
     Ok((
         row,
@@ -263,6 +264,112 @@ fn apply(
             value: before,
         }),
     ))
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct StartResult {
+    pub rows: Vec<RowJson>,
+    pub undo: Vec<Undo>,
+    /// The branch the work goes on, as the TUI names it: `{id}-{slug}`.
+    pub branch: String,
+}
+
+/// Starts work on one item: assigns it to me and, while it is still to do,
+/// moves it to its type's first in-progress state, both on the board at once.
+/// The two go to Azure DevOps one after the other, the second tested against
+/// the revision the first left. Answers with the branch name to copy.
+pub fn start(shared: &Shared, id: i64) -> Result<StartResult, Refused> {
+    if !shared.online {
+        return Err(offline());
+    }
+    let (me, ticket, doing) = {
+        let board = shared.board.read().expect("board");
+        let ticket = board.ticket(id).cloned().ok_or_else(|| {
+            refused(
+                404,
+                "not-found",
+                "No such work item",
+                format!("#{id} is not in this database"),
+            )
+        })?;
+        let to_do =
+            super::board::category_of(&board.data.states, &ticket.work_item_type, &ticket.state)
+                == crate::model::StateCategory::Proposed;
+        let doing = board
+            .data
+            .states
+            .states_for(&ticket.work_item_type)
+            .iter()
+            .find(|option| option.category == crate::model::StateCategory::InProgress)
+            .map(|option| option.name.clone())
+            .filter(|_| to_do);
+        (board.data.me.clone(), ticket, doing)
+    };
+    let me = me.ok_or_else(|| {
+        refused(
+            409,
+            "no-identity",
+            "Nobody is signed in",
+            "the board does not know who you are to assign it to",
+        )
+    })?;
+    let mut edits: Vec<(Field, FieldEdit)> = Vec::new();
+    if !ticket
+        .assigned_to
+        .as_deref()
+        .is_some_and(|held| held.eq_ignore_ascii_case(&me))
+    {
+        edits.push((
+            Field::Assignee,
+            field_edit(shared, Field::Assignee, Some(&me))?,
+        ));
+    }
+    if let Some(state) = doing {
+        edits.push((Field::State, FieldEdit::state(&state)));
+    }
+    let branch = crate::app::work_items::branch_name(id, &ticket.title);
+    if edits.is_empty() {
+        return Ok(StartResult {
+            rows: Vec::new(),
+            undo: Vec::new(),
+            branch,
+        });
+    }
+    let mut after = ticket.clone();
+    for (_, edit) in &edits {
+        edit.apply(&mut after);
+    }
+    let undo: Vec<Undo> = edits
+        .iter()
+        .map(|(field, _)| Undo {
+            id,
+            field: *field,
+            value: value_of(&ticket, *field),
+        })
+        .collect();
+    let mut board = shared.board.write().expect("board");
+    board.update(|data| {
+        if let Some(stored) = data.tickets.iter_mut().find(|t| t.key.id == id) {
+            *stored = after.clone();
+        }
+    });
+    let row = board.row(id).cloned();
+    let key = key_of(&board.data, id);
+    drop(board);
+    let mut chain = edits.into_iter().map(|(_, edit)| edit);
+    let first = chain.next().expect("one edit at least");
+    shared.send(Command::Edit {
+        key,
+        expected_revision: ticket.revision,
+        edit: first,
+        before: Box::new(ticket),
+        then: chain.collect(),
+    });
+    Ok(StartResult {
+        rows: row.into_iter().collect(),
+        undo,
+        branch,
+    })
 }
 
 /// Queues a comment.

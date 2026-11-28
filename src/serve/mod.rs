@@ -26,6 +26,7 @@ pub mod detail;
 pub mod hours;
 pub mod http;
 pub mod inbox;
+pub mod insights;
 pub mod lock;
 pub mod marks;
 pub mod openapi;
@@ -130,6 +131,10 @@ pub enum Command {
         /// The work item as it was before this edit, to go back to if it is
         /// refused.
         before: Box<Ticket>,
+        /// Edits to send after this one lands, each tested against the
+        /// revision the one before it left: two fields of one work item, which
+        /// one write at the board's revision cannot both carry.
+        then: Vec<FieldEdit>,
     },
     /// Post one comment.
     Comment { key: TicketKey, text: String },
@@ -485,14 +490,31 @@ fn coordinate(
                 expected_revision,
                 edit,
                 before,
+                then,
             }) => {
                 if let Some(worker) = &worker {
-                    pending.push(key.id, edit.clone(), *before);
-                    let _ = worker.send(SyncRequest::Edit(EditRequest {
-                        key,
-                        expected_revision,
-                        edit,
-                    }));
+                    // An edit to a work item with one still out waits for it
+                    // to land, then goes tested against the revision that
+                    // left: sent now, its revision would already be stale.
+                    let busy = pending
+                        .edits
+                        .get(&key.id)
+                        .is_some_and(|queue| !queue.is_empty());
+                    if busy {
+                        let follow = pending.follow.entry(key.id).or_default();
+                        follow.push_back(edit);
+                        follow.extend(then);
+                    } else {
+                        if !then.is_empty() {
+                            pending.follow.entry(key.id).or_default().extend(then);
+                        }
+                        pending.push(key.id, edit.clone(), *before);
+                        let _ = worker.send(SyncRequest::Edit(EditRequest {
+                            key,
+                            expected_revision,
+                            edit,
+                        }));
+                    }
                 }
             }
             Ok(Command::Comment { key, text }) => {
@@ -524,14 +546,20 @@ fn coordinate(
                 let _ = worker.send(SyncRequest::Pull(PullOrigin::Timer));
             }
             while let Some(event) = worker.try_event() {
-                if let Some(event) = handle_write(
+                let mut outbox = Vec::new();
+                let unhandled = handle_write(
                     shared,
                     database,
                     &mut pending,
                     event,
                     &mut scheduler,
                     &mut signature,
-                ) {
+                    &mut outbox,
+                );
+                for request in outbox {
+                    let _ = worker.send(SyncRequest::Edit(request));
+                }
+                if let Some(event) = unhandled {
                     handle_event(
                         shared,
                         database,
@@ -565,6 +593,8 @@ fn coordinate(
 #[derive(Debug, Default)]
 struct Pending {
     edits: std::collections::HashMap<i64, VecDeque<(FieldEdit, Ticket)>>,
+    /// Edits waiting for the one before them on the same work item to land.
+    follow: std::collections::HashMap<i64, VecDeque<FieldEdit>>,
 }
 
 impl Pending {
@@ -593,6 +623,7 @@ fn handle_write(
     event: SyncEvent,
     scheduler: &mut SyncScheduler,
     signature: &mut u128,
+    outbox: &mut Vec<EditRequest>,
 ) -> Option<SyncEvent> {
     match event {
         SyncEvent::Edited(result) => {
@@ -611,7 +642,34 @@ fn handle_write(
                     (rejection.key.id, None, None)
                 }
             };
-            let (first, rest) = pending.answered(id);
+            let (first, mut rest) = pending.answered(id);
+            // A chained edit goes now, tested against the revision the one
+            // before it left; a refusal drops the chain.
+            match &settled {
+                Some(landed) => {
+                    if let Some(next) = pending.follow.get_mut(&id).and_then(VecDeque::pop_front) {
+                        pending.push(id, next.clone(), landed.clone());
+                        outbox.push(EditRequest {
+                            key: landed.key.clone(),
+                            expected_revision: landed.revision,
+                            edit: next.clone(),
+                        });
+                        rest.push(next);
+                    }
+                    // What still waits is on the board too.
+                    rest.extend(pending.follow.get(&id).into_iter().flatten().cloned());
+                }
+                None => {
+                    let dropped = pending.follow.remove(&id).map_or(0, |follow| follow.len());
+                    if dropped > 0 {
+                        shared.notify(
+                            "error",
+                            format!("#{id}: {dropped} later edit(s) not sent, since the one before was refused"),
+                            Some(id),
+                        );
+                    }
+                }
+            }
             // What Azure DevOps kept, or on a refusal what the work item was
             // before, with every edit still out laid over it again.
             let mut base = settled.or_else(|| first.map(|(_, before)| before))?;

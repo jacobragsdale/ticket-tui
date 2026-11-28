@@ -12,54 +12,83 @@
     "body": {
       "rows": [
         {
-          "item": 73017,
-          "title": "Index batch window",
+          "item": 73237,
+          "title": "Add rounding",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73017,
+              "item": 73237,
+              "at": "2026-11-22T15:00:00Z",
+              "by": "Dana Ruiz",
+              "kind": "state",
+              "text": "To Do \u2192 Doing"
+            },
+            {
+              "item": 73237,
               "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73017 Fix pricing cache"
-            }
-          ]
-        },
-        {
-          "item": 73225,
-          "title": "Retry position loader",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73225,
-              "at": "2026-11-24T10:00:00Z",
-              "by": "Avery Chen",
+              "by": "Dana Ruiz",
               "kind": "state",
               "text": "Doing \u2192 Done"
             },
             {
-              "item": 73225,
+              "item": 73237,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73225 Add holiday calendar"
+              "text": "merged: 73237 Audit batch window"
             }
           ]
         },
         {
-          "item": 73053,
-          "title": "Export duplicate imports",
+          "item": 73069,
+          "title": "Index holiday calendar",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73053,
+              "item": 73069,
+              "at": "2026-11-23T14:00:00Z",
+              "by": "Dana Ruiz",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73069,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73053 Fix reconciliation report"
+              "text": "merged: 73069 Add curve export"
+            }
+          ]
+        },
+        {
+          "item": 73080,
+          "title": "Fix position loader",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73080,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73080 Migrate rate limiter"
+            }
+          ]
+        },
+        {
+          "item": 73070,
+          "title": "Migrate rate limiter",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73070,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73070 Audit batch window"
             }
           ]
         },
@@ -86,24 +115,84 @@
           ]
         },
         {
-          "item": 73231,
-          "title": "Fix settlement job",
+          "item": 73222,
+          "title": "Audit FX rates",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73231,
-              "at": "2026-11-23T11:00:00Z",
-              "by": "Blake Okoro",
+              "item": 73222,
+              "at": "2026-11-24T10:00:00Z",
+              "by": "Avery Chen",
               "kind": "state",
               "text": "Doing \u2192 Done"
             },
             {
-              "item": 73231,
+              "item": 73222,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73231 Index vendor feed"
+              "text": "merged: 73222 Index pricing cache"
+            }
+          ]
+        },
+        {
+          "item": 73236,
+          "title": "Validate ledger snapshot",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73236,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73236 Migrate curve export"
+            }
+          ]
+        },
+        {
+          "item": 73053,
+          "title": "Export duplicate imports",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73053,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73053 Fix reconciliation report"
+            }
+          ]
+        },
+        {
+          "item": 73050,
+          "title": "Split curve export",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73050,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73050 Cache rounding"
+            }
+          ]
+        },
+        {
+          "item": 73068,
+          "title": "Audit FX rates",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73068,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73068 Cache vendor feed"
             }
           ]
         },
@@ -123,83 +212,69 @@
           ]
         },
         {
-          "item": 73021,
-          "title": "Retry rounding",
+          "item": 73024,
+          "title": "Retry fee schedule",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73021,
+              "item": 73024,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73021 Fix ladder report"
+              "text": "merged: 73024 Reconcile ledger snapshot"
             }
           ]
         },
         {
-          "item": 73232,
-          "title": "Split ledger snapshot",
+          "item": 73242,
+          "title": "Add curve export",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73232,
-              "at": "2026-11-24T13:00:00Z",
-              "by": "Blake Okoro",
+              "item": 73242,
+              "at": "2026-11-24T15:00:00Z",
+              "by": "Dana Ruiz",
               "kind": "state",
               "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73232,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73232 Cache rounding"
             }
           ]
         },
         {
-          "item": 73020,
-          "title": "Add audit columns",
+          "item": 73016,
+          "title": "Rework rounding",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73020,
+              "item": 73016,
               "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73020 Split payment retries"
-            }
-          ]
-        },
-        {
-          "item": 73227,
-          "title": "Rework vendor feed",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73227,
-              "at": "2026-11-22T11:00:00Z",
-              "by": "Avery Chen",
-              "kind": "state",
-              "text": "To Do \u2192 Doing"
-            },
-            {
-              "item": 73227,
-              "at": "2026-11-24T11:00:00Z",
               "by": "Avery Chen",
               "kind": "state",
               "text": "Doing \u2192 Done"
             },
             {
-              "item": 73227,
+              "item": 73016,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73227 Rework holiday calendar"
+              "text": "merged: 73016 Retry FX rates"
+            }
+          ]
+        },
+        {
+          "item": 73019,
+          "title": "Fix payment retries",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73019,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73019 Fix duplicate imports"
             }
           ]
         },
@@ -219,43 +294,6 @@
           ]
         },
         {
-          "item": 73079,
-          "title": "Fix pricing cache",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73079,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73079 Reconcile settlement job"
-            }
-          ]
-        },
-        {
-          "item": 73235,
-          "title": "Migrate ledger snapshot",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73235,
-              "at": "2026-11-23T11:00:00Z",
-              "by": "Blake Okoro",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73235,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73235 Fix settlement job"
-            }
-          ]
-        },
-        {
           "item": 73039,
           "title": "Index rate limiter",
           "latest": "2026-11-24T15:00:00Z",
@@ -267,6 +305,66 @@
               "by": null,
               "kind": "prClosed",
               "text": "merged: 73039 Retry fee schedule"
+            }
+          ]
+        },
+        {
+          "item": 73036,
+          "title": "Audit position loader",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73036,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73036 Rework FX rates"
+            }
+          ]
+        },
+        {
+          "item": 73020,
+          "title": "Add audit columns",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73020,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73020 Split payment retries"
+            }
+          ]
+        },
+        {
+          "item": 73037,
+          "title": "Reconcile reconciliation report",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73037,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73037 Fix rate limiter"
+            }
+          ]
+        },
+        {
+          "item": 73017,
+          "title": "Index batch window",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73017,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73017 Fix pricing cache"
             }
           ]
         },
@@ -316,61 +414,17 @@
           ]
         },
         {
-          "item": 73016,
-          "title": "Rework rounding",
+          "item": 73021,
+          "title": "Retry rounding",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73016,
-              "at": "2026-11-24T15:00:00Z",
-              "by": "Avery Chen",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73016,
+              "item": 73021,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73016 Retry FX rates"
-            }
-          ]
-        },
-        {
-          "item": 73069,
-          "title": "Index holiday calendar",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73069,
-              "at": "2026-11-23T14:00:00Z",
-              "by": "Dana Ruiz",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73069,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73069 Add curve export"
-            }
-          ]
-        },
-        {
-          "item": 73064,
-          "title": "Validate duplicate imports",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73064,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73064 Add curve export"
+              "text": "merged: 73021 Fix ladder report"
             }
           ]
         },
@@ -390,32 +444,164 @@
           ]
         },
         {
-          "item": 73066,
-          "title": "Validate settlement job",
+          "item": 73022,
+          "title": "Cache vendor feed",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73066,
+              "item": 73022,
+              "at": "2026-11-23T12:00:00Z",
+              "by": "Avery Chen",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73022,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73066 Fix fee schedule"
+              "text": "merged: 73022 Fix fee schedule"
             }
           ]
         },
         {
-          "item": 73050,
-          "title": "Split curve export",
+          "item": 73078,
+          "title": "Audit rate limiter",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73050,
+              "item": 73078,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73050 Cache rounding"
+              "text": "merged: 73078 Cache curve export"
+            }
+          ]
+        },
+        {
+          "item": 73231,
+          "title": "Fix settlement job",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73231,
+              "at": "2026-11-23T11:00:00Z",
+              "by": "Blake Okoro",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73231,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73231 Index vendor feed"
+            }
+          ]
+        },
+        {
+          "item": 73235,
+          "title": "Migrate ledger snapshot",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73235,
+              "at": "2026-11-23T11:00:00Z",
+              "by": "Blake Okoro",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73235,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73235 Fix settlement job"
+            }
+          ]
+        },
+        {
+          "item": 73227,
+          "title": "Rework vendor feed",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73227,
+              "at": "2026-11-22T11:00:00Z",
+              "by": "Avery Chen",
+              "kind": "state",
+              "text": "To Do \u2192 Doing"
+            },
+            {
+              "item": 73227,
+              "at": "2026-11-24T11:00:00Z",
+              "by": "Avery Chen",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73227,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73227 Rework holiday calendar"
+            }
+          ]
+        },
+        {
+          "item": 73232,
+          "title": "Split ledger snapshot",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73232,
+              "at": "2026-11-24T13:00:00Z",
+              "by": "Blake Okoro",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73232,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73232 Cache rounding"
+            }
+          ]
+        },
+        {
+          "item": 73255,
+          "title": "Migrate batch window",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73255,
+              "at": "2026-11-24T15:00:00Z",
+              "by": "Blake Okoro",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            }
+          ]
+        },
+        {
+          "item": 73079,
+          "title": "Fix pricing cache",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73079,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73079 Reconcile settlement job"
             }
           ]
         },
@@ -450,147 +636,6 @@
           ]
         },
         {
-          "item": 73078,
-          "title": "Audit rate limiter",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73078,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73078 Cache curve export"
-            }
-          ]
-        },
-        {
-          "item": 73037,
-          "title": "Reconcile reconciliation report",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73037,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73037 Fix rate limiter"
-            }
-          ]
-        },
-        {
-          "item": 73237,
-          "title": "Add rounding",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73237,
-              "at": "2026-11-22T15:00:00Z",
-              "by": "Dana Ruiz",
-              "kind": "state",
-              "text": "To Do \u2192 Doing"
-            },
-            {
-              "item": 73237,
-              "at": "2026-11-24T15:00:00Z",
-              "by": "Dana Ruiz",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73237,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73237 Audit batch window"
-            }
-          ]
-        },
-        {
-          "item": 73036,
-          "title": "Audit position loader",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73036,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73036 Rework FX rates"
-            }
-          ]
-        },
-        {
-          "item": 73022,
-          "title": "Cache vendor feed",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73022,
-              "at": "2026-11-23T12:00:00Z",
-              "by": "Avery Chen",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73022,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73022 Fix fee schedule"
-            }
-          ]
-        },
-        {
-          "item": 73236,
-          "title": "Validate ledger snapshot",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73236,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73236 Migrate curve export"
-            }
-          ]
-        },
-        {
-          "item": 73070,
-          "title": "Migrate rate limiter",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73070,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73070 Audit batch window"
-            }
-          ]
-        },
-        {
-          "item": 73019,
-          "title": "Fix payment retries",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73019,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73019 Fix duplicate imports"
-            }
-          ]
-        },
-        {
           "item": 73041,
           "title": "Migrate batch window",
           "latest": "2026-11-24T15:00:00Z",
@@ -602,103 +647,6 @@
               "by": null,
               "kind": "prClosed",
               "text": "merged: 73041 Rework ledger snapshot"
-            }
-          ]
-        },
-        {
-          "item": 73230,
-          "title": "Audit vendor feed",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73230,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73230 Split rounding"
-            }
-          ]
-        },
-        {
-          "item": 73080,
-          "title": "Fix position loader",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73080,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73080 Migrate rate limiter"
-            }
-          ]
-        },
-        {
-          "item": 73222,
-          "title": "Audit FX rates",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73222,
-              "at": "2026-11-24T10:00:00Z",
-              "by": "Avery Chen",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            },
-            {
-              "item": 73222,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73222 Index pricing cache"
-            }
-          ]
-        },
-        {
-          "item": 73068,
-          "title": "Audit FX rates",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73068,
-              "at": "2026-11-24T15:00:00Z",
-              "by": null,
-              "kind": "prClosed",
-              "text": "merged: 73068 Cache vendor feed"
-            }
-          ]
-        },
-        {
-          "item": 73242,
-          "title": "Add curve export",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73242,
-              "at": "2026-11-24T15:00:00Z",
-              "by": "Dana Ruiz",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
-            }
-          ]
-        },
-        {
-          "item": 73255,
-          "title": "Migrate batch window",
-          "latest": "2026-11-24T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73255,
-              "at": "2026-11-24T15:00:00Z",
-              "by": "Blake Okoro",
-              "kind": "state",
-              "text": "Doing \u2192 Done"
             }
           ]
         },
@@ -718,17 +666,69 @@
           ]
         },
         {
-          "item": 73024,
-          "title": "Retry fee schedule",
+          "item": 73066,
+          "title": "Validate settlement job",
           "latest": "2026-11-24T15:00:00Z",
           "unread": true,
           "changes": [
             {
-              "item": 73024,
+              "item": 73066,
               "at": "2026-11-24T15:00:00Z",
               "by": null,
               "kind": "prClosed",
-              "text": "merged: 73024 Reconcile ledger snapshot"
+              "text": "merged: 73066 Fix fee schedule"
+            }
+          ]
+        },
+        {
+          "item": 73064,
+          "title": "Validate duplicate imports",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73064,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73064 Add curve export"
+            }
+          ]
+        },
+        {
+          "item": 73225,
+          "title": "Retry position loader",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73225,
+              "at": "2026-11-24T10:00:00Z",
+              "by": "Avery Chen",
+              "kind": "state",
+              "text": "Doing \u2192 Done"
+            },
+            {
+              "item": 73225,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73225 Add holiday calendar"
+            }
+          ]
+        },
+        {
+          "item": 73230,
+          "title": "Audit vendor feed",
+          "latest": "2026-11-24T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73230,
+              "at": "2026-11-24T15:00:00Z",
+              "by": null,
+              "kind": "prClosed",
+              "text": "merged: 73230 Split rounding"
             }
           ]
         },
@@ -759,6 +759,21 @@
               "by": "Avery Chen",
               "kind": "assigned",
               "text": "Jordan Lee"
+            }
+          ]
+        },
+        {
+          "item": 73010,
+          "title": "Migrate holiday calendar",
+          "latest": "2026-11-23T15:00:00Z",
+          "unread": true,
+          "changes": [
+            {
+              "item": 73010,
+              "at": "2026-11-23T15:00:00Z",
+              "by": "Avery Chen",
+              "kind": "prOpened",
+              "text": "73010 Audit batch window"
             }
           ]
         },
@@ -796,21 +811,6 @@
               "by": "Avery Chen",
               "kind": "prOpened",
               "text": "73226 Retry batch window"
-            }
-          ]
-        },
-        {
-          "item": 73010,
-          "title": "Migrate holiday calendar",
-          "latest": "2026-11-23T15:00:00Z",
-          "unread": true,
-          "changes": [
-            {
-              "item": 73010,
-              "at": "2026-11-23T15:00:00Z",
-              "by": "Avery Chen",
-              "kind": "prOpened",
-              "text": "73010 Audit batch window"
             }
           ]
         },
@@ -936,7 +936,7 @@
         }
       ],
       "unread": 55,
-      "now": "2026-11-28T02:43:57.663009355Z"
+      "now": "2026-11-28T02:54:48.138191683Z"
     }
   }
 }

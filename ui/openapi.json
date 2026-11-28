@@ -603,6 +603,140 @@
         }
       }
     },
+    "/items/{id}/start": {
+      "post": {
+        "operationId": "start_item",
+        "summary": "Assign to me, move to in progress, and answer with the branch name",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/insights": {
+      "get": {
+        "operationId": "get_insights",
+        "summary": "The team's flow: cycle time, throughput, work in progress, exceptions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/digest": {
+      "get": {
+        "operationId": "get_digest",
+        "summary": "The week's digest as Markdown",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Digest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sprint": {
       "get": {
         "operationId": "get_sprint",
@@ -2953,6 +3087,144 @@
           "attention",
           "changes",
           "since"
+        ]
+      },
+      "StartResult": {
+        "title": "StartResult",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            }
+          },
+          "undo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Undo"
+            }
+          },
+          "branch": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "undo",
+          "branch"
+        ]
+      },
+      "Week": {
+        "title": "Week",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "finished": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "finished"
+        ]
+      },
+      "Insights": {
+        "title": "Insights",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cycleP50": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cycleP70": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cycleP85": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "finishedCounted": {
+            "type": "integer"
+          },
+          "throughput": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Week"
+            }
+          },
+          "inProgress": {
+            "type": "integer"
+          },
+          "pastP85": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "carriedTwice": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "unowned": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "quiet": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "cycleP50",
+          "cycleP70",
+          "cycleP85",
+          "finishedCounted",
+          "throughput",
+          "inProgress",
+          "pastP85",
+          "carriedTwice",
+          "unowned",
+          "quiet"
+        ]
+      },
+      "Digest": {
+        "title": "Digest",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "since": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "markdown"
         ]
       },
       "HourEntry": {

@@ -2062,9 +2062,14 @@ Writes take the TUI's path. A field edit (`state`, `title`, `assignee`,
 answered with the row as it now reads and with the field's value before, and
 handed to the sync worker as a `FieldEdit` with a revision test. The
 coordinator keeps the edits sent and not yet answered per work item, oldest
-first; an answer settles the oldest, and the rest are laid over what Azure
-DevOps kept again, so two quick edits to one item both survive. A refusal puts
-the work item back as it was before that edit, raises a notice that names the
+first, and sends an item one edit at a time: an edit that arrives while one
+is out on the same item waits, and goes when that one lands, tested against
+the revision it left, since sent at once its revision would already be stale.
+An answer settles the oldest, and what is still out or waiting is laid over
+what Azure DevOps kept again, so quick edits to one item all land, and an
+undo of several fields of one item goes through the same queue. A refusal
+puts the work item back as it was before that edit, drops what waited behind
+it with a notice saying how many, raises a notice that names the
 field (`#613 changed in Azure DevOps since it was loaded; State not saved —
 syncing the latest copy`), and a conflict books a pull. While edits are out,
 the database is not read again behind them. A comment and a new work item are
@@ -2093,6 +2098,9 @@ the row's `detailsRev` moves when they land. Offline, nothing is coming and
 | `POST /api/marks` | `{subject, kind, reason?, until?, clear?}`: acknowledge, snooze, mark seen or mute a work item (its id) or a person (`person:NAME`), or take the mark off |
 | `GET /api/views` | The saved views, shared with the TUI, each with its query, the board's choices, whether it is pinned, and how many open work items it lists now |
 | `PUT`, `DELETE /api/views/{name}` | Save a view (`{query, web}`) over whatever its body held, or delete it |
+| `POST /api/items/{id}/start` | Copy branch and start: assigns the item to me and, while it is still to do, moves it to its type's first in-progress state, the two writes one after the other through the queue; answers with the rows, the undo of both, and the branch name the TUI would use (`{id}-{slug}`) |
+| `GET /api/insights` | The team's flow, never a person's: cycle time's 50th, 70th and 85th percentiles over the last half year (none with fewer than ten finished), finished per week for six weeks, work in progress, and the ids of open work older than the 85th percentile, carried two sprints or more in the current one, unowned in it, and quiet |
+| `GET /api/digest` | The week holding `date` (today when left out) as Markdown: finished, started, added to the sprint after it began, open past the 85th percentile, carried twice, and the roster's short days of hours when a time system can say |
 | `GET /api/sprint` | One sprint, `path` or the current one: dates, working days left, how far behind an even pace, scope (planned, added after start, carried, carried 2+, removed), states (to do, doing, in review, done), each person's counts, Remaining Work and capacity for the days left less days off, the open work with no activity, the open leftovers of earlier sprints, and the sprints either side; every figure a list of ids. `404` when there is no current sprint |
 | `GET /api/inbox` | What changed since I last looked, one row per work item, newest first, each with its changes and whether it is unread, and the server's clock |
 | `POST /api/inbox` | `{item, action}`, the action `read`, `unread`, `done`, `snooze`, `mute` or `unmute`; `204` |
@@ -2216,6 +2224,7 @@ comment…` posts one (`Ctrl-Enter`). Choosing an item opens the panel beside th
 | Arrows, `Home`, `End` | On a board, move between cards; `Enter` opens one and `Space` chooses it |
 | `1`–`7` | Today, Team, Attention, Sprint, Hours, Items, Inbox, as the TUI's digits switch its tabs |
 | `Shift-E`, `Shift-H`, `Shift-M` | On the Inbox: done, snooze to the next working morning, mute until assigned to me |
+| `Shift-B` | Copy branch and start: assign to me, move to in progress, and copy the branch name (shown in the toast where a plain-HTTP page has no clipboard) |
 | `?`, `Ctrl-K` | Every key; the command palette |
 
 ### Signals and Team
@@ -2364,6 +2373,25 @@ theirs on any), and their week of hours — the stand-up and 1:1 page.
 
 A query value's `+` is a space, as a form writes one; a path segment's stays a
 plus.
+
+### Insights, the weekly digest, copy branch and start
+
+**Insights**, a checkbox on Team (`insights=true` in the address), is the
+team's flow on one panel: cycle time's percentiles, what finished each of the
+last six weeks under this week's figure, what is in progress, and four links
+to Items listing the exceptions — older than the 85th percentile, carried 2+,
+unowned in the sprint, quiet. It counts the team, never ranks a person, and
+draws no velocity chart or burndown, which the plan leaves to Azure DevOps.
+
+**Weekly digest**, a button on Today, is the week in Markdown to paste into a
+message or mail, with a Copy button where the page may use the clipboard.
+`ticket-tui digest [--week-of YYYY-MM-DD]` prints the same from the database
+alone, without the hours, for a scheduled job to send.
+
+**Copy branch and start** (`Shift-B`, the actions menu, the palette) assigns
+the chosen item to me, moves it to in progress if it was still to do, and
+copies its branch name, the one `ticket-tui link-branch` and the TUI's branch
+picker would make. `u` undoes both.
 
 ### Building it at work
 
@@ -2747,6 +2775,15 @@ run 51 succeeded · 20260829.4
 `create` adds a work item of any type the process template offers, and
 `--parent` links it under an existing one. A refusal prints what Azure DevOps
 said and exits 1.
+
+### `digest`: the week in Markdown
+
+`ticket-tui digest` prints this week's digest — what finished, started, was
+added to the current sprint after it began, is open past the 85th percentile
+of cycle time, and has been carried two sprints or more — as Markdown, read
+from the database alone. `--week-of 2026-11-17` digests the week holding that
+day. The web board's digest adds the short days of hours from the time
+system.
 
 ### `status`: the tab badges outside the app
 

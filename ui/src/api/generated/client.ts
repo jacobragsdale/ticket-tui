@@ -26,14 +26,17 @@ import type {
 import {
   Attention,
   Changes,
+  Digest,
   EditResult,
   Hours,
   Inbox,
+  Insights,
   ItemDetail,
   Person,
   QueryResult,
   Snapshot,
   Sprint,
+  StartResult,
   Today,
   View
 } from './model';
@@ -43,6 +46,7 @@ import type {
   CreateBody,
   EditBody,
   GetChangesParams,
+  GetDigestParams,
   GetHoursParams,
   GetPersonParams,
   GetSprintParams,
@@ -1420,6 +1424,358 @@ export const useSetMark = <TError = ErrorType<Problem>,
       > => {
       return useMutation(getSetMarkMutationOptions(options), queryClient);
     }
+
+export type startItemResponse200 = {
+  data: StartResult
+  status: 200
+}
+
+export type startItemResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type startItemResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type startItemResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type startItemResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type startItemResponseSuccess = (startItemResponse200) & {
+  headers: Headers;
+};
+export type startItemResponseError = (startItemResponse401 | startItemResponse403 | startItemResponse404 | startItemResponse409) & {
+  headers: Headers;
+};
+
+export const getStartItemUrl = (id: number,) => {
+
+
+
+
+  return `/items/${id}/start`
+}
+
+/**
+ * @summary Assign to me, move to in progress, and answer with the branch name
+ */
+export const startItem = async (id: number, options?: Parameters<typeof apiFetch>[1]): Promise<startItemResponseSuccess> => {
+
+  return apiFetch<startItemResponseSuccess>(getStartItemUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+    ,
+    schema: StartResult
+  }
+);}
+
+
+
+
+
+export const getStartItemMutationKey = () => ['startItem'] as const;
+
+export const getStartItemMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startItem>>, TError,StartItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startItem>>, TError,StartItemMutationVariables, TContext> => {
+
+const mutationKey = getStartItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startItem>>, StartItemMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  startItem(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartItemMutationResult = NonNullable<Awaited<ReturnType<typeof startItem>>>
+
+    export type StartItemMutationError = ErrorType<Problem>
+    export type StartItemMutationVariables = {id: number}
+
+    /**
+ * @summary Assign to me, move to in progress, and answer with the branch name
+ */
+export const useStartItem = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startItem>>, TError,StartItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startItem>>,
+        TError,
+        StartItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartItemMutationOptions(options), queryClient);
+    }
+
+export type getInsightsResponse200 = {
+  data: Insights
+  status: 200
+}
+
+export type getInsightsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getInsightsResponseSuccess = (getInsightsResponse200) & {
+  headers: Headers;
+};
+export type getInsightsResponseError = (getInsightsResponse401) & {
+  headers: Headers;
+};
+
+export const getGetInsightsUrl = () => {
+
+
+
+
+  return `/insights`
+}
+
+/**
+ * @summary The team's flow: cycle time, throughput, work in progress, exceptions
+ */
+export const getInsights = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getInsightsResponseSuccess> => {
+
+  return apiFetch<getInsightsResponseSuccess>(getGetInsightsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Insights
+  }
+);}
+
+
+
+
+
+export const getGetInsightsQueryKey = () => {
+    return [
+    `/insights`
+    ] as const;
+    }
+
+
+export const getGetInsightsQueryOptions = <TData = Awaited<ReturnType<typeof getInsights>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInsights>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInsightsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInsights>>> = ({ signal }) => getInsights({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInsights>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInsightsQueryResult = NonNullable<Awaited<ReturnType<typeof getInsights>>>
+export type GetInsightsQueryError = ErrorType<Problem>
+
+
+export function useGetInsights<TData = Awaited<ReturnType<typeof getInsights>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInsights>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getInsights>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInsights<TData = Awaited<ReturnType<typeof getInsights>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInsights>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getInsights>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInsights<TData = Awaited<ReturnType<typeof getInsights>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInsights>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The team's flow: cycle time, throughput, work in progress, exceptions
+ */
+
+export function useGetInsights<TData = Awaited<ReturnType<typeof getInsights>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInsights>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetInsightsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getDigestResponse200 = {
+  data: Digest
+  status: 200
+}
+
+export type getDigestResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getDigestResponseSuccess = (getDigestResponse200) & {
+  headers: Headers;
+};
+export type getDigestResponseError = (getDigestResponse401) & {
+  headers: Headers;
+};
+
+export const getGetDigestUrl = (params?: GetDigestParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/digest?${stringifiedParams}` : `/digest`
+}
+
+/**
+ * @summary The week's digest as Markdown
+ */
+export const getDigest = async (params?: GetDigestParams, options?: Parameters<typeof apiFetch>[1]): Promise<getDigestResponseSuccess> => {
+
+  return apiFetch<getDigestResponseSuccess>(getGetDigestUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: Digest
+  }
+);}
+
+
+
+
+
+export const getGetDigestQueryKey = (params?: GetDigestParams,) => {
+    return [
+    `/digest`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDigestQueryOptions = <TData = Awaited<ReturnType<typeof getDigest>>, TError = ErrorType<Problem>>(params?: GetDigestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDigest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDigestQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDigest>>> = ({ signal }) => getDigest(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDigest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDigestQueryResult = NonNullable<Awaited<ReturnType<typeof getDigest>>>
+export type GetDigestQueryError = ErrorType<Problem>
+
+
+export function useGetDigest<TData = Awaited<ReturnType<typeof getDigest>>, TError = ErrorType<Problem>>(
+ params: undefined |  GetDigestParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDigest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDigest>>,
+          TError,
+          Awaited<ReturnType<typeof getDigest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDigest<TData = Awaited<ReturnType<typeof getDigest>>, TError = ErrorType<Problem>>(
+ params?: GetDigestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDigest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDigest>>,
+          TError,
+          Awaited<ReturnType<typeof getDigest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDigest<TData = Awaited<ReturnType<typeof getDigest>>, TError = ErrorType<Problem>>(
+ params?: GetDigestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDigest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The week's digest as Markdown
+ */
+
+export function useGetDigest<TData = Awaited<ReturnType<typeof getDigest>>, TError = ErrorType<Problem>>(
+ params?: GetDigestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDigest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDigestQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type getSprintResponse200 = {
   data: Sprint
