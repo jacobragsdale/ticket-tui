@@ -2172,17 +2172,23 @@ exactly what it requires. Days after today are not proposed. With
 
 ### Hours
 
-**Hours** has two tabs. **My week** lists this week's work items down and
-Monday to Friday across: a logged cell is a box to type hours into (an empty
-box removes them, when it loses focus); a proposal shows dotted and grey,
-`·2·`, and one click logs it. **Accept today**, **Accept week** and **Copy
-yesterday** do the same for a day, the week, or the working day before; the
-last row totals each day, `8 ✓` when it is full. **Team** is everyone on the
-roster over the last two working weeks, one row each: a full day plain, a
-short one amber, a missing one red, today and later never red, a day off
-plain, and, where the time system cannot list someone's hours, their
-proposal in grey. Hovering a cell lists its entries. Nothing is logged for
-anyone but me.
+**Hours** has two tabs. **My week** opens on a meter of the week against
+what it requires and a chart of the days (logged, proposed in grey, the
+required line), then lists the week's work items down — state, id and title,
+each opening its peek — and Monday to Friday across, each day headed by a
+small meter and today's column tinted: a logged cell is a box to type hours
+into (an empty box removes them, on Enter or when it loses focus); a proposal
+shows dotted, and one click logs it. **Accept today**, **Accept week** and
+**Copy yesterday** do the same for a day, the week, or the working day before,
+each saying in its title what it will log; the last row totals each day, a
+tick when it is full, amber short, red missing. Arrows go back a week and
+forward again (`from`, a Monday, in the address). **Team** is everyone on the
+roster over the last two working weeks, one row each, as a heat grid: a full
+day quiet green, a short one amber, a missing one red, today and later never
+red, a day off plain, and, where the time system cannot list someone's hours,
+their proposal in grey; each row ends in a meter of the fortnight, and a
+click on a cell lists its entries by work item. With no time system set up
+the page says how to set one. Nothing is logged for anyone but me.
 
 ### The page
 
@@ -2192,21 +2198,83 @@ token is the per-run token. A release build embeds `ui/dist` in the binary
 (`build.rs`), so `serve` is one file; a binary built without `ui/dist` serves
 a line saying how to build it.
 
-**Items** is any list or board of work items. The query box takes the TUI's
-grammar; the toolbar picks one of the TUI's built-in views, narrows every row
-to one area, switches between a list and a board, and groups the list (or
-gives the board a lane) by state, assignee, area, sprint, type or priority.
-The board's columns are workflow stages, the same in every area whatever its
-process calls its states: To do, Doing, In review (in progress with an active
-pull request linked), Done. A board lists open work and what finished in the
-last three days. Dragging a card to another column sets the first state of its
-type in that column's category, and to another lane the field the lanes are
-by (assignee, area, sprint or priority); a card's `⋯` menu does the same from
-the keyboard. Everything is in the address, so a view is a
-link. A field of the detail panel is a button that opens its editor; the
-description and acceptance criteria open on their Markdown, and `Add a
-comment…` posts one (`Ctrl-Enter`). Choosing an item opens the panel beside the list; its own page is
-`/items/ID`.
+Every page shares one frame and one set of parts. The header holds the current
+sprint (its name, the days left, a meter of the days gone), how the sync
+stands with a Sync now button, and **Search or jump to…** (`t`): one dialog
+over the work items by id or words, the people, the sprints, the views and
+the pages, the last items opened when nothing is typed. The sidebar lists the
+pages, the pinned views, **People** (each with their work in progress,
+coloured past the limit, opening their page) and **Recent**, the last six
+items opened, kept in the browser. The framework sets every figure tabular,
+which widens the hyphens, colons and digits of prose; the frame sets
+proportional figures, and ids, counts and numeric columns ask for tabular
+ones.
+
+Whatever names a thing is a link to it, the same everywhere
+(`ui/src/components/links.tsx`): a person to their page, a work item to the
+peek panel or its page, a sprint to Sprint, an area, tag, state, type,
+priority or parent to Items filtered by it (`ui/src/board/filters.ts` writes
+the token, quoted as `filter.rs` reads it), each with a card on hover — a
+person's load, an item's row, a sprint's dates. Every number is the list
+behind it: a count, a tile, a bar or a chart's mark opens the rows it counts,
+on Items (by query, or `id:1,2,3` for the server's lists) or in a list under
+it. A state is a dot in its category's colour and its name; priority is plain
+text but for P1 and P2; a time is how long ago, the full time in its title;
+colour is kept for what wants a look. Quantities are drawn
+(`ui/src/components/viz/`): a segmented bar for a split, a meter for a value
+against a limit, bars, columns, lines, stacked areas, a histogram and a strip
+of days, in SVG and DOM on the theme's tokens, with no canvas, worker or
+chart library, each named in words for a screen reader and each mark a link
+where it has room to be a target. A list is one table
+(`row-table.tsx`): a header that sorts on a click (ascending, descending,
+off) with a menu to group by or hide its column, a column picker, groups that
+fold, headed by a link with their count, remaining hours and a bar of their
+stages, and a tick box per row for bulk edits. The peek panel
+(`item-panel.tsx`) is the same on every page: previous and next in the page's
+order, the item's page, Azure DevOps, close; it covers the page on a phone.
+
+**Items** is any list, board or matrix of work items. One toolbar holds the
+views menu, the query box, which takes the TUI's grammar and completes it —
+a field's name as it is typed, then its values with how many rows each would
+leave, from the query answer's facets —, **Filter**, which offers the same
+fields and values with their counts and adds or takes out a token, the three
+layouts, what each lays out by, a summary switch and Display. The filters
+show as chips under it beside how many rows show and how many finished ones
+are hidden, a button that shows them. The page never takes a query apart: it
+completes the token under the caret, appends a token, and takes one out with
+the query the server says a chip leaves. **Summary** (`summary`) is a strip
+over the matched rows — by stage, priority and assignee, the age of work in
+progress against the percentiles, remaining hours by sprint — whose every
+mark adds its filter. A **list** groups by state, stage, assignee, area,
+sprint, type, priority, parent or tag. A **board**'s columns (`columns`) are
+workflow stages unless set to assignee, sprint, priority or area, with a lane
+per value of any other field; the stages are the same in every area whatever
+its process calls its states: To do, Doing, In review (in progress with an
+active pull request linked), Done, and a board lists open work and what
+finished in the last three days. Dragging a card to another column sets the
+field the columns are by (for a stage, the first state of its type in that
+category), and to another lane the lanes' field; a card's `⋯` menu does the
+same from the keyboard. A **matrix** (`layout=matrix`) counts the rows, or
+sums their remaining hours (`measure=hours`), by one field down and another
+across, tinted by share, with totals; a cell (`cell`) lists its rows beneath
+and opens as a list. Everything is in the address, so a view is a link, a
+stale link opens as the default, and Back undoes a change of filter, layout
+or grouping.
+
+**A work item** shows the same in the peek panel and on its page,
+`/items/ID`. Its parents are a trail above its title; state, assignee and
+sprint sit under it, each a button that opens its picker with an arrow beside
+it to where it leads, and so do the properties below (priority, area, tags as
+chips, code), each to Items filtered by it. **Flow** draws the time it spent
+in each state as a bar from the revisions feed, its age on a meter against
+the age work gets stuck at, and its last 60 days as a strip of the days
+something happened. **Family** is the tree of its parents and children with
+a step to each sibling; **Development** a card per pull request with its
+reviewers' votes and build, linking to Azure DevOps; the description and
+acceptance criteria read as prose and open on their Markdown; comments and
+field changes are one timeline under the composer (`Ctrl-Enter` posts). The
+page sets these in a main column and a rail. A link inside the panel leaves
+the item it came from in the history, so Back returns to it.
 
 | Key | Does |
 |---|---|
@@ -2222,7 +2290,9 @@ comment…` posts one (`Ctrl-Enter`). Choosing an item opens the panel beside th
 | `u` | Undo the last edit, as the TUI's `u`: one more edit with its own revision test; the last twenty are kept, and the toast after an edit has an Undo button too |
 | `+`, `n`, `Shift-N` | Quick capture (an Issue on you, in the current sprint, tagged `inbox`), a new work item, a new child of the chosen one |
 | Arrows, `Home`, `End` | On a board, move between cards; `Enter` opens one and `Space` chooses it |
-| `1`–`7` | Today, Team, Attention, Sprint, Hours, Items, Inbox, as the TUI's digits switch its tabs |
+| `1`–`8` | Today, Team, Attention, Sprint, Hours, Items, Inbox, Insights, as the TUI's digits switch its tabs |
+| `t` | Search or jump to a work item, a person, a sprint, a view or a page |
+| `[`, `]` | On Sprint: the sprint before, the one after |
 | `Shift-E`, `Shift-H`, `Shift-M` | On the Inbox: done, snooze to the next working morning, mute until assigned to me |
 | `Shift-B` | Copy branch and start: assign to me, move to in progress, and copy the branch name (shown in the toast where a plain-HTTP page has no clipboard) |
 | `?`, `Ctrl-K` | Every key; the command palette |
@@ -2234,21 +2304,31 @@ state, quiet days, untouched, carried, stuck, blocked — and the snapshot
 carries the percentiles they are banded by (`ageHistory`). Until ten items
 have finished in the last half year the bands are fixed: amber at 3 working
 days, red at 5. After that they are the 50th, 70th and 85th percentiles of
-finished work's age, pooled over the areas. A card shows its age as a bar
-coloured by band and the days beside it, `⟲2` for two sprints carried, quiet
-days from 2, `untouched` and `Blocked` badges, and fades once it is in
-progress and quiet for 5 working days.
+finished work's age, pooled over the areas. A card shows its age as a small
+meter coloured by band with the days beside it, the sprints it was carried
+through (amber from two), quiet days from 2, `untouched` and `Blocked`
+badges, and once it is in progress and quiet for 5 working days its title
+goes to the muted colour beside a quiet marker — never faded, which fails
+contrast.
 
-**Team** (`/team`) is one row per person on the roster (`[serve] people`, the
-configured team's members, or whoever holds open work; always with me), and
-the workflow columns: To do, Doing, In review, and Done in the last three
-days. A row's header says its work in progress against `[serve] wip_limit`
-(coloured past it, never enforced) and how much of it is quiet; blocked work
-sits in an on-hold strip at the foot of Doing; a person with nothing in
-progress keeps their row. The sprint picker narrows to a sprint (the current
-one by default; work in progress shows whatever its sprint), and two toggles
-hide Done and the people with nothing on the board. Dragging a card across
-columns changes its state, across rows its assignee.
+**Team** (`/team`) opens on six figures for the team, each opening its rows
+on Items — in progress, in review and how many wait on votes, blocked, quiet,
+unowned in the sprint, finished in the last three days — over one row per
+person on the roster (`[serve] people`, the configured team's members, or
+whoever holds open work; always with me) and the workflow columns: To do,
+Doing, In review, and Done in the last three days. A row's header is the
+person, a meter of their work in progress against `[serve] wip_limit`
+(coloured past it, never enforced), a meter of today's hours where a time
+system is set up, and links for what is quiet, blocked and open on Attention.
+Work in progress is counted one way everywhere (`ui/src/board/people.ts`):
+Doing and In review, an Epic, Feature or Initiative never, since it is in
+progress for as long as anything under it is. Blocked work sits in an on-hold
+strip at the foot of Doing; a person with nothing in progress keeps their
+row, and their Doing cell says so. The sprint picker narrows to a sprint (the
+current one by default; work in progress shows whatever its sprint), toggles
+hide Done and the people with nothing on the board, and the cards go full or
+compact. Dragging a card across columns changes its state, across rows its
+assignee.
 
 ### Views, display options and highlights
 
@@ -2256,16 +2336,18 @@ The Items page's views menu lists the TUI's built-in views and the saved ones;
 a dot beside the name says the page has moved away from the view it opened
 on, and Save, Save as, Revert, Pin to the sidebar and Delete act on it. A
 pinned view sits in the sidebar under the pages with how many open work items
-it lists now. **Display** sets the order (changed, priority, age, quiet, id,
-title, created; a query with words keeps the server's ranking), the fields a
-row shows (state, priority, code, signals, assignee, sprint, area, tags), the
-density, how long finished work stays on a board, and highlight rules — a
+it lists now. **Display** sets the order (any column, either way, as a header's
+click does; a query with words keeps the server's ranking until one is
+chosen), the columns a row shows (id, type, state, priority, assignee,
+sprint, area, tags, code, age, quiet, carried, children, remaining, changed,
+created, parent), the density, how long finished work stays on a board, and highlight rules — a
 query and a colour, the server answering which rows each matches — which mark
 a row with a bar in that colour. Every choice is in the address, as
 `order`, `fields`, `density`, `done` and `hl`, and in a saved view's `web`
 part, which also takes a `matrix` layout, the field a board's or a matrix's
-columns are by (`columns`), and `summary`; `order` is any short string the
-page chooses, such as `age:asc`. The query's filters show as chips under the query box; a chip's `×`
+columns are by (`columns`), and `summary`; `order` is a column and a direction,
+`age:asc`, a bare column reading in its natural direction, as the older
+orders did. The query's filters show as chips under the query box; a chip's `×`
 sets the text to the query the server says it leaves, so text and chips are
 one filter and the page never takes a query apart.
 
@@ -2278,12 +2360,20 @@ nothing assigned before the board first ran here (`local_state`'s
 `new_baseline`) counts, so the first run does not list everything I hold.
 `Seen`, or any edit or comment on the item from the board, takes it out.
 *Needs me* lists the reviews I owe, and my pull requests with changes asked
-for or a failed build. Under them is my open work: blocked, in progress (the
+for or a failed build, each linking to the pull request. Over them is a row
+of figures, each opening what it counts: in progress against the limit,
+blocked, new to me, needs me, today's hours, and my work in the sprint by
+stage. Beside them is the week: what I finished since Monday and my hours by
+day. Under them is my open work in one table: blocked, in progress (the
 longest-running first), this sprint not started, leftovers in past sprints,
-work in no sprint, and later sprints.
+work in no sprint, later sprints, and the Epics and Features I hold, the last
+two folded; a section's name opens the same rows on Items.
 
-**Attention** (`/attention`) is one list, grouped by person, of what has
-slipped, each with its reason:
+**Attention** (`/attention`) is one list of what has slipped, each line a
+work item or a person with a chip for each reason. Its summary is its filter:
+a bar per reason and a chip per person, each narrowing the list (`reason`,
+`person`), open, snoozed or acknowledged (`status`), grouped by person or by
+reason (`group`). The reasons:
 
 | Reason | When |
 |---|---|
@@ -2346,19 +2436,24 @@ so the burn-up, the flow and the histograms have a history to draw.
 
 ### Sprint, Inbox and a person's page
 
-**Sprint** opens on the current sprint, with arrows to the ones either side.
-Its first line gives the dates, the working days left, and "Trailing by N"
-when fewer are done than an even pace over the working days would have by now.
+**Sprint** opens on the current sprint, with a picker of every sprint between
+arrows to the ones either side (`[` and `]`). Its first line gives the dates,
+a meter of the working days gone, and "Trailing by N" when fewer are done
+than an even pace over the working days would have by now; under it are links
+to the sprint as a board, as a list, and on Team. The burn-up is drawn beside
+two bars, state and scope, whose every part opens its list.
 Scope is read from the revisions feed: planned is what was in the sprint at
 the end of its first day, added what came in after, removed what was in it
 then or since and is not now, carried what came from earlier sprints (once,
 and two or more times: the forgotten-ticket signal for sprints). State counts
 the work in it, in review being in progress with an active pull request, or
-resolved. Each person's row has their counts, Remaining Work against their
-capacity for the days left less their and the team's days off (a bar, "over"
-past it), and opens their page; unassigned work is the last row. Every number
-opens its list below, which starts on the sprint's work with no activity, and
-the open leftovers of earlier sprints are one click away. Epics, Features and
+resolved. Each person's row has their counts, each opening that list narrowed to them
+(`person`), a bar of their mix, and Remaining Work against their capacity for
+the days left less their and the team's days off (a meter, coloured past it;
+hours left alone once the sprint is over), in the server's order, never
+ranked; unassigned work is the last row. Every number opens its list below,
+tabs over one table that start on the sprint's work with no activity, the
+open leftovers of earlier sprints one click away. Epics, Features and
 Initiatives are left out. The classic sprint board is Items with
 `iteration:@current`.
 
@@ -2369,7 +2464,10 @@ use, so a running sprint's last point is their total and their done. A sprint
 that is over ends on its finish as it stood then, which can differ from today's
 counts for work moved out or finished since.
 
-**Inbox** is what changed since I last looked, one row per work item, built
+**Inbox** is what changed since I last looked, one row per work item under
+the day it changed, each change a piece — a state move as its states' dots, a
+pull request, an assignment —, unread rows or all (`show`) and one kind of
+change (`kind`), built
 from the revisions feed and the pull requests the sync reads, so it fills
 while no browser is open: state moves, assignments, sprint moves, comments,
 pull requests opened, merged or abandoned. My own changes are left out, and
@@ -2381,28 +2479,35 @@ counts the unread rows. `Shift-E` marks it done, until its next change;
 `local_marks` of kinds `inbox-read`, `inbox-done`, `inbox-snooze` and
 `inbox-mute`, with when in `until`.
 
-**A person's page**, `/people/NAME`, is reached from a name on Team or Sprint:
-the work they hold, their Attention entries, what changed on their work since
-the start of the working day before (anybody's changes on their items, and
-theirs on any), and their week of hours — the stand-up and 1:1 page.
+**A person's page**, `/people/NAME`, is reached from their name anywhere:
+figures for their work in progress against the limit, in review, their
+sprint's remaining hours against capacity, quiet and blocked; their Attention
+entries with Ack and Snooze; what changed on their work since the start of
+the working day before (anybody's changes on their items, and theirs on any)
+as a timeline; their week of hours as a chart; and the work they hold as a
+list by stage or a board — the stand-up and 1:1 page, with arrows to the
+person before and after on the roster.
 
 A query value's `+` is a space, as a form writes one; a path segment's stays a
 plus.
 
 ### Insights, the weekly digest, copy branch and start
 
-**Insights**, a checkbox on Team (`insights=true` in the address), is the
-team's flow on one panel: cycle time's percentiles, what finished each of the
-last six weeks under this week's figure, what is in progress, and four links
-to Items listing the exceptions — older than the 85th percentile, carried 2+,
-unowned in the sprint, quiet. Its answer also holds what each week started
-(first in progress, by the revisions feed) and created, a cumulative flow over
-the last 30 working days — to do, doing (resolved too), and done, counting
-only what finished from the window's first day so the band grows from there —
-and cycle time's histogram over the work the percentiles are taken over, one
-bucket a working day from 0 to 30, the last holding 30 and more. Epics,
-Features and Initiatives are left out of all of it. It counts the team, never ranks a person, and
-draws no velocity chart or burndown, which the plan leaves to Azure DevOps.
+**Insights** (`/insights`, `8`) is the team's flow on one page: cycle time's
+percentiles, what is in progress, and last week's finished against the weeks
+before, as figures; throughput, six weeks of finished beside started (or
+created, `compare`); cycle time's histogram over the work the percentiles are
+taken over, one bucket a working day from 0 to 30, the last holding 30 and
+more, with the percentiles marked; a cumulative flow over the last 30 working
+days — to do, doing (resolved too), and done, counting only what finished
+from the window's first day so the band grows from there —; work in progress
+by age against the same percentiles; the four exceptions — older than the
+85th percentile, carried 2+, unowned in the sprint, quiet —; and open work by
+area, type and sprint. Every figure, column and bar opens its work items on
+Items. Epics, Features and Initiatives are left out of all of it. It counts
+the team and never ranks a person. Sprint draws a burn-up, which Jacob asked
+for on 2026-11-27 where the plan had left burndowns to Azure DevOps; there is
+still no velocity chart. An older `/team?insights=true` link opens the page.
 
 **Weekly digest**, a button on Today, is the week in Markdown to paste into a
 message or mail, with a Copy button where the page may use the clipboard.

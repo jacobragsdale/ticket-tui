@@ -14,6 +14,17 @@ in `../src/serve/`. Read `../WEB_UI_PLAN.md` for what the board is for and how f
   new tarball, then `git config --unset core.hooksPath` in the repository, whose root the hooks cannot run from.
 - `src/sign-in.ts` signs nobody in: its token is the server's per-run token.
 - The query language lives in Rust. The page asks the server which rows a query matches and never parses one itself.
+- Whatever names a person, a work item, a sprint or a field's value is a link from `src/components/links.tsx`
+  (`PersonLink`, `ItemLink`, `SprintLink`, `FilterLink`, `RelativeTime`), never bare text, and a count opens the rows
+  it counts. `src/board/filters.ts` writes a query token, quoted as the server reads it.
+- Quantities are drawn with `src/components/viz/` (`SegmentBar`, `Meter`, `BarList`, `ColumnChart`, `LineChart`,
+  `StackedArea`, `Histogram`, `DayStrip`, `Stat`): SVG and DOM on the theme's tokens. Not `@basis/parallax`'s `Chart`:
+  a mark must be a link, and the server's Content-Security-Policy allows no worker.
+- A list of work items is `RowTable` (`src/components/row-table.tsx`), and the chosen one shows in `ItemPanel`.
+- The shell sets proportional figures (`routes.ts`); a dialog or popover, which renders outside it, wraps its content
+  in a plain element with `proportional-nums`, and ids, counts and numeric columns take `tabular-nums`.
+- Fixture mode matches a request's query exactly: a page that asks with a query needs a fixture recorded with it
+  (`../scripts/serve_fixtures.py`'s `query=`), or it draws generated data.
 
 <!-- basis-ui:begin (written by vp run sync; edit outside the markers) -->
 

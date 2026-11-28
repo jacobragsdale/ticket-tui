@@ -1,6 +1,7 @@
 # Plan: a web board for ticket-tui
 
-Status: phases 0 to 8 built, 2026-11-24 to 2026-11-27; the table under
+Status: phases 0 to 8 built, 2026-11-24 to 2026-11-27, and the page redesigned
+on 2026-11-27 (phase 9); the table under
 [Status](#status) says what each holds and what is unverified, and is updated
 in the same commit as the work. The research behind it is
 `~/dev/reports/Issue tracker views and features.md` (16 trackers and a dozen
@@ -513,6 +514,7 @@ make it pleasant.
 | 6 | The time interface, My week with proposals, the team grid | Hours |
 | 7 | Sprint, capacity, the person page, Inbox | Sprint and 1:1 pages |
 | 8 | Later: an insights panel, a weekly digest, copy-branch-and-start | |
+| 9 | A redesign: everything a link, quantities drawn, lists as tables, a matrix, an Insights page | It reads at a glance and one click leads to the next |
 
 ### Spikes (phase 0)
 
@@ -613,6 +615,7 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
 | 6 | Done, 2026-11-27 | The time interface (`src/timelog.rs`: none, a fixture file, or the `[timelog]` commands in team-skills' shape, run without a shell); `/api/hours` (by person and day: required, logged, proposed; log, accept, copy yesterday, for me only); proposals from the revisions feed and pull requests, whole blocks summing to the day; the Hours page, My week (type, click a proposal, accept a day or the week, copy yesterday) and Team (two weeks, short amber, missing red, proposed grey where the others can't be read); the synthetic team's hours in `<database>.hours.json`. Checked: unit tests (proposal sums, no shell, field mapping, fixture file), a route test, `vp run verify`, a browser drive (25 proposals, Accept today filled the day to 8, the team grid 14 red and 5 amber) | The firm's real time commands and their JSON; time off as anything but a task; hours on Today and Team's rows |
 | 7 | Done, 2026-11-27 | Team capacity read on pull (capacities and team days off for the sprints either side of the current one, `sync_meta` `team_capacity`, at most hourly, written only when it moved); `/api/sprint` (scope from the revisions feed, states, people against capacity for the days left, no activity, leftovers), the Sprint page with arrows and a list behind every number; `/api/inbox` and the Inbox (unread, done, snooze, mute; `local_marks` kinds; badge); `/api/person` and `/people/NAME` from Team and Sprint; `1`–`7` between pages. Checked: unit tests (days off, capacity answers in both shapes, sprints around the current), route tests (shapes, `+` as a space), cargo fmt/clippy/test, `vp run verify` incl. axe on every route, a browser drive (digits, the Added list, the arrows, reading lowers the badge, Shift-E, a person's 34 rows and changes) | Capacity against a real team's settings; mentions (the mirror has no comment text); failed builds and tags in Inbox and the person page |
 | 8 | Done, 2026-11-27 | Copy branch and start (`POST /api/items/{id}/start`, `Shift-B`, the actions menu and palette: assign to me, first in-progress state, the TUI's branch name to the clipboard or the toast); edits to one item now queue behind the one out, so chained and quick edits and multi-field undo land; `GET /api/insights` and the Insights panel on Team (cycle-time percentiles, six weeks of throughput, WIP, four exception lists linking to Items; team only); `GET /api/digest`, the Weekly digest dialog on Today, and `ticket-tui digest`. Checked: route tests (start lands both writes on the revision-testing demo connector, two quick edits both land, shapes), cargo fmt/clippy/test, `vp run verify`, a browser drive (Shift-B copied `73088-index-rounding` and the row went Doing on me at rev 5, the insights panel and its Carried 2+ link, the digest's six sections) | The clipboard over plain HTTP on the tailnet (the toast carries the name instead); a mailed digest is left to a scheduled job |
+| 9 | Done, 2026-11-27 | The redesign Jacob asked for ("basic, and ugly… think about navigation… graphical representations… sort and filter and adjust columns and rows"), all in the page, on the theme's tokens, basis-ui untouched. **Type:** proportional figures in prose (the framework's tabular figures had widened every hyphen and digit), relative times, a dot and a name for a state. **Links:** every person, work item, sprint, area, tag, state, type, priority and parent goes somewhere, with a card on hover; every count, tile, bar and chart mark opens its rows. **Shell:** the sprint, the sync and Search or jump to… (`t`) in the header; People and Recent in the sidebar. **Lists:** one table with headers that sort, a column picker, folding groups with summaries, tick boxes; one peek panel everywhere. **Charts** (`ui/src/components/viz/`, SVG and DOM, no library): segmented bars, meters, bar lists, columns, lines, stacked areas, histograms, day strips, figure tiles. **Pages:** Items with one toolbar, completion in the query box, a Filter menu with counts, a summary strip, a matrix layout and a board whose columns are any field; Today as figures, queues, the week and one table; Hours as an aligned grid and a team heat grid; Team with figures and meters; a person's page; a new Insights page (`8`); Sprint with a picker, a burn-up, state and scope bars and people's meters; Attention filtered by its own summary; Inbox by day; the work item with its flow drawn, a family tree, pull request cards and one timeline. **Server:** `burnup` on Sprint, `flow`, `cycle` and each week's `started`/`created` with their ids on Insights, `transitions` and `activity` on a work item, `load` on a person, `matrix`, `columns` and `summary` in a saved view. Checked: cargo fmt, clippy and test (new route tests on the numbers), `vp run verify` (ten stages, unit tests for sorting, pivoting, filters, completion, timelines and scales), `vp run shot` of every route clean of console and axe errors in light and dark at 1280 and 390, and each page driven against the demo server by the agent that built it | A real team's data and the work project's size; the Citrix desktop (a long table carries a hover card per link); phone touch; the no-current-sprint and no-time-system states live; field-change lines in a work item's timeline (neither the fixtures nor the demo database holds any); a pull request's link against a real organization; dragging across sprint, priority or area columns |
 
 ### Found while building
 
@@ -681,6 +684,40 @@ revisions), Rust 1.99, Vite+ 1.5.0, `@basis/ui` 0.1.0 from
   screens and the grid needs the rows as Arrow.
 - **Highlights mark list rows** with a coloured bar; a board's card, whose
   look is basis-ui's, is not coloured by them.
+- **Phase 9 was built by eight agents in worktrees**, three first (the API,
+  the shared table, links and card, the charts and shell) and five on top (one
+  per group of pages), each commit cherry-picked onto main. basis-ui was left
+  alone: its lint lets a plain element take any class of the theme, which was
+  enough for every chart and layout.
+- **A burn-up after all.** The plan left burndowns to Azure DevOps; Jacob
+  asked for graphics on 2026-11-27, and Sprint draws scope and done by day.
+  Still no velocity chart, and still nothing that ranks a person.
+- **Charts are SVG and DOM, not parallax's canvas.** Every mark has to be a
+  link, the server's Content-Security-Policy allows no worker or WebAssembly,
+  and a CPU-drawn desktop pays nothing for them. A mark narrower than a 24 px
+  target stays a picture with its title; a histogram gathers buckets into
+  wider bins instead.
+- **Work in progress is counted one way**: Doing and In review, an Epic,
+  Feature or Initiative never. The sidebar, the hover card, Team, Today and a
+  person's page had each counted for themselves and disagreed (8 against 2).
+- **A toast's Undo used a stale revision**: its button is a closure from the
+  render that raised it, so it sent the revision from before the edit it
+  undoes and was refused, where `u` worked. Undo now reads the revision the
+  board holds when it runs.
+- **Fixture mode matches a request's query exactly**, so a fixture recorded
+  without the query its page sends never answers and the page draws generated
+  junk (Hours and a person's page did). `scripts/serve_fixtures.py` now keeps
+  each with its query, and seeds for today, since the server reads the clock.
+- **The synthetic team's history was rewritten** (`scripts/seed_team_db.py`):
+  each item's revisions end on its current state and sprint, work enters its
+  sprint on the first morning and finishes inside it, so the burn-up, the flow
+  and the histogram have a shape.
+- **Team's column headings do not stay put** when the board scrolls down: the
+  lint refuses styling basis-ui's `Board` header from outside, so it needs a
+  sticky option there. The framework also has no branch, pull request or bug
+  icon; stand-ins are used.
+- **The matrix's measure is not saved in a view** (`WebView` has no field for
+  it); it lives in the address.
 - **Rust 1.89** is the floor now, for `File::try_lock`, which the sync lock
   uses.
 
@@ -703,8 +740,9 @@ Each of these is popular, and none earns its place for one person:
 - an automation engine (a rule here is a query the board evaluates);
 - timesheet submit, approve and lock (that belongs to the time system);
 - roadmaps, Gantt charts, dependencies and initiatives;
-- velocity charts and burndowns (four people's history is too thin, and Azure
-  DevOps draws them);
+- velocity charts (four people's history is too thin, and Azure DevOps draws
+  them); the sprint's burn-up was built in phase 9, when Jacob asked for
+  graphics;
 - AI triage and auto-filled fields;
 - hill charts and status-update rituals, which need the developers to feed
   them;
