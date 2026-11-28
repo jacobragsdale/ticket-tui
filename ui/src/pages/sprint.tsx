@@ -1,196 +1,156 @@
-/* Sprint: the current sprint, with arrows to the ones either side. The first line says how many working days are left
- * and how far behind an even pace it is; scope separates what was planned from what was added after the start and
- * what was carried in (Carried 2+ is the forgotten-ticket signal for sprints); state counts its work; each person's
- * Remaining Work is set against the capacity the team's settings hold for the days left. Every number opens its list
- * below, which starts on the sprint's work with no activity. The classic sprint board is Items with
- * `iteration:@current`. */
+/* Sprint: the picture of one sprint, the current one unless the address names another, with a picker and arrows to the
+ * rest. The head gives its dates, the working days gone and left, and "Trailing by N" when behind an even pace, with
+ * links to the same sprint as a board, a list and on Team. The burn-up draws scope and done by working day against
+ * the ideal; State and Scope split its work into bars whose every segment opens its list below; each person's row
+ * has their counts (each opening that list narrowed to them), a bar of the same, and Remaining Work against capacity.
+ * Below, tabs over one table: the work with no activity, the leftovers of earlier sprints, and the figure opened.
+ * Choosing a row opens it in the peek panel; `j` and `k` move through the list, `[` and `]` between sprints. */
 
-import { Badge, Button, ButtonLink, ChevronLeftIcon, ChevronRightIcon, Page } from "@basis/ui";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+  Page,
+  Skeleton,
+  useShortcut,
+} from "@basis/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import type { RowOutput, SprintOutput } from "#api/client.ts";
-import { idsOf, sprintListLabels, useSprint } from "#board/sprint.ts";
-import type { SprintList } from "#board/sprint.ts";
+import type { IterationOutput, SprintOutput } from "#api/client.ts";
+import { useItemActions } from "#board/item-actions.ts";
+import { idsFor, useSprintAnswer } from "#board/sprint.ts";
 import { useBoard } from "#board/store.ts";
-import { RowTable } from "#components/row-table.tsx";
+import { ItemPanel } from "#components/item-panel.tsx";
+import { SprintLink } from "#components/links.tsx";
+import { SprintCharts } from "#components/sprint-charts.tsx";
+import { SprintHeader } from "#components/sprint-header.tsx";
+import { SprintLists } from "#components/sprint-lists.tsx";
 import { SprintPeople } from "#components/sprint-people.tsx";
 
 const route = getRouteApi("/sprint");
 
-const scopeLists: readonly SprintList[] = [
-  "planned",
-  "added",
-  "carried",
-  "carriedTwice",
-  "removed",
-];
-const stateLists: readonly SprintList[] = ["todo", "doing", "review", "done"];
-const percent = 100;
-const figureRows: readonly (readonly [string, readonly SprintList[]])[] = [
-  ["Scope", scopeLists],
-  ["State", stateLists],
-];
+/** How many other sprints an empty page offers. */
+const offered = 6;
 
-/** A sprint date as the heading writes it: `11-23`, the month and day of `2026-11-23T00:00:00Z`. */
-const monthDay = { from: 5, to: 10 } as const;
+const sectionLabel = "text-xs font-medium tracking-wide text-muted-foreground uppercase";
 
-function dayOf(raw: string | null): string {
-  return raw === null ? "" : raw.slice(monthDay.from, monthDay.to);
-}
-
-function dates(sprint: SprintOutput): string {
-  return sprint.start === null ? "no dates" : `${dayOf(sprint.start)} – ${dayOf(sprint.finish)}`;
-}
-
-function Arrow({
-  path,
-  next,
+/** No sprint runs today: say so, and offer the sprints the board knows, the latest first. */
+function NoSprint({
+  iterations,
 }: {
-  readonly path: string | null;
-  readonly next: boolean;
+  readonly iterations: readonly IterationOutput[];
 }): ReactElement {
-  const label = next ? "Next sprint" : "Previous sprint";
-  if (path === null) {
-    return (
-      <Button variant="ghost" size="sm" disabled aria-label={label}>
-        {next ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-      </Button>
-    );
-  }
+  const sprints = iterations
+    .filter((iteration) => iteration.bucket === "past" || iteration.bucket === "future")
+    .toSorted((left, right) => (right.start ?? "").localeCompare(left.start ?? ""))
+    .slice(0, offered);
   return (
-    <ButtonLink
-      variant="ghost"
-      size="sm"
-      aria-label={label}
-      href={`/sprint?path=${encodeURIComponent(path)}`}
-    >
-      {next ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-    </ButtonLink>
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>No current sprint</EmptyTitle>
+        <EmptyDescription>
+          The team has no sprint running today, or the address names one the board does not know.
+        </EmptyDescription>
+      </EmptyHeader>
+      {sprints.length === 0 ? null : (
+        <EmptyContent>
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+            {sprints.map((iteration) => (
+              <li key={iteration.path}>
+                <SprintLink path={iteration.path} />
+              </li>
+            ))}
+          </ul>
+        </EmptyContent>
+      )}
+    </Empty>
   );
 }
 
-function Heading({ sprint }: { readonly sprint: SprintOutput }): ReactElement {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Arrow path={sprint.previous} next={false} />
-      <span className="font-medium">{sprint.name}</span>
-      <span className="text-muted-foreground">· {dates(sprint)}</span>
-      <span className="text-muted-foreground">· {sprint.daysLeft} working days left</span>
-      {sprint.trailing > 0 ? <Badge variant="warning">Trailing by {sprint.trailing}</Badge> : null}
-      <Arrow path={sprint.next} next />
-    </div>
-  );
-}
-
-function doneShare(sprint: SprintOutput): string {
-  const total = stateLists.reduce((sum, list) => sum + idsOf(sprint, list).length, 0);
-  if (total === 0) {
-    return "";
-  }
-  return ` (${String(Math.trunc((sprint.states.done.length * percent) / total))}%)`;
-}
-
-function Figure({
-  sprint,
-  list,
-  shown,
-  onShow,
-}: {
-  readonly sprint: SprintOutput;
-  readonly list: SprintList;
-  readonly shown: SprintList;
-  readonly onShow: (list: SprintList) => void;
-}): ReactElement {
-  const done = list === "done" ? doneShare(sprint) : "";
-  return (
-    <Button
-      variant={list === shown ? "secondary" : "ghost"}
-      size="sm"
-      onClick={() => {
-        onShow(list);
-      }}
-    >
-      {sprintListLabels[list]} <span className="tabular-nums">{idsOf(sprint, list).length}</span>
-      {done}
-    </Button>
-  );
-}
-
-function Figures({
-  sprint,
-  shown,
-  onShow,
-}: {
-  readonly sprint: SprintOutput;
-  readonly shown: SprintList;
-  readonly onShow: (list: SprintList) => void;
-}): ReactElement {
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      {figureRows.map(([label, lists]) => (
-        <div key={label} className="flex flex-wrap items-center gap-1">
-          <span className="w-14 text-muted-foreground">{label}</span>
-          {lists.map((list) => (
-            <Figure key={list} sprint={sprint} list={list} shown={shown} onShow={onShow} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Below({
-  sprint,
-  shown,
-  byId,
-  onShow,
-}: {
-  readonly sprint: SprintOutput;
-  readonly shown: SprintList;
-  readonly byId: ReadonlyMap<number, RowOutput>;
-  readonly onShow: (list: SprintList) => void;
-}): ReactElement {
-  const navigate = useNavigate();
-  const rows = idsOf(sprint, shown).flatMap((id) => byId.get(id) ?? []);
-  const open = (id: number): void => {
-    navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
+/** Choosing a row of the open list, by click or by `j` and `k`: the address's `sel`, replaced, not pushed. */
+function useChoice(ids: readonly number[], sel: number | undefined): (id: number) => void {
+  const navigate = useNavigate({ from: "/sprint" });
+  const choose = (id: number): void => {
+    navigate({ replace: true, search: (before) => ({ ...before, sel: id }) }).catch(reportError);
   };
+  const step = (by: number): void => {
+    const at = sel === undefined ? -1 : ids.indexOf(sel);
+    const next = ids[Math.max(0, Math.min(ids.length - 1, at + by))];
+    if (next !== undefined) {
+      choose(next);
+    }
+  };
+  useShortcut("j", "Next item", () => {
+    step(1);
+  });
+  useShortcut("k", "Previous item", () => {
+    step(-1);
+  });
+  return choose;
+}
+
+function SprintBody({ sprint }: { readonly sprint: SprintOutput }): ReactElement {
+  const search = route.useSearch();
+  const navigate = useNavigate({ from: "/sprint" });
+  const board = useBoard();
+  const list = search.list ?? "noActivity";
+  const ids = idsFor(sprint, list, search.person, board.byId);
+  const chosen = search.sel === undefined ? undefined : board.byId.get(search.sel);
+  const actions = useItemActions(board.snapshot, chosen === undefined ? [] : [chosen]);
+  const choose = useChoice(ids, search.sel);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-1">
-        {(["noActivity", "leftovers"] as const).map((list) => (
-          <Figure key={list} sprint={sprint} list={list} shown={shown} onShow={onShow} />
-        ))}
+    <div className="flex min-h-0 flex-1 gap-3">
+      {actions.dialog}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-auto pb-4">
+        <SprintHeader sprint={sprint} iterations={board.snapshot?.iterations ?? []} />
+        <SprintCharts sprint={sprint} />
+        <section aria-labelledby="sprint-people" className="flex min-w-0 flex-col gap-1">
+          <h2 id="sprint-people" className={sectionLabel}>
+            By person
+          </h2>
+          <SprintPeople sprint={sprint} />
+        </section>
+        <SprintLists
+          sprint={sprint}
+          list={list}
+          person={search.person}
+          byId={board.byId}
+          selected={search.sel}
+          onChoose={choose}
+        />
       </div>
-      <RowTable label={sprintListLabels[shown]} rows={rows} onChoose={open} onOpen={open} />
+      {search.sel === undefined ? null : (
+        <ItemPanel
+          id={search.sel}
+          row={chosen}
+          actions={actions}
+          order={ids}
+          onChoose={choose}
+          onClose={() => {
+            navigate({ replace: true, search: (before) => ({ ...before, sel: undefined }) }).catch(
+              reportError,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
 
 function SprintPage(): ReactElement {
   const search = route.useSearch();
-  const navigate = useNavigate({ from: "/sprint" });
   const board = useBoard();
-  const sprint = useSprint(search.path, board.snapshot?.seq);
-  const shown = search.list ?? "noActivity";
-  const onShow = (list: SprintList): void => {
-    navigate({ search: (before) => ({ ...before, list }) }).catch(reportError);
-  };
+  const { sprint, done } = useSprintAnswer(search.path, board.snapshot?.seq);
   return (
     <Page title="Sprint" layout="fill">
-      {sprint === undefined ? (
-        <p className="text-sm text-muted-foreground">
-          No sprint: the team has no current sprint, or none is named.
-        </p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <Heading sprint={sprint} />
-          <Figures sprint={sprint} shown={shown} onShow={onShow} />
-          <SprintPeople sprint={sprint} />
-          <Below sprint={sprint} shown={shown} byId={board.byId} onShow={onShow} />
-        </div>
-      )}
+      {sprint === undefined ? null : <SprintBody sprint={sprint} />}
+      {sprint === undefined && done ? (
+        <NoSprint iterations={board.snapshot?.iterations ?? []} />
+      ) : null}
+      {sprint === undefined && !done ? <Skeleton className="h-40 w-full" /> : null}
     </Page>
   );
 }

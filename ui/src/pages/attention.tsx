@@ -1,21 +1,34 @@
-/* Attention: one computed list of what has slipped, each with its reason, grouped by person. This is the screen that
- * answers "what have we forgotten?". A acknowledges the chosen entry (it comes back after three working days if the
- * reason still holds), H snoozes it until a date or until something happens on the item, whichever comes first, and
- * acting on an item from anywhere on the board acknowledges it too. Snoozed and acknowledged entries are listed,
- * folded, at the foot. */
+/* Attention: one computed list of what has slipped, each with its reasons. This is the screen that answers "what have
+ * we forgotten?". On top, a summary that is also the filter: each reason's count as a bar and each person's as a
+ * chip, a click narrowing the list and a second clearing it, and which entries show (open, snoozed, acknowledged) and
+ * what groups them (person or reason), all in the address. Each row reads at a glance: its age, id and title, and
+ * each reason as a chip. Shift-A acknowledges the chosen line (it comes back after three working days if the reason
+ * still holds), Shift-H snoozes it, and acting on an item from anywhere on the board acknowledges it too. */
 
-import { Badge, ButtonLink, Page, useShortcut } from "@basis/ui";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import {
+  ButtonLink,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+  Page,
+  useShortcut,
+} from "@basis/ui";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import type { AttentionEntryOutput, RowOutput } from "#api/client.ts";
-import { grouped, linesOf } from "#board/attention.ts";
-import type { Line } from "#board/attention.ts";
+import { filteredLines, groupLines, reasonLabels } from "#board/attention.ts";
+import type { AttentionFilter, Line, LineGroup } from "#board/attention.ts";
+import { filterQuery } from "#board/filters.ts";
+import type { AttentionSearch } from "#board/search.ts";
 import type { ItemActions } from "#board/item-actions.ts";
 import { useItemActions } from "#board/item-actions.ts";
 import { useAttention, useMark, workingDaysFromNow } from "#board/queues.ts";
-import { EntryLine, Folded } from "#components/attention-parts.tsx";
+import { useWide } from "#board/attention-screen.ts";
 import { useBoard } from "#board/store.ts";
+import { AttentionRow } from "#components/attention-parts.tsx";
+import { AttentionSummary } from "#components/attention-summary.tsx";
 import { ItemPanel } from "#components/item-panel.tsx";
 import { PersonLink } from "#components/links.tsx";
 
@@ -24,11 +37,14 @@ const route = getRouteApi("/attention");
 /** Working days a snooze from the keyboard lasts. */
 const keySnoozeDays = 3;
 
-/** The page's state: the entries, the lines in the order shown, the chosen line and its row, and what acts on it. */
+/** The page's state: the entries, the filter, the lines in the order shown, the chosen line and its row, and what
+ * acts on it. */
 interface AttentionState {
   readonly byId: ReadonlyMap<number, RowOutput>;
-  readonly entries: readonly AttentionEntryOutput[];
-  readonly open: readonly AttentionEntryOutput[];
+  readonly entries: readonly AttentionEntryOutput[] | undefined;
+  readonly filter: AttentionFilter;
+  readonly by: "person" | "reason";
+  readonly groups: readonly LineGroup[];
   readonly lines: readonly Line[];
   readonly chosen: Line | undefined;
   readonly chosenRow: RowOutput | undefined;
@@ -36,40 +52,52 @@ interface AttentionState {
   readonly choose: (line: Line) => void;
 }
 
-/** The lines in the order the page shows them, each person's group in turn, an item's reasons on one line, and the
- * chosen one: the address's, else the first, or none once the panel is closed. */
-function linesAndChoice(
-  entries: readonly AttentionEntryOutput[],
-  wanted: string | undefined,
-): { readonly lines: readonly Line[]; readonly chosen: Line | undefined } {
-  const lines = grouped(entries.filter((entry) => entry.status === "open")).flatMap(([, list]) =>
-    linesOf(list),
-  );
-  // An empty entry is the panel closed; none at all is the first line.
+function filterOf(search: AttentionSearch): AttentionFilter {
+  return { person: search.person, reason: search.reason, status: search.status ?? "open" };
+}
+
+/** What the address shows of the entries: the filter, the grouping, the groups and their lines in order, and the
+ * chosen line: the address's, else the first on a screen wide enough for the panel to sit beside the list, or none
+ * once the panel is closed (an empty `entry`). */
+function shownOf(
+  entries: readonly AttentionEntryOutput[] | undefined,
+  search: AttentionSearch,
+  wide: boolean,
+): Pick<AttentionState, "filter" | "by" | "groups" | "lines" | "chosen"> {
+  const filter = filterOf(search);
+  const by = search.group ?? "person";
+  const groups = groupLines(filteredLines(entries ?? [], filter), by);
+  const lines = groups.flatMap((group) => group.lines);
   const chosen =
-    wanted === "" ? undefined : (lines.find((line) => line.key === wanted) ?? lines[0]);
-  return { chosen, lines };
+    search.entry === ""
+      ? undefined
+      : (lines.find((line) => line.key === search.entry) ?? (wide ? lines[0] : undefined));
+  return { by, chosen, filter, groups, lines };
 }
 
 function useAttentionState(): AttentionState {
   const search = route.useSearch();
   const board = useBoard();
   const navigate = useNavigate({ from: "/attention" });
-  const entries = useAttention(board.snapshot?.seq)?.entries ?? [];
-  const { lines, chosen } = linesAndChoice(entries, search.entry);
+  const entries = useAttention(board.snapshot?.seq)?.entries;
+  const { filter, by, groups, lines, chosen } = shownOf(entries, search, useWide());
   const item = chosen?.entries[0]?.item;
   const chosenRow = item === null || item === undefined ? undefined : board.byId.get(item);
   return {
     actions: useItemActions(board.snapshot, chosenRow === undefined ? [] : [chosenRow]),
+    by,
     byId: board.byId,
     choose: (line) => {
-      navigate({ replace: true, search: { entry: line.key } }).catch(reportError);
+      navigate({ replace: true, search: (before) => ({ ...before, entry: line.key }) }).catch(
+        reportError,
+      );
     },
     chosen,
     chosenRow,
     entries,
+    filter,
+    groups,
     lines,
-    open: entries.filter((entry) => entry.status === "open"),
   };
 }
 
@@ -101,75 +129,115 @@ function useAttentionKeys(state: AttentionState): void {
   });
 }
 
+function GroupHeading({ group }: { readonly group: LineGroup }): ReactElement {
+  const count = <span className="text-muted-foreground tabular-nums">{group.lines.length}</span>;
+  if (group.person === undefined) {
+    return (
+      <h2 className="flex min-h-8 items-center gap-2 text-sm font-medium">
+        {group.reason === undefined ? null : reasonLabels[group.reason]} {count}
+      </h2>
+    );
+  }
+  const unassigned = group.person === "Unassigned";
+  return (
+    <h2 className="flex min-h-8 items-center gap-2 text-sm font-medium">
+      <PersonLink name={unassigned ? null : group.person} />
+      {count}
+      {unassigned ? null : (
+        <ButtonLink
+          variant="link"
+          size="xs"
+          render={
+            <Link
+              to="/items"
+              search={{ query: `${filterQuery("assignee", group.person)} state:@open` }}
+            />
+          }
+        >
+          Walk their work
+        </ButtonLink>
+      )}
+    </h2>
+  );
+}
+
+function Nothing({ state }: { readonly state: AttentionState }): ReactElement {
+  const clear =
+    state.filter.status === "open" &&
+    state.filter.reason === undefined &&
+    state.filter.person === undefined;
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>{clear ? "Nothing has slipped" : "Nothing here"}</EmptyTitle>
+        <EmptyDescription>
+          {clear
+            ? "No work is stuck, quiet, blocked or forgotten, and nobody is over the limit or idle."
+            : "No entry matches the filters above; clear them to see the rest."}
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+function AttentionList({ state }: { readonly state: AttentionState }): ReactElement {
+  if (state.lines.length === 0) {
+    return <Nothing state={state} />;
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {state.groups.map((group) => (
+        <section key={group.key} aria-label={group.key} className="flex flex-col">
+          <GroupHeading group={group} />
+          <ul className="flex flex-col">
+            {group.lines.map((line) => {
+              const item = line.entries[0]?.item;
+              return (
+                <AttentionRow
+                  key={line.key}
+                  line={line}
+                  row={item === null || item === undefined ? undefined : state.byId.get(item)}
+                  chosen={line === state.chosen}
+                  choose={state.choose}
+                  showPerson={state.by === "reason"}
+                />
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function AttentionPage(): ReactElement {
   const state = useAttentionState();
   useAttentionKeys(state);
-  const { open, entries, chosen, chosenRow, actions, choose } = state;
+  const { chosenRow, actions, choose } = state;
   const navigate = useNavigate({ from: "/attention" });
-  const board = { byId: state.byId };
+  const open = new Set(
+    (state.entries ?? []).filter((entry) => entry.status === "open").map((entry) => entry.subject),
+  ).size;
   return (
     <Page
       title="Attention"
-      description={`${String(open.length)} open · grouped by person · Shift-A acknowledge · Shift-H snooze`}
+      description={`${String(open)} open · what has slipped, and why`}
       layout="fill"
     >
       {actions.dialog}
       <div className="flex min-h-0 flex-1 gap-3">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-auto">
-          {open.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing needs a conversation.</p>
-          ) : null}
-          {grouped(open).map(([person, list]) => (
-            <section key={person} aria-label={person} className="flex flex-col gap-1">
-              <h2 className="flex items-center gap-2 text-sm font-medium">
-                <PersonLink name={person === "Unassigned" ? null : person} />{" "}
-                <Badge variant="outline">{list.length}</Badge>
-                {person === "Unassigned" ? null : (
-                  <ButtonLink
-                    variant="link"
-                    size="xs"
-                    href={`/items?query=${encodeURIComponent(`assignee:"${person}" state:@open`)}`}
-                  >
-                    Walk their work
-                  </ButtonLink>
-                )}
-              </h2>
-              <ul className="flex flex-col">
-                {linesOf(list).map((line) => (
-                  <EntryLine
-                    key={line.key}
-                    line={line}
-                    row={
-                      line.entries[0]?.item === null
-                        ? undefined
-                        : board.byId.get(line.entries[0]?.item ?? 0)
-                    }
-                    chosen={line === chosen}
-                    choose={choose}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-          <Folded
-            title="Snoozed"
-            entries={entries.filter((entry) => entry.status === "snoozed")}
-            byId={board.byId}
-            choose={choose}
-          />
-          <Folded
-            title="Acknowledged"
-            entries={entries.filter((entry) => entry.status === "acked")}
-            byId={board.byId}
-            choose={choose}
-          />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-auto pb-4">
+          {state.entries === undefined ? null : (
+            <AttentionSummary entries={state.entries} filter={state.filter} group={state.by} />
+          )}
+          {state.entries === undefined ? null : <AttentionList state={state} />}
         </div>
         {chosenRow === undefined ? null : (
           <ItemPanel
             id={chosenRow.id}
             row={chosenRow}
             actions={actions}
-            order={state.lines.flatMap((line) => line.entries[0]?.item ?? [])}
+            order={[...new Set(state.lines.flatMap((line) => line.entries[0]?.item ?? []))]}
             onChoose={(id) => {
               const line = state.lines.find((entry) => entry.entries[0]?.item === id);
               if (line !== undefined) {
@@ -177,7 +245,9 @@ function AttentionPage(): ReactElement {
               }
             }}
             onClose={() => {
-              navigate({ replace: true, search: { entry: "" } }).catch(reportError);
+              navigate({ replace: true, search: (before) => ({ ...before, entry: "" }) }).catch(
+                reportError,
+              );
             }}
           />
         )}

@@ -7,6 +7,7 @@ import { getInbox, getPerson, markInbox } from "#api/client.ts";
 import type {
   InboxAction,
   InboxOutput,
+  InboxRowOutput,
   ItemChangeOutput as ChangeOutput,
   PersonOutput,
 } from "#api/client.ts";
@@ -89,4 +90,18 @@ function ago(at: string, now: number): string {
   return hours < dayHours ? `${String(hours)}h` : `${String(Math.floor(hours / dayHours))}d`;
 }
 
-export { ago, changeText, summary, useInbox, useMarkInbox, usePerson };
+/** Marks every unread row read at once, then has the Inbox asked again. */
+function useMarkAllRead(): (rows: readonly InboxRowOutput[]) => void {
+  const client = useQueryClient();
+  return (rows) => {
+    Promise.all(
+      rows
+        .filter((row) => row.unread)
+        .map(async (row) => markInbox({ action: "read", item: row.item })),
+    )
+      .then(async () => client.invalidateQueries({ queryKey: ["inbox"] }))
+      .catch(reportError);
+  };
+}
+
+export { ago, changeText, summary, useInbox, useMarkAllRead, useMarkInbox, usePerson };

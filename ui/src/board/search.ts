@@ -2,6 +2,10 @@
  * and the chosen item. Each is optional, so a link names only what it changes, and one a stale link holds that the
  * page cannot take is dropped rather than failing the page. */
 
+import { reasonOf } from "#board/attention.ts";
+import type { Reason } from "#board/attention.ts";
+import { changeKindOf } from "#board/inbox-changes.ts";
+import type { ChangeKind } from "#board/inbox-changes.ts";
 import { sprintListOf } from "#board/sprint.ts";
 import type { SprintList } from "#board/sprint.ts";
 import type { HighlightOutput } from "#api/client.ts";
@@ -223,36 +227,61 @@ function validateTodaySearch(raw: Readonly<Record<string, unknown>>): TodaySearc
   return { sel: selection(raw["sel"]) };
 }
 
-/** Attention's search parameters: the chosen entry, by its subject and reason. */
+/** Attention's search parameters: the chosen entry, by its subject and reason; the reason and the person the list is
+ * narrowed to; which entries it shows (open unless `snoozed` or `acked`); and what groups it (person unless
+ * `reason`). */
 interface AttentionSearch {
   readonly entry?: string | undefined;
+  readonly reason?: Reason | undefined;
+  readonly person?: string | undefined;
+  readonly status?: "snoozed" | "acked" | undefined;
+  readonly group?: "reason" | undefined;
 }
 
 function validateAttentionSearch(raw: Readonly<Record<string, unknown>>): AttentionSearch {
-  return { entry: typeof raw["entry"] === "string" ? raw["entry"] : undefined };
+  const { status } = raw;
+  return {
+    entry: typeof raw["entry"] === "string" ? raw["entry"] : undefined,
+    group: raw["group"] === "reason" ? "reason" : undefined,
+    person: text(raw["person"]),
+    reason: reasonOf(raw["reason"]),
+    status: status === "snoozed" || status === "acked" ? status : undefined,
+  };
 }
 
-/** Sprint's search parameters: which sprint, and which figure's list is open below. */
+/** Sprint's search parameters: which sprint, which figure's list is open below, narrowed to whose work (a name, or
+ * `@none` for unassigned), and the item chosen in it. */
 interface SprintSearch {
   readonly path?: string | undefined;
   readonly list?: SprintList | undefined;
+  readonly person?: string | undefined;
+  readonly sel?: number | undefined;
 }
 
 function validateSprintSearch(raw: Readonly<Record<string, unknown>>): SprintSearch {
   return {
     list: sprintListOf(raw["list"]),
     path: typeof raw["path"] === "string" ? raw["path"] : undefined,
+    person: text(raw["person"]),
+    sel: selection(raw["sel"]),
   };
 }
 
-/** Inbox's search parameters: the chosen row, 0 once the panel is closed. */
+/** Inbox's search parameters: the chosen row, 0 once the panel is closed; unread rows only (`show=unread`); and
+ * rows with a change of one kind. */
 interface InboxSearch {
   readonly item?: number | undefined;
+  readonly show?: "unread" | undefined;
+  readonly kind?: ChangeKind | undefined;
 }
 
 function validateInboxSearch(raw: Readonly<Record<string, unknown>>): InboxSearch {
   const item = Number(raw["item"]);
-  return { item: Number.isInteger(item) && item >= 0 ? item : undefined };
+  return {
+    item: Number.isInteger(item) && item >= 0 ? item : undefined,
+    kind: changeKindOf(raw["kind"]),
+    show: raw["show"] === "unread" ? "unread" : undefined,
+  };
 }
 
 /** Hours' search parameters: the tab, and on My week the Monday of the week shown, this week when left out. */
