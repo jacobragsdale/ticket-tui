@@ -103,7 +103,7 @@ function actionsOf(hours: HoursOutput): {
       hours: todayHours,
       title:
         todayHours > 0
-          ? `Log today's proposals: ${amount(todayHours, undefined, "h")} on ${String(day?.proposed.length ?? 0)} items`
+          ? `Log today's proposals: ${amount(todayHours, undefined, "h")} on ${(day?.proposed.length ?? 0) === 1 ? "one item" : `${String(day?.proposed.length ?? 0)} items`}`
           : "Nothing is proposed for today",
     },
     todayShown: day !== undefined,

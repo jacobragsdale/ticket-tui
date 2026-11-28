@@ -201,7 +201,10 @@ function TodayPage(): ReactElement {
     >
       {actions.dialog}
       <div className="flex min-h-0 flex-1 gap-3">
-        <div className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-auto pb-4">
+        <div
+          data-today-column
+          className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-auto pb-4"
+        >
           {snapshot === undefined ? null : (
             <TodayTiles snapshot={snapshot} today={today} hours={hours} sprint={sprint} />
           )}

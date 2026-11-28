@@ -14,13 +14,20 @@ import { SegmentBar } from "#components/viz/segment-bar.tsx";
 import { Stat } from "#components/viz/stat.tsx";
 import type { MarkTarget } from "#components/viz/tones.ts";
 
-/** Scrolls one of the page's cards into view and moves the focus to it. */
+/** Scrolls the page's own column to one of its cards, and moves the focus to it. Only that column scrolls, never the
+ * frame around it, as `scrollIntoView` would. */
 function scrollTo(id: string): MarkTarget {
   return {
     onSelect: () => {
       const card = document.querySelector<HTMLElement>(`#${id}`);
-      card?.scrollIntoView({ block: "start" });
-      card?.focus({ preventScroll: true });
+      const column = card?.closest<HTMLElement>("[data-today-column]");
+      if (card === null || card === undefined || column === null || column === undefined) {
+        return;
+      }
+      column.scrollBy({
+        top: card.getBoundingClientRect().top - column.getBoundingClientRect().top,
+      });
+      card.focus({ preventScroll: true });
     },
   };
 }
