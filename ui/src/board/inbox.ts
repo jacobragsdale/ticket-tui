@@ -1,7 +1,7 @@
 /* The Inbox and a person's page, as the server reads them from the revisions feed: asked again whenever the rows
  * change, and at once after a mark. */
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { getInbox, getPerson, markInbox } from "#api/client.ts";
 import type {
@@ -11,20 +11,12 @@ import type {
   ItemChangeOutput as ChangeOutput,
   PersonOutput,
 } from "#api/client.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 
 const httpOk = 200;
 
 function useInbox(seq: number | undefined): InboxOutput | undefined {
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    queryFn: async () => {
-      const response = await getInbox();
-      return response.data;
-    },
-    queryKey: ["inbox", seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data;
+  return useSeqQuery(["inbox"], seq, async () => getInbox().then((response) => response.data)).data;
 }
 
 function useMarkInbox(): (action: InboxAction) => void {
@@ -37,16 +29,12 @@ function useMarkInbox(): (action: InboxAction) => void {
 }
 
 function usePerson(name: string, seq: number | undefined): PersonOutput | undefined {
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    queryFn: async () => {
+  return (
+    useSeqQuery(["person", name], seq, async () => {
       const response = await getPerson({ name });
-      return response.status === httpOk ? response.data : undefined;
-    },
-    queryKey: ["person", name, seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data;
+      return response.status === httpOk ? response.data : null;
+    }).data ?? undefined
+  );
 }
 
 /** One change in words: `Avery: To do → Doing`, `2 comments`, `PR opened: …`. */

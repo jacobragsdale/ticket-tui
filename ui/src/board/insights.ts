@@ -3,8 +3,6 @@
  * mark that counts rows comes with the Items address that lists them: `id:1,2,3` for a set the server named, or the
  * query that matches the same rows. */
 
-import { useQuery } from "@tanstack/react-query";
-
 import { getDigest, getInsights } from "#api/client.ts";
 import type {
   CycleBucketOutput,
@@ -17,32 +15,22 @@ import type {
 import { filterQuery, itemsSearch } from "#board/filters.ts";
 import type { ItemsSearch } from "#board/search.ts";
 import { leaf } from "#board/rows.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 import type { MarkTarget } from "#components/viz/tones.ts";
 
 function useInsights(seq: number | undefined, enabled = true): InsightsOutput | undefined {
-  const answer = useQuery({
-    enabled: enabled && seq !== undefined,
-    queryFn: async () => {
-      const response = await getInsights();
-      return response.data;
-    },
-    queryKey: ["insights", seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data;
+  return useSeqQuery(
+    ["insights"],
+    seq,
+    async () => getInsights().then((response) => response.data),
+    { enabled },
+  ).data;
 }
 
 function useDigest(seq: number | undefined, enabled: boolean): DigestOutput | undefined {
-  const answer = useQuery({
-    enabled: enabled && seq !== undefined,
-    queryFn: async () => {
-      const response = await getDigest();
-      return response.data;
-    },
-    queryKey: ["digest", seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data;
+  return useSeqQuery(["digest"], seq, async () => getDigest().then((response) => response.data), {
+    enabled,
+  }).data;
 }
 
 /** Items' search parameters that list exactly these ids, finished ones too; none for no ids. */

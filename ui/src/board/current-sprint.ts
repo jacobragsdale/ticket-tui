@@ -2,11 +2,11 @@
  * answers 404 when there is none, and a 404 is read as "no sprint" rather than an error, so it raises no toast. The
  * Sprint page asks for its own, by path. */
 
-import { useQuery } from "@tanstack/react-query";
 import { isApiError } from "@basis/ui";
 
 import { getSprint } from "#api/client.ts";
 import type { SprintOutput } from "#api/client.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 import { useBoard } from "#board/store.ts";
 
 const notFound = 404;
@@ -27,13 +27,9 @@ async function currentSprint(): Promise<SprintOutput | null> {
 function useCurrentSprint(): SprintOutput | null | undefined {
   const { snapshot } = useBoard();
   const current = snapshot?.iterations.some((iteration) => iteration.bucket === "current") ?? false;
-  const answer = useQuery({
+  const answer = useSeqQuery(["current-sprint"], snapshot?.seq, currentSprint, {
     enabled: current,
-    placeholderData: (previous) => previous,
-    queryFn: currentSprint,
-    queryKey: ["current-sprint", snapshot?.seq],
     retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
   });
   return current ? answer.data : null;
 }

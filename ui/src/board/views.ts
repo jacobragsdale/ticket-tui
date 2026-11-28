@@ -2,7 +2,7 @@
  * turned into the page's search parameters and back. A view's `web` part is the board's own choices, which the TUI
  * keeps beside its query and sort. */
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { deleteView, listViews, saveView } from "#api/client.ts";
 import type { ViewOutput, WebView } from "#api/client.ts";
@@ -11,19 +11,14 @@ import { sortText, sortTextOf } from "#board/display.ts";
 import { pivotFieldOf } from "#board/items-pivot.ts";
 import { groupings } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 import type { ItemsSearch, ItemsView } from "#board/search.ts";
 
 function useViews(seq: number | undefined): readonly ViewOutput[] {
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    queryFn: async () => {
-      const response = await listViews();
-      return response.data;
-    },
-    queryKey: ["views", seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data ?? [];
+  return (
+    useSeqQuery(["views"], seq, async () => listViews().then((response) => response.data)).data ??
+    []
+  );
 }
 
 /** What a page's choices store in a view's `web` part. */

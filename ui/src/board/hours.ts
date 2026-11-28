@@ -3,10 +3,11 @@
  * a day: how a team grid's cell reads (full, short, missing, off, proposed or not yet due), a week's work items and
  * totals, and the weeks either side of one, for the page's arrows. */
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { getHours, logHours } from "#api/client.ts";
 import type { DayHoursOutput, GetHoursParams, HoursAction, HoursOutput } from "#api/client.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 
 /** The request for one person's hours: this week, the last two working weeks, or the Monday to Friday from `from`. */
 function hoursParams(person: string, span: "week" | "fortnight", from?: string): GetHoursParams {
@@ -25,17 +26,14 @@ function useHours(
   from?: string,
 ): HoursOutput | undefined {
   const params = hoursParams(person, span, from);
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    placeholderData: (previous) => previous,
-    queryFn: async () => {
-      const response = await getHours(params);
-      return response.data;
+  return useSeqQuery(
+    ["hours", person, span, from ?? ""],
+    seq,
+    async () => getHours(params).then((response) => response.data),
+    {
+      staleTime: 30_000,
     },
-    queryKey: ["hours", person, span, from ?? "", seq],
-    staleTime: 30_000,
-  });
-  return answer.data;
+  ).data;
 }
 
 function useLogHours(): (action: HoursAction) => void {

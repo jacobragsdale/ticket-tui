@@ -4,11 +4,11 @@
  * lists any of it on Items. */
 
 import { isApiError } from "@basis/ui";
-import { useQuery } from "@tanstack/react-query";
 
 import { getSprint } from "#api/client.ts";
 import type { IterationOutput, RowOutput, SprintOutput } from "#api/client.ts";
 import { filterQuery } from "#board/filters.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 
 /** The lists a figure on the Sprint page opens: the server's, and three it splits scope into so the parts of the scope
  * bar add up (planned and added each without what was carried in, and carried once). */
@@ -237,13 +237,8 @@ function useSprintAnswer(
   path: string | undefined,
   seq: number | undefined,
 ): { readonly sprint: SprintOutput | undefined; readonly done: boolean } {
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    placeholderData: (previous) => previous,
-    queryFn: async () => sprintOrNone(path),
-    queryKey: ["sprint", path, seq],
+  const answer = useSeqQuery(["sprint", path], seq, async () => sprintOrNone(path), {
     retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
   });
   return {
     done: answer.data !== undefined || answer.isError,

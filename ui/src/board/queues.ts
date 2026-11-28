@@ -2,35 +2,20 @@
  * and Today's, what is new to me and the pull requests waiting on me. Each is asked again whenever the rows change,
  * and a mark set from the page asks again at once. */
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { getAttention, getToday, setMark } from "#api/client.ts";
 import type { AttentionOutput, MarkBody, TodayOutput } from "#api/client.ts";
+import { useSeqQuery } from "#board/seq-query.ts";
 
 function useAttention(seq: number | undefined): AttentionOutput | undefined {
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    queryFn: async () => {
-      const response = await getAttention();
-      return response.data;
-    },
-    queryKey: ["attention", seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data;
+  return useSeqQuery(["attention"], seq, async () =>
+    getAttention().then((response) => response.data),
+  ).data;
 }
 
 function useToday(seq: number | undefined): TodayOutput | undefined {
-  const answer = useQuery({
-    enabled: seq !== undefined,
-    queryFn: async () => {
-      const response = await getToday();
-      return response.data;
-    },
-    queryKey: ["today", seq],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return answer.data;
+  return useSeqQuery(["today"], seq, async () => getToday().then((response) => response.data)).data;
 }
 
 /** Sets one mark, then has both queues asked again. */

@@ -178,6 +178,25 @@ function NotFound({ id }: { readonly id: number }): ReactElement {
   );
 }
 
+/** The item's details, asked again when its row's revision moves; the answer before stays until the new one lands, as
+ * blanking the details at each edit would drop a draft open in them. */
+function useItem(
+  id: number,
+  row: RowOutput | undefined,
+): { readonly detail: ItemDetailOutput | undefined; readonly error: unknown } {
+  const itemKey = getGetItemQueryKey(id);
+  const item = useGetItem(id, {
+    query: {
+      placeholderData: (previous, query) =>
+        query?.queryKey[0] === itemKey[0] ? previous : undefined,
+      queryKey: [...itemKey, row?.rev, row?.detailsRev],
+      refetchInterval: (query) =>
+        query.state.data?.data.detailsLoading === true ? detailsPollEvery : false,
+    },
+  });
+  return { detail: item.data?.data, error: item.error };
+}
+
 /** One work item's details, kept current with its row. */
 function Detail({
   id,
@@ -196,22 +215,15 @@ function Detail({
 } & DetailEdits): ReactElement {
   const board = useBoard();
   const writes = useEdits((other) => board.byId.get(other)?.rev);
-  const item = useGetItem(id, {
-    query: {
-      queryKey: [...getGetItemQueryKey(id), row?.rev, row?.detailsRev],
-      refetchInterval: (query) =>
-        query.state.data?.data.detailsLoading === true ? detailsPollEvery : false,
-    },
-  });
-  const detail = item.data?.data;
+  const { detail, error } = useItem(id, row);
   if (detail === undefined) {
-    if (item.error === null) {
+    if (error === null) {
       return <Skeleton className="h-40 w-full" />;
     }
-    return isApiError(item.error) && item.error.status === notFound ? (
+    return isApiError(error) && error.status === notFound ? (
       <NotFound id={id} />
     ) : (
-      <ErrorAlert error={item.error} />
+      <ErrorAlert error={error} />
     );
   }
   const parts: Parts = {
