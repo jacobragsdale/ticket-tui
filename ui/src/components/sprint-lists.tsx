@@ -53,40 +53,45 @@ function SprintLists({
     ...standing.map((entry) => ({
       count: idsOf(sprint, entry).length,
       key: entry,
-      label: sprintListLabels[entry],
+      label: entry === "noActivity" ? "No activity" : "Leftovers",
+      title: sprintListLabels[entry],
     })),
     ...(extra === undefined
       ? []
-      : [{ count: ids.length, key: "figure", label: tabLabel(extra, person) }]),
+      : [{ count: ids.length, key: "figure", label: tabLabel(extra, person), title: undefined }]),
   ];
   const value = extra === undefined ? list : "figure";
   return (
     <section aria-label="Lists" className="flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Tabs
-          value={value}
-          onValueChange={(next) => {
-            const chosen = sprintListOf(next);
-            if (chosen !== undefined) {
-              navigate({
-                search: (before) => ({
-                  ...before,
-                  list: chosen,
-                  person: undefined,
-                  sel: undefined,
-                }),
-              }).catch(reportError);
-            }
-          }}
-        >
-          <TabsList>
-            {tabs.map((tab) => (
-              <TabsTrigger key={tab.key} value={tab.key}>
-                {tab.label} <span className="text-muted-foreground tabular-nums">{tab.count}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="max-w-full min-w-0 overflow-x-auto">
+          <Tabs
+            className="w-max"
+            value={value}
+            onValueChange={(next) => {
+              const chosen = sprintListOf(next);
+              if (chosen !== undefined) {
+                navigate({
+                  search: (before) => ({
+                    ...before,
+                    list: chosen,
+                    person: undefined,
+                    sel: undefined,
+                  }),
+                }).catch(reportError);
+              }
+            }}
+          >
+            <TabsList>
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab.key} value={tab.key} title={tab.title} className="flex-none">
+                  {tab.label}{" "}
+                  <span className="text-muted-foreground tabular-nums">{tab.count}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
         {query === undefined ? null : (
           <ButtonLink
             variant="ghost"

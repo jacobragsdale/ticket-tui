@@ -63,7 +63,7 @@ function Reasons({
                 pick(entry.reason);
               },
             },
-            tone: filter.reason === undefined || entry.reason === filter.reason ? "info" : "muted",
+            tone: entry.reason === filter.reason ? "info" : "neutral",
             value: entry.count,
           }))}
         />
@@ -80,7 +80,12 @@ function People({
   readonly filter: AttentionFilter;
 }): ReactElement {
   const change = useFilterChange();
-  const people = personCounts(entries, filter);
+  const counted = personCounts(entries, filter);
+  // The person filtered by keeps their chip at nothing, so the filter can be cleared where it was set.
+  const people =
+    filter.person === undefined || counted.some((entry) => entry.person === filter.person)
+      ? counted
+      : [...counted, { count: 0, person: filter.person }];
   return (
     <section aria-labelledby="attention-people" className="flex min-w-0 flex-col gap-2">
       <h2 id="attention-people" className={sectionLabel}>

@@ -1,8 +1,8 @@
 /* The Sprint page's people, alphabetical as the server lists them and never ranked: each row their name (to their
  * page), their work by state as numbers that each open that list below narrowed to them, a small bar of the same,
  * Remaining Work against the capacity the team's settings hold for the days left (over in the warning tone, quietly
- * "no capacity set" when unknown), and their days off. Unassigned work is the last row, its name a link to Items'
- * unassigned work in the sprint. */
+ * "no capacity set" when unknown; a finished sprint has no days left to hold it, so only the hours left), and their days
+ * off. Unassigned work is the last row, its name a link to Items' unassigned work in the sprint. */
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@basis/ui";
 import { Link } from "@tanstack/react-router";
@@ -44,6 +44,7 @@ function Count({
       to="/sprint"
       search={{ list, path: sprint.path, person: personKey(load.person) }}
       title={`${who}: ${sprintListLabels[list]} ${String(count)}`}
+      aria-label={`${who}: ${sprintListLabels[list]} ${String(count)}`}
       className="inline-flex min-h-6 min-w-6 items-center justify-end rounded-sm font-medium tabular-nums underline-offset-2 hover:underline"
     >
       {count}
@@ -51,9 +52,23 @@ function Count({
   );
 }
 
-function Load({ load }: { readonly load: PersonLoadOutput }): ReactElement {
+function Load({
+  load,
+  over,
+}: {
+  readonly load: PersonLoadOutput;
+  /** Whether the sprint has finished, when no capacity is left to set remaining work against. */
+  readonly over: boolean;
+}): ReactElement {
   if (load.person === null) {
     return <span />;
+  }
+  if (over) {
+    return (
+      <span className="text-xs text-muted-foreground">
+        <span className="tabular-nums">{load.remaining}</span> h left
+      </span>
+    );
   }
   if (load.capacity === null) {
     return (
@@ -109,7 +124,11 @@ function SprintPeople({ sprint }: { readonly sprint: SprintOutput }): ReactEleme
             </TableHead>
           ))}
           <TableHead>Mix</TableHead>
-          <TableHead>{sprint.capacityKnown ? "Remaining / capacity" : "Remaining"}</TableHead>
+          <TableHead>
+            {sprint.capacityKnown && sprint.bucket !== "past"
+              ? "Remaining / capacity"
+              : "Remaining"}
+          </TableHead>
           <TableHead variant="numeric">Days off</TableHead>
         </TableRow>
       </TableHeader>
@@ -140,7 +159,7 @@ function SprintPeople({ sprint }: { readonly sprint: SprintOutput }): ReactEleme
             </TableCell>
             <TableCell>
               <span className="flex w-44">
-                <Load load={load} />
+                <Load load={load} over={sprint.bucket === "past"} />
               </span>
             </TableCell>
             <TableCell variant="numeric">

@@ -128,7 +128,7 @@ describe("a sprint in words", () => {
     expect(daysWords({ ...sprint, daysLeft: 1 })).toBe("Last working day");
     expect(daysWords({ ...sprint, bucket: "past" })).toBe("Finished 4 Dec");
     expect(daysWords({ ...sprint, bucket: "future" })).toBe("Starts 23 Nov, 10 working days");
-    expect(daysWords({ ...sprint, start: null })).toBe("No dates set");
+    expect(daysWords({ ...sprint, start: null })).toBe("");
   });
 });
 

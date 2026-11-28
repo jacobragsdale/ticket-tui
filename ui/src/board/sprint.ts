@@ -154,10 +154,11 @@ function datesInWords(start: string | null, finish: string | null): string {
   return `${dayWords(start)} – ${dayWords(finish)}`;
 }
 
-/** The working days a sprint has used and has left, in words: "6 working days left", "Finished", "Not started". */
+/** The working days a sprint has used and has left, in words: "6 working days left", "Finished 4 Dec", "Starts 7 Dec,
+ * 10 working days"; nothing for a sprint with no dates, whose heading already says so. */
 function daysWords(sprint: SprintOutput): string {
   if (sprint.start === null) {
-    return "No dates set";
+    return "";
   }
   if (sprint.bucket === "past") {
     return `Finished ${dayWords(sprint.finish ?? sprint.start)}`;

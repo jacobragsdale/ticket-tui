@@ -50,7 +50,7 @@ function Burnup({ sprint }: { readonly sprint: SprintOutput }): ReactElement {
   return (
     <div className="flex flex-col gap-1">
       <LineChart
-        className="h-56"
+        className="h-64"
         label={`${sprint.name} burn-up`}
         today={todayMark(sprint, Temporal.Now.plainDateISO())}
         ideal={ideal === undefined ? undefined : { ...ideal, label: "Even pace" }}
