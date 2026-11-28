@@ -148,7 +148,6 @@ function AgePanel({
           label: percentileNames[index] ?? "",
           value,
         }))}
-        openEnded={false}
         target={(from, to) =>
           narrow(ageQuery(from, to === undefined || to >= ageCap ? undefined : to))
         }

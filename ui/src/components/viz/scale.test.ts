@@ -61,6 +61,10 @@ describe("bands and labels", () => {
     expect(targetsFit(300, 31)).toBe(false);
     expect(binWidth(300, 31)).toBe(3);
     expect(binWidth(800, 31)).toBe(1);
+    // The open-ended last bucket is a bin of its own: 30 gathered by 3 and one more is 11 bins, too many for 250.
+    expect(binWidth(250, 31, true)).toBe(4);
+    expect(binWidth(300, 31, true)).toBe(3);
+    expect(binWidth(10, 1, true)).toBe(1);
   });
 });
 

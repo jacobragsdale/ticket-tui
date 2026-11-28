@@ -49,9 +49,17 @@ function targetsFit(width: number, count: number): boolean {
 }
 
 /** How many neighbouring buckets one bin must gather for `count` buckets across `width` to be targets: 1 when they
- * fit as they are. */
-function binWidth(width: number, count: number): number {
-  return targetsFit(width, count) ? 1 : Math.ceil((count * targetRoom) / Math.max(1, width));
+ * fit as they are. An open-ended last bucket keeps a bin of its own, so it is counted apart from those gathered. */
+function binWidth(width: number, count: number, openEnded = false): number {
+  const closed = openEnded ? Math.max(0, count - 1) : count;
+  const own = openEnded && count > 0 ? 1 : 0;
+  for (let size = 1; size < closed; size += 1) {
+    const bins = Math.ceil(closed / size) + own;
+    if (bins * targetRoom <= width) {
+      return size;
+    }
+  }
+  return Math.max(1, closed);
 }
 
 export { binWidth, labelsFit, targetsFit, usePlotWidth };

@@ -66,6 +66,9 @@ function binTitle(bin: Bin, words: Words): string {
 
 const noMarkers: readonly HistogramMarker[] = [];
 
+/** Where each marker's label sits, in turn, so three close together (P50, P70, P85) do not print over each other. */
+const markerRows = ["-top-2", "top-2", "top-6"] as const;
+
 /** The room a bin's label takes, in pixels: two or three digits, or a range such as "10–11". */
 const bucketRoom = 32;
 const rangeRoom = 48;
@@ -101,7 +104,7 @@ function Histogram({
   readonly className?: string | undefined;
 }): ReactElement {
   const [plotRef, width] = usePlotWidth<HTMLDivElement>();
-  const size = target === undefined ? 1 : binWidth(width, buckets.length);
+  const size = target === undefined ? 1 : binWidth(width, buckets.length, openEnded);
   const bins = binned(buckets, size, openEnded);
   const top = niceMax(Math.max(0, ...bins.map((bin) => bin.count)));
   const words: Words = { bucketUnit, format, unit };
@@ -160,7 +163,7 @@ function Histogram({
             <span
               className={cn(
                 "absolute left-1 text-xs leading-none font-medium whitespace-nowrap",
-                index % 2 === 0 ? "-top-2" : "top-2",
+                markerRows[index % markerRows.length],
               )}
             >
               {marker.label}
