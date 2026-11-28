@@ -1,292 +1,227 @@
-/* Today: my own work, in the order I should look at it. New to me, everything assigned to me since I last marked it
- * seen, with who assigned it, is the landing zone; Needs me is the code side, the reviews I owe and my pull requests
- * that need me. Then my open work: blocked, in progress (the longest-running first), this sprint not started, the
- * leftovers in past sprints, and the work in no sprint, which is where assigned-and-forgotten lives. Seen, or any
- * edit, takes an item out of New to me. */
+/* Today: my own work, as a daily briefing read top to bottom. A row of figures first, each opening the list behind
+ * it: work in progress against the soft limit, blocked, new to me, needs me, today's hours and my share of the
+ * sprint. Then the two queues: New to me, everything assigned to me since I last marked it seen, with who assigned
+ * it, and Needs me, the pull requests waiting on me; and beside them this week's hours and finished work. Then my
+ * open work in one table, in the plan's order: blocked, in progress (the longest-running first), this sprint not
+ * started, other active, no sprint (where assigned-and-forgotten lives), the backlog of later sprints and the epics
+ * and features I own, those two folded. Each section's name opens the same rows in Items. Seen, or any edit, takes an
+ * item out of New to me. */
 
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Page,
-} from "@basis/ui";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import type { ReactElement, ReactNode } from "react";
+import { Page, useShortcut } from "@basis/ui";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-import type {
-  NeedsMeOutput,
-  RowOutput,
-  SnapshotOutput,
-  SprintOutput,
-  TodayOutput,
-} from "#api/client.ts";
+import type { SnapshotOutput } from "#api/client.ts";
 import { ownColumns } from "#board/columns.ts";
+import { useCurrentSprint } from "#board/current-sprint.ts";
+import { itemsSearch } from "#board/filters.ts";
+import { useHours } from "#board/hours.ts";
 import { useItemActions } from "#board/item-actions.ts";
-import { useMark, useToday } from "#board/queues.ts";
-import { useSprint } from "#board/sprint.ts";
-import { byRecency } from "#board/rows.ts";
+import { useToday } from "#board/queues.ts";
 import { useBoard } from "#board/store.ts";
+import { sectionsOf } from "#board/today-sections.ts";
+import type { Section } from "#board/today-sections.ts";
 import { DigestButton } from "#components/digest-dialog.tsx";
 import { ItemPanel } from "#components/item-panel.tsx";
-import { ItemLink, PersonLink, RelativeTime } from "#components/links.tsx";
 import { RowTable } from "#components/row-table.tsx";
+import type { RowGroup } from "#components/row-table.tsx";
+import { NeedsMe } from "#components/today-needs.tsx";
+import { NewToMe } from "#components/today-queues.tsx";
+import { TodayTiles } from "#components/today-tiles.tsx";
+import { TodayWeek } from "#components/today-week.tsx";
 
 const route = getRouteApi("/today");
 
-const needsWords: Readonly<Record<NeedsMeOutput["kind"], string>> = {
-  changes: "changes asked on yours",
-  failing: "your build failed",
-  review: "wants your review",
-};
+const weekdays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
 
-function started(row: RowOutput): boolean {
-  return row.category === "InProgress" || row.category === "Resolved";
+/** A day in words, as the page's heading names it: `Friday 27 November`. */
+function dayInWords(day: Temporal.PlainDate): string {
+  return `${weekdays[day.dayOfWeek - 1] ?? ""} ${String(day.day)} ${months[day.month - 1] ?? ""}`;
 }
 
-interface Section {
-  readonly title: string;
-  readonly rows: readonly RowOutput[];
-  readonly note?: string;
+/** A section as the table's group: its name a link to the same rows in Items. */
+function groupOf(section: Section): RowGroup {
+  return {
+    collapsed: section.collapsed,
+    key: section.key,
+    note: section.note,
+    rows: section.rows,
+    title: (
+      <Link
+        to="/items"
+        search={itemsSearch(section.query)}
+        title={`Open these ${String(section.rows.length)} in Items`}
+        className="inline-flex min-h-6 items-center underline-offset-2 hover:underline"
+      >
+        {section.title}
+      </Link>
+    ),
+  };
 }
 
-/** My open work, in the sections Today lists it under, each in its reading order. */
-function sectionsOf(snapshot: SnapshotOutput): readonly Section[] {
-  const { me } = snapshot;
-  const buckets = new Map(
-    snapshot.iterations.map((iteration) => [iteration.path, iteration.bucket]),
-  );
-  const mine = snapshot.rows.filter(
-    (row) =>
-      me !== null &&
-      row.assignee === me &&
-      row.category !== "Completed" &&
-      row.category !== "Removed",
-  );
-  const bucket = (row: RowOutput): string => buckets.get(row.iteration) ?? "backlog";
-  const blocked = mine.filter((row) => row.blocked);
-  const rest = mine.filter((row) => !row.blocked);
-  return [
-    { rows: blocked, title: "Blocked" },
-    {
-      rows: rest
-        .filter((row) => started(row))
-        .toSorted((left, right) => (right.age ?? 0) - (left.age ?? 0)),
-      title: "In progress",
-    },
-    {
-      rows: byRecency(rest.filter((row) => !started(row) && bucket(row) === "current")),
-      title: "This sprint, not started",
-    },
-    {
-      rows: byRecency(rest.filter((row) => !started(row) && bucket(row) === "past")),
-      title: "Leftovers from past sprints",
-    },
-    {
-      note: "where forgotten work hides",
-      rows: byRecency(rest.filter((row) => !started(row) && bucket(row) === "backlog")),
-      title: "No sprint",
-    },
-    {
-      rows: byRecency(rest.filter((row) => !started(row) && bucket(row) === "future")),
-      title: "Later sprints",
-    },
-  ].filter((section) => section.rows.length > 0);
+interface Navigation {
+  /** Puts an item in the panel. */
+  readonly handleChoose: (id: number) => void;
+  /** Goes to an item's page. */
+  readonly handleOpen: (id: number) => void;
+  /** Closes the panel. */
+  readonly handleClose: () => void;
 }
 
-/** The sprint line under the title, from the server's own count, the one Sprint shows: today and the finish day
- * included. */
-function sprintText(sprint: SprintOutput | undefined): string {
-  if (sprint === undefined) {
-    return "";
-  }
-  return sprint.bucket === "current"
-    ? `${sprint.name}, ${String(sprint.daysLeft)} working days left`
-    : "no sprint scheduled";
-}
-
-function SprintLine({ seq }: { readonly seq: number | undefined }): ReactElement {
-  return <>{sprintText(useSprint(undefined, seq))}</>;
-}
-
-function QueueCard({
-  title,
-  count,
-  children,
-}: {
-  readonly title: string;
-  readonly count: number;
-  readonly children: ReactNode;
-}): ReactElement {
-  return (
-    <Card className="min-w-0 flex-1 basis-72">
-      <CardHeader>
-        <CardTitle>
-          {title} <span className="text-muted-foreground tabular-nums">({count})</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
-}
-
-function NewToMe({
-  today,
-  byId,
-  choose,
-}: {
-  readonly today: TodayOutput | undefined;
-  readonly byId: ReadonlyMap<number, RowOutput>;
-  readonly choose: (id: number) => void;
-}): ReactElement {
-  const mark = useMark();
-  const entries = today?.newToMe ?? [];
-  return (
-    <QueueCard title="New to me" count={entries.length}>
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing new assigned to you.</p>
-      ) : null}
-      <ul className="flex flex-col gap-2">
-        {entries.map((entry) => (
-          <li key={entry.id} className="flex items-start gap-2 text-sm">
-            <span className="w-14 shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">
-              {entry.id}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <ItemLink id={entry.id} onChoose={choose}>
-                {byId.get(entry.id)?.title ?? ""}
-              </ItemLink>
-              <span className="block text-xs text-muted-foreground">
-                {entry.assignedBy === null ? (
-                  "assigned"
-                ) : (
-                  <>
-                    assigned by <PersonLink name={entry.assignedBy} avatar={false} />
-                  </>
-                )}{" "}
-                · <RelativeTime value={entry.assignedAt} />
-              </span>
-            </span>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => {
-                mark({ kind: "seen", subject: String(entry.id) });
-              }}
-            >
-              Seen
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </QueueCard>
-  );
-}
-
-function NeedsMe({ today }: { readonly today: TodayOutput | undefined }): ReactElement {
-  const entries = today?.needsMe ?? [];
-  return (
-    <QueueCard title="Needs me" count={entries.length}>
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No pull request is waiting on you.</p>
-      ) : null}
-      <ul className="flex flex-col gap-2">
-        {entries.map((entry) => (
-          <li key={entry.pullRequest} className="flex items-start gap-2 text-sm">
-            <ButtonLink href={entry.url} target="_blank" rel="noreferrer" variant="link" size="xs">
-              !{entry.pullRequest}
-            </ButtonLink>
-            <span className="min-w-0 flex-1">
-              {entry.title}
-              <span className="block text-xs text-muted-foreground">
-                <Badge variant={entry.kind === "review" ? "info" : "destructive"}>
-                  {needsWords[entry.kind]}
-                </Badge>
-                {entry.since === null ? null : (
-                  <>
-                    {" "}
-                    since <RelativeTime value={entry.since} />
-                  </>
-                )}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </QueueCard>
-  );
-}
-
-/** Choosing an item puts it in the panel; opening it goes to its page. */
-function useTodayNavigation(): {
-  readonly choose: (id: number) => void;
-  readonly open: (id: number) => void;
-} {
+function useTodayNavigation(): Navigation {
   const navigate = useNavigate({ from: "/today" });
   return {
-    choose: (id) => {
+    handleChoose: (id) => {
       navigate({ replace: true, search: { sel: id } }).catch(reportError);
     },
-    open: (id) => {
+    handleClose: () => {
+      navigate({ search: {} }).catch(reportError);
+    },
+    handleOpen: (id) => {
       navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
     },
   };
 }
 
-function TodayPage(): ReactElement {
-  const search = route.useSearch();
+/** `j` and `k` move the choice through the page's order, as on Items; Escape closes the panel. */
+function useTodayKeys(
+  order: readonly number[],
+  selected: number | undefined,
+  navigation: Navigation,
+): void {
+  const step = (by: number): void => {
+    const at = selected === undefined ? -1 : order.indexOf(selected);
+    const next = order[Math.min(order.length - 1, Math.max(0, at + by))];
+    if (next !== undefined) {
+      navigation.handleChoose(next);
+    }
+  };
+  useShortcut("j", "Next item", () => {
+    step(1);
+  });
+  useShortcut("k", "Previous item", () => {
+    step(-1);
+  });
+  useShortcut("Escape", "Close the panel", () => {
+    if (selected !== undefined) {
+      navigation.handleClose();
+    }
+  });
+}
+
+function MyWork({
+  snapshot,
+  sections,
+  selected,
+  navigation,
+}: {
+  readonly snapshot: SnapshotOutput | undefined;
+  readonly sections: readonly Section[];
+  readonly selected: number | undefined;
+  readonly navigation: Navigation;
+}): ReactElement | null {
+  if (snapshot === undefined) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="my-work" className="flex min-w-0 flex-col gap-1">
+      <h2
+        id="my-work"
+        className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+      >
+        My work
+      </h2>
+      <RowTable
+        label="My open work"
+        columns={ownColumns}
+        groups={sections.map((section) => groupOf(section))}
+        selected={selected}
+        onChoose={navigation.handleChoose}
+        onOpen={navigation.handleOpen}
+        empty="Nothing open is assigned to you."
+      />
+    </section>
+  );
+}
+
+/** The page's data: the board, Today's queues, my week's hours, the current sprint, my sections and their order. */
+function useTodayData(sel: number | undefined) {
   const board = useBoard();
-  const navigate = useNavigate({ from: "/today" });
-  const today = useToday(board.snapshot?.seq);
-  const chosen = search.sel === undefined ? undefined : board.byId.get(search.sel);
-  const actions = useItemActions(board.snapshot, chosen === undefined ? [] : [chosen]);
-  const { choose, open } = useTodayNavigation();
   const { snapshot } = board;
   const sections = snapshot === undefined ? [] : sectionsOf(snapshot);
+  const chosen = sel === undefined ? undefined : board.byId.get(sel);
+  return {
+    actions: useItemActions(snapshot, chosen === undefined ? [] : [chosen]),
+    board,
+    chosen,
+    hours: useHours("me", "week", snapshot?.seq),
+    order: sections
+      .filter((section) => section.collapsed !== true)
+      .flatMap((section) => section.rows.map((row) => row.id)),
+    sections,
+    sprint: useCurrentSprint(),
+    today: useToday(snapshot?.seq),
+  };
+}
+
+function TodayPage(): ReactElement {
+  const { sel } = route.useSearch();
+  const { actions, board, chosen, hours, order, sections, sprint, today } = useTodayData(sel);
+  const { snapshot } = board;
+  const navigation = useTodayNavigation();
+  useTodayKeys(order, sel, navigation);
   return (
     <Page
       title="Today"
-      description={<SprintLine seq={snapshot?.seq} />}
+      description={dayInWords(Temporal.Now.plainDateISO())}
       layout="fill"
       actions={<DigestButton />}
     >
       {actions.dialog}
       <div className="flex min-h-0 flex-1 gap-3">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto">
-          <div className="flex flex-wrap gap-3">
-            <NewToMe today={today} byId={board.byId} choose={choose} />
-            <NeedsMe today={today} />
-          </div>
+        <div className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-auto pb-4">
           {snapshot === undefined ? null : (
-            <RowTable
-              label="My open work"
-              columns={ownColumns}
-              groups={sections.map((section) => ({
-                key: section.title,
-                note: section.note,
-                rows: section.rows,
-                title: section.title,
-              }))}
-              selected={search.sel}
-              onChoose={choose}
-              onOpen={open}
-              empty="Nothing open is assigned to you."
-            />
+            <TodayTiles snapshot={snapshot} today={today} hours={hours} sprint={sprint} />
           )}
+          <div className="grid grid-cols-1 items-start gap-3 @4xl:grid-cols-3">
+            <div className="grid grid-cols-1 content-start gap-3 @2xl:grid-cols-2 @4xl:col-span-2">
+              <NewToMe today={today} byId={board.byId} onChoose={navigation.handleChoose} />
+              <NeedsMe today={today} onChoose={navigation.handleChoose} />
+            </div>
+            {snapshot === undefined ? null : <TodayWeek snapshot={snapshot} hours={hours} />}
+          </div>
+          <MyWork snapshot={snapshot} sections={sections} selected={sel} navigation={navigation} />
         </div>
-        {search.sel === undefined ? null : (
+        {sel === undefined ? null : (
           <ItemPanel
-            id={search.sel}
+            id={sel}
             row={chosen}
             actions={actions}
-            order={sections.flatMap((section) => section.rows.map((row) => row.id))}
-            onChoose={choose}
-            onClose={() => {
-              navigate({ search: {} }).catch(reportError);
-            }}
+            order={order}
+            onChoose={navigation.handleChoose}
+            onClose={navigation.handleClose}
           />
         )}
       </div>

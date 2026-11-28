@@ -42,6 +42,8 @@ interface RowGroup {
   readonly title: ReactNode;
   readonly note?: ReactNode;
   readonly rows: readonly RowOutput[];
+  /** Whether the group starts folded, as Today's Backlog does; open unless set. */
+  readonly collapsed?: boolean | undefined;
 }
 
 interface RowTableProps {
@@ -105,7 +107,7 @@ function Group({
   readonly span: number;
 }): ReactElement {
   const [all, setAll] = useState(false);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(group.collapsed !== true);
   const shown = all ? group.rows : group.rows.slice(0, shownFirst);
   return (
     <tbody className="flex flex-col">
@@ -161,6 +163,7 @@ function groupsOf(props: RowTableProps, state: TableState): readonly ShownGroup[
     ownSort === undefined ? rows : sortRows(rows, ownSort);
   if (props.groups !== undefined) {
     return props.groups.map((group) => ({
+      collapsed: group.collapsed,
       key: group.key,
       note: group.note,
       rows: sortOwn(group.rows),

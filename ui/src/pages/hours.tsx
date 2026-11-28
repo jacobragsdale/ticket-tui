@@ -1,20 +1,20 @@
-/* Hours: two tabs over the time interface. My week lists my work items down and the days across, what is logged and,
- * dotted and grey, what the mirror proposes for what a day lacks; a cell's hours are typed in, a proposal accepted by
- * a click, a day or the whole week at once, and yesterday copied to today. Nothing is logged without a click. Team is
- * everyone on the roster across the last two working weeks: a short day amber, a missing one red, and, where the time
- * system cannot list someone's hours, proposed hours in grey and never red. */
+/* Hours: two tabs over the time interface. My week is the grid of my work items down and the days across, what is
+ * logged and, dotted and grey, what the mirror proposes for what a day lacks; a cell's hours are typed in, a proposal
+ * accepted by a click, a day or the whole week at once, and yesterday copied to today. Over it, the week's total and
+ * its days as a chart; the arrows step a week back or forward, the week in the address. Team is everyone on the
+ * roster across the last two working weeks as a heat grid: a short day amber, a missing one red, and, where the time
+ * system cannot list someone's hours, proposed hours in grey and never red. Nothing is logged without a click. */
 
 import {
-  Badge,
   Button,
-  Input,
+  ButtonGroup,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
   Page,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -22,211 +22,197 @@ import {
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import type { DayHoursOutput, HoursOutput, RowOutput } from "#api/client.ts";
-import { dayLabel, useHours, useLogHours } from "#board/hours.ts";
+import type { HoursOutput, RowOutput } from "#api/client.ts";
+import { mondayOf, useHours, weekAfter } from "#board/hours.ts";
 import { useBoard } from "#board/store.ts";
+import { WeekActions, WeekSummary } from "#components/hours-summary.tsx";
+import { WeekGrid } from "#components/hours-week.tsx";
 import { TeamGrid } from "#components/team-hours.tsx";
-import { ItemLink } from "#components/links.tsx";
+import { shortDay } from "#components/viz/scale.ts";
 
 const route = getRouteApi("/hours");
-/** The work items a week's grid has a row for: what is logged and what is proposed. */
-function tasksOf(days: readonly DayHoursOutput[]): readonly number[] {
-  const tasks = new Set<number>();
-  for (const day of days) {
-    for (const entry of day.entries) {
-      tasks.add(entry.task);
-    }
-    for (const proposal of day.proposed) {
-      tasks.add(proposal.task);
-    }
-  }
-  return [...tasks].toSorted((left, right) => left - right);
+
+/** The week from `monday` in words: `23–27 Nov`, or `30 Nov – 4 Dec` across a month. */
+function weekWords(monday: string): string {
+  const first = Temporal.PlainDate.from(monday);
+  const last = first.add({ days: 4 });
+  return first.month === last.month
+    ? `${String(first.day)}–${shortDay(last)}`
+    : `${shortDay(first)} – ${shortDay(last)}`;
 }
 
-function Cell({
-  day,
-  task,
+/** The week arrows: a week back, a week on (never past this one), and back to this week. */
+function WeekPicker({
+  shown,
+  current,
 }: {
-  readonly day: DayHoursOutput;
-  readonly task: number;
+  readonly shown: string;
+  readonly current: string;
 }): ReactElement {
-  const log = useLogHours();
-  const logged = day.entries
-    .filter((entry) => entry.task === task)
-    .reduce((sum, entry) => sum + entry.hours, 0);
-  const proposed = day.proposed.find((entry) => entry.task === task)?.hours;
-  if (logged === 0 && proposed !== undefined) {
-    return (
-      <Button
-        variant="ghost"
-        size="xs"
-        title="Proposed: click to log it"
-        onClick={() => {
-          log({ action: "log", date: day.date, hours: proposed, task });
-        }}
-      >
-        <span className="text-muted-foreground">·{proposed}·</span>
-      </Button>
-    );
-  }
+  const navigate = useNavigate({ from: "/hours" });
+  const go = (monday: string): void => {
+    navigate({ search: { from: monday === current ? undefined : monday } }).catch(reportError);
+  };
   return (
-    <Input
-      aria-label={`Hours on ${String(task)}, ${day.date}`}
-      size="sm"
-      className="w-16"
-      defaultValue={logged === 0 ? "" : String(logged)}
-      onBlur={(event) => {
-        const hours = Number(event.target.value || "0");
-        if (!Number.isNaN(hours) && hours !== logged) {
-          log({ action: "log", date: day.date, hours, task });
-        }
-      }}
-    />
-  );
-}
-
-function DayTotal({ day }: { readonly day: DayHoursOutput }): ReactElement {
-  const proposed = day.proposed.reduce((sum, entry) => sum + entry.hours, 0);
-  if (day.logged >= day.required) {
-    return <Badge variant="success">{day.logged} ✓</Badge>;
-  }
-  return (
-    <span className="tabular-nums">
-      {day.logged}
-      {proposed > 0 ? <span className="text-muted-foreground"> ·+{proposed}·</span> : null}
-    </span>
-  );
-}
-
-function WeekGrid({
-  hours,
-  byId,
-}: {
-  readonly hours: HoursOutput;
-  readonly byId: ReadonlyMap<number, RowOutput>;
-}): ReactElement {
-  const log = useLogHours();
-  const days = hours.people[0]?.days ?? [];
-  const { today } = hours;
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex gap-2">
+    <div className="flex items-center gap-2">
+      <ButtonGroup aria-label="Week">
         <Button
           variant="outline"
-          size="sm"
+          size="icon-sm"
+          aria-label="The week before"
+          title="The week before"
           onClick={() => {
-            log({ action: "copyYesterday", date: today });
+            go(weekAfter(shown, -1));
           }}
         >
-          Copy yesterday
+          <ChevronLeftIcon />
         </Button>
         <Button
           variant="outline"
-          size="sm"
+          size="icon-sm"
+          aria-label="The week after"
+          title="The week after"
+          disabled={shown >= current}
           onClick={() => {
-            log({ action: "accept", dates: [today] });
+            go(weekAfter(shown, 1));
           }}
         >
-          Accept today
+          <ChevronRightIcon />
         </Button>
+      </ButtonGroup>
+      <span className="text-sm font-medium whitespace-nowrap tabular-nums">{weekWords(shown)}</span>
+      {shown === current ? (
+        <span className="text-xs text-muted-foreground">this week</span>
+      ) : (
         <Button
-          variant="outline"
-          size="sm"
+          variant="ghost"
+          size="xs"
           onClick={() => {
-            log({ action: "accept", dates: days.map((day) => day.date) });
+            go(current);
           }}
         >
-          Accept week
+          This week
         </Button>
-      </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Work item</TableHead>
-            {days.map((day) => (
-              <TableHead key={day.date}>{dayLabel(day.date)}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {tasksOf(days).map((task) => (
-            <TableRow key={task}>
-              <TableCell>
-                <ItemLink id={task} /> {byId.get(task)?.title ?? ""}
-              </TableCell>
-              {days.map((day) => (
-                <TableCell key={day.date}>
-                  <Cell day={day} task={task} />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-          <TableRow>
-            <TableCell>Day total</TableCell>
-            {days.map((day) => (
-              <TableCell key={day.date}>
-                <DayTotal day={day} />
-              </TableCell>
-            ))}
-          </TableRow>
-        </TableBody>
-      </Table>
+      )}
     </div>
   );
 }
 
-/** The two tabs' figures: my week, and the team's last two working weeks once that tab is open. */
-function useHoursPage(tab: "week" | "team"): {
-  readonly shown: HoursOutput | undefined;
+function NoTimeSystem(): ReactElement {
+  return (
+    <Empty variant="outline">
+      <EmptyHeader>
+        <EmptyTitle>No time system is set up</EmptyTitle>
+        <EmptyDescription>
+          Give config.toml a [timelog] table, in the shape team-skills’ team.toml uses, and hours
+          logged and proposed show here.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+function MyWeek({
+  hours,
+  byId,
+  current,
+}: {
+  readonly hours: HoursOutput;
+  readonly byId: ReadonlyMap<number, RowOutput>;
+  readonly current: string;
+}): ReactElement {
+  const shown = hours.dates[0] ?? current;
+  return (
+    <div className="@container flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <WeekPicker shown={mondayOf(shown)} current={current} />
+        <WeekActions hours={hours} />
+      </div>
+      <WeekSummary hours={hours} />
+      <WeekGrid hours={hours} byId={byId} />
+    </div>
+  );
+}
+
+/** The two tabs' figures: my week (the one in the address, else this one), and the team's last two working weeks once
+ * that tab is open. */
+function useHoursPage(
+  tab: "week" | "team",
+  from: string | undefined,
+): {
+  readonly mine: HoursOutput | undefined;
+  readonly team: HoursOutput | undefined;
+  readonly current: string;
   readonly byId: ReadonlyMap<number, RowOutput>;
 } {
   const board = useBoard();
   const seq = board.snapshot?.seq;
-  const mine = useHours("me", "week", seq);
+  const thisWeek = useHours("me", "week", seq);
+  const current = mondayOf(thisWeek?.today ?? Temporal.Now.plainDateISO().toString());
+  const other = useHours("me", "week", from === undefined ? undefined : seq, from);
   const team = useHours("team", "fortnight", tab === "team" ? seq : undefined);
-  return { byId: board.byId, shown: tab === "team" ? team : mine };
+  return {
+    byId: board.byId,
+    current,
+    mine: from === undefined || from === current ? thisWeek : other,
+    team,
+  };
 }
 
-function Grid({
+function TabBody({
   tab,
   shown,
   byId,
+  current,
 }: {
   readonly tab: "week" | "team";
-  readonly shown: HoursOutput;
+  readonly shown: HoursOutput | undefined;
   readonly byId: ReadonlyMap<number, RowOutput>;
-}): ReactElement {
-  return tab === "team" ? <TeamGrid hours={shown} /> : <WeekGrid hours={shown} byId={byId} />;
+  readonly current: string;
+}): ReactElement | null {
+  if (shown === undefined) {
+    return null;
+  }
+  if (!shown.configured) {
+    return <NoTimeSystem />;
+  }
+  return (
+    <>
+      {shown.error === null ? null : (
+        <p className="text-sm text-destructive">The time system could not be read: {shown.error}</p>
+      )}
+      {tab === "team" ? (
+        <TeamGrid hours={shown} byId={byId} />
+      ) : (
+        <MyWeek hours={shown} byId={byId} current={current} />
+      )}
+    </>
+  );
 }
 
 function HoursPage(): ReactElement {
   const search = route.useSearch();
   const navigate = useNavigate({ from: "/hours" });
   const tab = search.tab ?? "week";
-  const { shown, byId } = useHoursPage(tab);
+  const { mine, team, current, byId } = useHoursPage(tab, search.from);
   return (
     <Page title="Hours" layout="fill">
-      <Tabs
-        value={tab}
-        onValueChange={(value) => {
-          navigate({ search: { tab: value === "team" ? "team" : undefined } }).catch(reportError);
-        }}
-      >
-        <TabsList>
-          <TabsTrigger value="week">My week</TabsTrigger>
-          <TabsTrigger value="team">Team</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      {shown?.configured === false ? (
-        <p className="text-sm text-muted-foreground">
-          No time system is set up: give config.toml a [timelog] table, in the shape team-skills’
-          team.toml uses.
-        </p>
-      ) : null}
-      {shown?.error === null || shown?.error === undefined ? null : (
-        <p className="text-sm text-destructive">The time system could not be read: {shown.error}</p>
-      )}
-      {shown === undefined ? null : <Grid tab={tab} shown={shown} byId={byId} />}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto pb-4">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            navigate({
+              search: value === "team" ? { tab: "team" } : { from: search.from },
+            }).catch(reportError);
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="week">My week</TabsTrigger>
+            <TabsTrigger value="team">Team</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <TabBody tab={tab} shown={tab === "team" ? team : mine} byId={byId} current={current} />
+      </div>
     </Page>
   );
 }

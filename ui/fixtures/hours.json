@@ -4,7 +4,11 @@
   "recorded_at": "2026-11-27T15:00:00Z",
   "request": {
     "method": "GET",
-    "path": "/hours"
+    "path": "/hours",
+    "query": {
+      "person": ["me"],
+      "range": ["week"]
+    }
   },
   "response": {
     "status": 200,

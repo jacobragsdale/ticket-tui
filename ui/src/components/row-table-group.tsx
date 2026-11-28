@@ -69,6 +69,8 @@ interface ShownGroup {
   readonly title: ReactNode;
   readonly note: ReactNode;
   readonly rows: readonly RowOutput[];
+  /** Whether the group starts folded. */
+  readonly collapsed?: boolean | undefined;
 }
 
 function GroupHeader({

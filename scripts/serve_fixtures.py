@@ -60,6 +60,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--today", default=dt.date.today().isoformat())
     parser.add_argument("--port", type=int, default=8799)
+    parser.add_argument("--binary", type=Path, default=ROOT / "target" / "debug" / "ticket-tui",
+                        help="the ticket-tui to record from: the debug build unless given")
     args = parser.parse_args()
 
     def keep(*arguments, **options):
@@ -70,7 +72,7 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "seed_team_db.py"), str(database), "--force",
                     "--today", args.today], check=True)
     server = subprocess.Popen(
-        [str(ROOT / "target" / "debug" / "ticket-tui"), "--database", str(database), "serve", "--no-sync",
+        [str(args.binary), "--database", str(database), "serve", "--no-sync",
          "--port", str(args.port)],
         env={"TICKET_TUI_SERVE_TOKEN": TOKEN, "PATH": "/usr/bin:/bin", "HOME": str(Path.home())},
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -101,8 +103,12 @@ def main() -> int:
         keep("insights", "get_insights", "GET", "/insights", status, insights)
         status, digest = call(args.port, "GET", "/digest?date=2026-11-24")
         keep("digest", "get_digest", "GET", "/digest", status, digest)
+        # Fixture mode matches a query exactly, so each is kept with the query the page sends.
         status, hours = call(args.port, "GET", "/hours?person=me&range=week")
-        keep("hours", "get_hours", "GET", "/hours", status, hours)
+        keep("hours", "get_hours", "GET", "/hours", status, hours, query={"person": ["me"], "range": ["week"]})
+        status, team_hours = call(args.port, "GET", "/hours?person=team&range=fortnight")
+        keep("hours-team", "get_hours", "GET", "/hours", status, team_hours,
+             query={"person": ["team"], "range": ["fortnight"]})
         doing = next(row for row in snapshot["rows"] if row["category"] == "InProgress" and row["pullRequests"]
                      and row["type"] not in ("Epic", "Feature", "Initiative"))
         status, item = call(args.port, "GET", f"/items/{doing['id']}")

@@ -161,13 +161,26 @@ function validateInboxSearch(raw: Readonly<Record<string, unknown>>): InboxSearc
   return { item: Number.isInteger(item) && item >= 0 ? item : undefined };
 }
 
-/** Hours' search parameters: the tab. */
+/** Hours' search parameters: the tab, and on My week the Monday of the week shown, this week when left out. */
 interface HoursSearch {
   readonly tab?: "team" | undefined;
+  readonly from?: string | undefined;
+}
+
+/** A Monday as an ISO date, or nothing: a stale or mistyped week falls back to this one. */
+function mondayParam(value: unknown): string | undefined {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
+    return undefined;
+  }
+  try {
+    return Temporal.PlainDate.from(value).dayOfWeek === 1 ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function validateHoursSearch(raw: Readonly<Record<string, unknown>>): HoursSearch {
-  return { tab: raw["tab"] === "team" ? "team" : undefined };
+  return { from: mondayParam(raw["from"]), tab: raw["tab"] === "team" ? "team" : undefined };
 }
 
 export {
