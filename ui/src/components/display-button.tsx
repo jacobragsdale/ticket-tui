@@ -15,9 +15,11 @@ const DisplayPanel = lazy(async () => {
 function DisplayOptions({ view }: { readonly view: ItemsView }): ReactElement {
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+      <PopoverTrigger
+        render={<Button variant="outline" size="sm" aria-label="Display" title="Display" />}
+      >
         <SettingsIcon />
-        Display
+        <span className="max-2xl:sr-only">Display</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96" aria-label="Display options">
         <div className="contents proportional-nums">

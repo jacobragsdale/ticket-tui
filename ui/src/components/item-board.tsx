@@ -1,13 +1,21 @@
-/* The board layout of a list of work items: a column for each workflow stage, To do, Doing, In review and Done, and a
- * lane for each group when the page groups, such as one per person. Read only until edits come in phase 2. */
+/* The board layout of a list of work items: a column for each value of one field (the workflow stage unless the page
+ * pivots it: a person, a sprint, a priority or an area) and a lane for each group when the page groups, such as one
+ * per person. A card moved across columns takes the column's value: a stage moves its state, a person assigns it, a
+ * sprint, a priority or an area sets that field; a card moved across lanes takes the lane's, where a lane stands for a
+ * field that can be set. Each edit goes through the shared edit path, with its undo. Column and lane headings show
+ * their counts, and remaining hours when any, and lead to their rows. */
 
-import { Board } from "@basis/ui";
-import type { ReactElement } from "react";
+import { Board, Num } from "@basis/ui";
+import type { BoardLane } from "@basis/ui";
+import type { ReactElement, ReactNode } from "react";
 
 import type { Field, RowOutput, SnapshotOutput } from "#api/client.ts";
+import { keyLabel, keyOf, keysOf, noValue } from "#board/items-pivot.ts";
+import type { BoardColumnField } from "#board/items-pivot.ts";
 import { stateFor } from "#board/moves.ts";
-import { columnOf, grouped, workflow } from "#board/rows.ts";
+import { grouped, workflow } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
+import { GroupName } from "#components/row-table-group.tsx";
 import { TicketCard } from "#components/ticket-card.tsx";
 
 interface Card {
@@ -21,80 +29,173 @@ interface ItemBoardProps {
   readonly snapshot: SnapshotOutput;
   readonly edit: (ids: readonly number[], field: Field, value: string | null) => void;
   readonly rows: readonly RowOutput[];
+  /** The field the columns are by. */
+  readonly across: BoardColumnField;
   readonly grouping: Grouping;
   readonly selected: number | undefined;
   readonly choose: (id: number) => void;
   readonly open: (id: number) => void;
 }
 
-function cardsOf(rows: readonly RowOutput[], lane?: string): readonly Card[] {
+/** A column's id on the board, which may not be empty: the key with a prefix. */
+function columnId(key: string): string {
+  return `k:${key}`;
+}
+
+function keyOfColumn(id: string): string {
+  return id.slice(2);
+}
+
+function cardsOf(
+  rows: readonly RowOutput[],
+  across: BoardColumnField,
+  lane?: string,
+): readonly Card[] {
   return rows.flatMap((row) => {
-    const column = columnOf(row);
-    return column === undefined ? [] : [{ column, id: String(row.id), lane, row }];
+    const key = keyOf(row, across);
+    return across === "stage" && key === noValue
+      ? []
+      : [{ column: columnId(key), id: String(row.id), lane, row }];
   });
 }
 
-type LaneEdit = { readonly field: Field; readonly value: string | null } | undefined;
+type Edit = { readonly field: Field; readonly value: string | null } | undefined;
 
-/** No move: a lane by state or type, or a lane the board does not know. */
-const noLaneEdit: LaneEdit = undefined;
+/** No move: a lane by state, type, stage, parent or tag, or a lane the board does not know. */
+const noEdit: Edit = undefined;
 
 /** The field each grouping's lane stands for, and the value a card moved into a lane takes: a person, an area, a
- * sprint, a priority. A lane by state or type takes no move. */
-const laneEdits: Readonly<Record<Grouping, (snapshot: SnapshotOutput, lane: string) => LaneEdit>> =
-  {
-    area: (snapshot, lane) => {
-      const path = snapshot.areas.find((area) => area.endsWith(lane));
-      return path === undefined ? undefined : { field: "area", value: path };
-    },
-    assignee: (_snapshot, lane) => ({
-      field: "assignee",
-      value: lane === "Unassigned" ? null : lane,
-    }),
-    iteration: (snapshot, lane) => {
-      const path = snapshot.iterations.find((iteration) => iteration.name === lane)?.path;
-      return path === undefined ? undefined : { field: "iteration", value: path };
-    },
-    none: () => noLaneEdit,
-    priority: (_snapshot, lane) => ({
-      field: "priority",
-      value: lane.startsWith("P") ? lane.slice(1) : null,
-    }),
-    state: () => noLaneEdit,
-    type: () => noLaneEdit,
-  };
+ * sprint, a priority. Other lanes take no move. */
+const laneEdits: Readonly<Record<Grouping, (snapshot: SnapshotOutput, lane: string) => Edit>> = {
+  area: (snapshot, lane) => {
+    const path = snapshot.areas.find((area) => area.endsWith(lane));
+    return path === undefined ? undefined : { field: "area", value: path };
+  },
+  assignee: (_snapshot, lane) => ({
+    field: "assignee",
+    value: lane === "Unassigned" ? null : lane,
+  }),
+  iteration: (snapshot, lane) => {
+    const path = snapshot.iterations.find((iteration) => iteration.name === lane)?.path;
+    return path === undefined ? undefined : { field: "iteration", value: path };
+  },
+  none: () => noEdit,
+  parent: () => noEdit,
+  priority: (_snapshot, lane) => ({
+    field: "priority",
+    value: lane.startsWith("P") ? lane.slice(1) : null,
+  }),
+  stage: () => noEdit,
+  state: () => noEdit,
+  tag: () => noEdit,
+  type: () => noEdit,
+};
 
-function laneEdit(snapshot: SnapshotOutput, grouping: Grouping, lane: string): LaneEdit {
+function laneEdit(snapshot: SnapshotOutput, grouping: Grouping, lane: string): Edit {
   return laneEdits[grouping](snapshot, lane);
+}
+
+/** The edit a card dropped in a column of a pivoted board makes: the column's person, sprint, priority or area. */
+const columnEdits: Readonly<Record<BoardColumnField, (key: string) => Edit>> = {
+  area: (key) => ({ field: "area", value: key }),
+  assignee: (key) => ({ field: "assignee", value: key === noValue ? null : key }),
+  priority: (key) => ({ field: "priority", value: key === noValue ? null : key }),
+  sprint: (key) => ({ field: "iteration", value: key }),
+  stage: () => noEdit,
+};
+
+/** The edit a card dropped in a column of a pivoted board makes: the column's person, sprint, priority or area. */
+function columnEdit(across: BoardColumnField, key: string): Edit {
+  return columnEdits[across](key);
+}
+
+/** The grouping that would split cards by the same field as the columns, which leaves the board one lane. */
+const sameAsColumns: Readonly<Record<BoardColumnField, Grouping>> = {
+  area: "area",
+  assignee: "assignee",
+  priority: "priority",
+  sprint: "iteration",
+  stage: "stage",
+};
+
+/** A column's count and remaining hours, beside its title. Plain text: the board draws its headings twice, once
+ * hidden, so a link here would be focusable inside a hidden copy. */
+function Tally({ rows }: { readonly rows: readonly RowOutput[] }): ReactNode {
+  const hours = rows.reduce((total, row) => total + (row.remaining ?? 0), 0);
+  return (
+    <span className="inline-flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+      <span title={`${String(rows.length)} items`}>{rows.length}</span>
+      {hours > 0 ? (
+        <span title="Remaining work, in hours">
+          <Num value={hours} decimals={1} /> h
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** A board's lanes, each headed by its group's link and count. */
+function lanesOf(
+  groups: readonly { readonly name: string; readonly rows: readonly RowOutput[] }[],
+  grouping: Grouping,
+): readonly BoardLane[] {
+  return groups.flatMap((group) => {
+    const [sample] = group.rows;
+    if (sample === undefined) {
+      return [];
+    }
+    const header = (
+      <span className="flex min-w-0 items-center gap-2">
+        <GroupName grouping={grouping} name={group.name} sample={sample} />
+        <span className="text-xs text-muted-foreground tabular-nums">{group.rows.length}</span>
+      </span>
+    );
+    return [{ header, id: group.name, title: group.name }];
+  });
 }
 
 function ItemBoard({
   snapshot,
   edit,
   rows,
+  across,
   grouping,
   selected,
   choose,
   open,
 }: ItemBoardProps): ReactElement {
-  const groups = grouping === "none" ? undefined : grouped(rows, grouping);
+  const lanes =
+    grouping === "none" || grouping === "tag" || grouping === sameAsColumns[across]
+      ? "none"
+      : grouping;
+  const groups = lanes === "none" ? undefined : grouped(rows, lanes);
   const cards =
     groups === undefined
-      ? cardsOf(rows)
-      : groups.flatMap((group) => cardsOf(group.rows, group.name));
+      ? cardsOf(rows, across)
+      : groups.flatMap((group) => cardsOf(group.rows, across, group.name));
+  const keys = across === "stage" ? workflow.map((column) => column.id) : keysOf(rows, across);
+  const titleOf = (key: string): string =>
+    across === "stage"
+      ? (workflow.find((column) => column.id === key)?.title ?? key)
+      : keyLabel(across, key);
   return (
     <Board
       aria-label="Work items"
       className="min-w-0 flex-1"
-      columns={workflow.map((column) => ({
-        aside: cards.filter((card) => card.column === column.id).length,
-        id: column.id,
-        title: column.title,
-      }))}
-      lanes={groups?.map((group) => ({ id: group.name, title: group.name }))}
+      columns={keys.map((key) => {
+        const held = cards.filter((card) => card.column === columnId(key)).map((card) => card.row);
+        return {
+          aside: <Tally rows={held} />,
+          id: columnId(key),
+          title: titleOf(key),
+        };
+      })}
+      lanes={groups === undefined ? undefined : lanesOf(groups, lanes)}
       items={cards}
       cardLabel={(card) => `${String(card.row.id)} ${card.row.title}`}
-      renderCard={(card) => <TicketCard row={card.row} showAssignee={grouping !== "assignee"} />}
+      renderCard={(card) => (
+        <TicketCard row={card.row} showAssignee={lanes !== "assignee" && across !== "assignee"} />
+      )}
       selected={selected === undefined ? undefined : String(selected)}
       onSelect={(card) => {
         choose(card.row.id);
@@ -103,18 +204,37 @@ function ItemBoard({
         open(card.row.id);
       }}
       empty={() => "Nothing here"}
-      canMove={(card, to) =>
-        to.column === card.column
-          ? to.lane !== card.lane &&
+      canMove={(card, to) => {
+        if (to.column === card.column) {
+          return (
+            to.lane !== card.lane &&
             to.lane !== undefined &&
-            laneEdit(snapshot, grouping, to.lane) !== undefined
-          : stateFor(snapshot, card.row, to.column) !== undefined && to.lane === card.lane
-      }
+            laneEdit(snapshot, lanes, to.lane) !== undefined
+          );
+        }
+        if (to.lane !== card.lane) {
+          return false;
+        }
+        return across === "stage"
+          ? stateFor(snapshot, card.row, keyOfColumn(to.column)) !== undefined
+          : columnEdit(across, keyOfColumn(to.column)) !== undefined;
+      }}
       onMove={(card, to) => {
         if (to.column !== card.column) {
-          edit([card.row.id], "state", stateFor(snapshot, card.row, to.column) ?? null);
+          if (across === "stage") {
+            edit(
+              [card.row.id],
+              "state",
+              stateFor(snapshot, card.row, keyOfColumn(to.column)) ?? null,
+            );
+            return;
+          }
+          const change = columnEdit(across, keyOfColumn(to.column));
+          if (change !== undefined) {
+            edit([card.row.id], change.field, change.value);
+          }
         } else if (to.lane !== undefined) {
-          const change = laneEdit(snapshot, grouping, to.lane);
+          const change = laneEdit(snapshot, lanes, to.lane);
           if (change !== undefined) {
             edit([card.row.id], change.field, change.value);
           }

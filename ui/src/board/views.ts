@@ -8,6 +8,7 @@ import { deleteView, listViews, saveView } from "#api/client.ts";
 import type { ViewOutput, WebView } from "#api/client.ts";
 import { columnsText } from "#board/columns.ts";
 import { sortText, sortTextOf } from "#board/display.ts";
+import { pivotFieldOf } from "#board/items-pivot.ts";
 import { groupings } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
 import type { ItemsSearch, ItemsView } from "#board/search.ts";
@@ -36,7 +37,9 @@ function webOf(view: ItemsView, pinned: boolean): WebView {
     highlights: [...view.highlights],
     layout: view.layout,
     ...(view.sort === undefined ? {} : { order: sortText(view.sort) }),
+    columns: view.across,
     pinned,
+    summary: view.summary,
   };
 }
 
@@ -53,9 +56,11 @@ function searchOf(view: ViewOutput): ItemsSearch {
       web?.highlights === undefined || web.highlights.length === 0
         ? undefined
         : JSON.stringify(web.highlights),
-    layout: web?.layout === "board" ? "board" : undefined,
+    columns: pivotFieldOf(web?.columns),
+    layout: web?.layout === "board" || web?.layout === "matrix" ? web.layout : undefined,
     order: sortTextOf(web?.order),
     query: view.query,
+    summary: web?.summary === true ? true : undefined,
     view: view.name,
   };
 }

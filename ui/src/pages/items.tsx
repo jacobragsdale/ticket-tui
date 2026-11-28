@@ -1,36 +1,46 @@
-/* Items: any list or board of work items. The query box takes the TUI's grammar, which the server reads; the area
- * switch narrows every row to one area; the layout is a list grouped by any field or a board by workflow column with
- * an optional lane per group; and the panel beside them shows the chosen item. All of it is in the address, so a
- * view is a link. The keys are the TUI's: j and k move, / searches, Space opens the panel and Enter the item's page,
- * o opens it in Azure DevOps and r pulls now. */
+/* Items: any list, board or matrix of work items. One toolbar holds the saved views, the query box (which completes
+ * the grammar the server reads), the Filter button (each field's values with their counts), the layout and its
+ * choices, the summary strip and Display; the filter's chips and the count sit under it. The layout is a list grouped
+ * by any field, a board by workflow stage or by a field a move can set, with an optional lane per group, or a matrix
+ * of counts by two fields; the panel beside them shows the chosen item. All of it is in the address, so a view is a
+ * link and Back undoes a change. The keys are the TUI's: j and k move, / searches, Space opens the panel and Enter the
+ * item's page, x selects, o opens it in Azure DevOps and r pulls now. */
 
-import { ErrorAlert, Input, Page, Skeleton, useShortcut } from "@basis/ui";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { ErrorAlert, Page, Skeleton } from "@basis/ui";
+import { getRouteApi } from "@tanstack/react-router";
+import { Suspense, lazy, useRef } from "react";
 import type { ReactElement } from "react";
 
-import { useSyncNow } from "#api/client.ts";
 import type { QueryResultOutput, RowOutput } from "#api/client.ts";
-import { useMatches } from "#board/matches.ts";
 import { defaultSort, sortRows } from "#board/display.ts";
 import type { Sort } from "#board/display.ts";
+import { filterContext } from "#board/items-filter.ts";
+import { useItemActions } from "#board/item-actions.ts";
+import { useMatches } from "#board/matches.ts";
 import { grouped } from "#board/rows.ts";
 import { itemsView } from "#board/search.ts";
+import type { ItemsView } from "#board/search.ts";
 import { useBoard } from "#board/store.ts";
 import { useViews } from "#board/views.ts";
-import { useItemActions } from "#board/item-actions.ts";
-import { ItemBoard } from "#components/item-board.tsx";
 import { FilterChips } from "#components/filter-chips.tsx";
-import { ItemsToolbar } from "#components/items-toolbar.tsx";
+import { BulkBar } from "#components/items/bulk-bar.tsx";
+import { queryChange, useGo } from "#components/items/go.ts";
+import { ItemsLayout } from "#components/items/layout.tsx";
+import {
+  targetsOf,
+  useItemKeys,
+  useItemNavigation,
+  useSelection,
+} from "#components/items/page-hooks.ts";
 import { ItemPanel } from "#components/item-panel.tsx";
-import { ItemsTable } from "#components/items-table.tsx";
+import { ItemsToolbar } from "#components/items-toolbar.tsx";
+
+const SummaryStrip = lazy(async () => {
+  const loaded = await import("#components/items/summary-strip.tsx");
+  return { default: loaded.SummaryStrip };
+});
 
 const route = getRouteApi("/items");
-
-/** The query the server is asked: what was typed, narrowed to the chosen area. */
-function effectiveQuery(query: string, area: string): string {
-  return area === "" ? query : `${query} area:"${area.replaceAll('"', String.raw`\"`)}"`;
-}
 
 const dayMs = 86_400_000;
 
@@ -59,64 +69,28 @@ function matchedRows(
   return sortRows(rows, sort ?? defaultSort);
 }
 
-function summary(shown: number, result: QueryResultOutput | undefined): string {
-  const hidden = result?.hiddenFinished ?? 0;
-  const unknown = result?.unknown ?? [];
-  return [
-    `${String(shown)} shown`,
-    hidden > 0 ? `${String(hidden)} finished hidden` : "",
-    unknown.length > 0 ? `searched as text: ${unknown.join(", ")}` : "",
-  ]
-    .filter((part) => part !== "")
-    .join(" · ");
-}
-
-function useItemKeys(
-  rows: readonly RowOutput[],
-  selected: number | undefined,
-  input: { readonly current: HTMLInputElement | null },
-): void {
-  const navigate = useNavigate({ from: "/items" });
-  const sync = useSyncNow();
-  const step = (by: number): void => {
-    const at = rows.findIndex((row) => row.id === selected);
-    const next = rows[Math.max(0, Math.min(rows.length - 1, at + by))];
-    if (next !== undefined) {
-      navigate({ replace: true, search: (before) => ({ ...before, sel: next.id }) }).catch(
-        reportError,
-      );
-    }
-  };
-  useShortcut("j", "Next item", () => {
-    step(1);
-  });
-  useShortcut("k", "Previous item", () => {
-    step(-1);
-  });
-  useShortcut("/", "Search", () => {
-    input.current?.focus();
-  });
-  useShortcut("Escape", "Close the panel", () => {
-    navigate({ search: (before) => ({ ...before, sel: undefined }) }).catch(reportError);
-  });
-  useShortcut("o", "Open in Azure DevOps", () => {
-    const row = rows.find((entry) => entry.id === selected);
-    if (row !== undefined) {
-      window.open(row.url, "_blank", "noreferrer");
-    }
-  });
-  useShortcut("r", "Sync now", () => {
-    sync.mutate();
-  });
+/** The rows in the order the page shows them, which the keys and the panel's arrows follow: group by group in a list,
+ * as matched elsewhere. */
+function shownOrder(rows: readonly RowOutput[], view: ItemsView): readonly RowOutput[] {
+  if (view.layout !== "list" || view.group === "none") {
+    return rows;
+  }
+  const seen = new Set<number>();
+  return grouped(rows, view.group)
+    .flatMap((group) => group.rows)
+    .filter((row) => {
+      const first = !seen.has(row.id);
+      seen.add(row.id);
+      return first;
+    });
 }
 
 /** What the page shows: its view from the address, the board's rows, and those the query matched. */
 function useItems(): {
-  readonly view: ReturnType<typeof itemsView>;
+  readonly view: ItemsView;
   readonly board: ReturnType<typeof useBoard>;
   readonly matches: ReturnType<typeof useMatches>;
   readonly rows: readonly RowOutput[];
-  /** The rows in the order the list shows them, group by group, which the keys and the panel's arrows follow. */
   readonly shownRows: readonly RowOutput[];
 } {
   const view = itemsView(route.useSearch());
@@ -124,160 +98,73 @@ function useItems(): {
   // A board keeps a Done column, so it asks for finished work too and shows what finished recently.
   const onBoard = view.layout === "board" && !view.finished;
   const matches = useMatches(
-    effectiveQuery(view.query, view.area),
+    view.query,
     view.finished || onBoard,
     board.snapshot?.seq,
     view.highlights.map((rule) => rule.query),
   );
   const matched = matchedRows(matches.result, board.byId, view.sort);
   const rows = onBoard ? matched.filter((row) => recentOrOpen(row, view.done)) : matched;
-  return {
-    board,
-    matches,
-    rows,
-    shownRows:
-      view.group === "none" ? rows : grouped(rows, view.group).flatMap((group) => group.rows),
-    view,
-  };
-}
-
-/** Choosing an item puts it in the panel; opening it goes to its page. */
-function useItemNavigation(): {
-  readonly choose: (id: number) => void;
-  readonly open: (id: number) => void;
-  readonly close: () => void;
-} {
-  const navigate = useNavigate({ from: "/items" });
-  return {
-    close: () => {
-      navigate({ search: (before) => ({ ...before, sel: undefined }) }).catch(reportError);
-    },
-    choose: (id) => {
-      navigate({ replace: true, search: (before) => ({ ...before, sel: id }) }).catch(reportError);
-    },
-    open: (id) => {
-      navigate({ params: { id: String(id) }, to: "/items/$id" }).catch(reportError);
-    },
-  };
-}
-
-/** The work items an action acts on: the selection, or the chosen item when nothing is selected. */
-function targetsOf(
-  selection: ReadonlySet<number>,
-  chosen: number | undefined,
-  byId: ReadonlyMap<number, RowOutput>,
-): readonly RowOutput[] {
-  const chosenOnly = chosen === undefined ? [] : [chosen];
-  const ids = selection.size > 0 ? [...selection] : chosenOnly;
-  return ids.flatMap((id) => {
-    const row = byId.get(id);
-    return row === undefined ? [] : [row];
-  });
-}
-
-/** The selection `x` builds, for an action on many items at once. */
-function useSelection(chosen: number | undefined): {
-  readonly selection: ReadonlySet<number>;
-  readonly toggle: (id: number) => void;
-} {
-  const [selection, setSelection] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (id: number): void => {
-    setSelection((before) => {
-      const next = new Set(before);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-  useShortcut("x", "Select the item", () => {
-    if (chosen !== undefined) {
-      toggle(chosen);
-    }
-  });
-  useShortcut("mod+a", "Clear the selection", () => {
-    setSelection(new Set());
-  });
-  return { selection, toggle };
+  return { board, matches, rows, shownRows: shownOrder(rows, view), view };
 }
 
 function ItemsPage(): ReactElement {
   const { view, board, matches, rows, shownRows } = useItems();
-  const navigate = useNavigate({ from: "/items" });
+  const go = useGo();
   const input = useRef<HTMLInputElement>(null);
   useItemKeys(shownRows, view.sel, input);
-  const { selection, toggle } = useSelection(view.sel);
+  const { selection, toggle, clear } = useSelection(view.sel);
   const actions = useItemActions(board.snapshot, targetsOf(selection, view.sel, board.byId));
   const views = useViews(board.snapshot?.seq);
-  const { choose, open, close } = useItemNavigation();
+  const { choose, close } = useItemNavigation();
+  const chips = matches.result?.chips ?? [];
   return (
-    <Page
-      title="Items"
-      layout="fill"
-      actions={
-        board.snapshot === undefined ? null : (
-          <ItemsToolbar snapshot={board.snapshot} view={view} views={views} />
-        )
-      }
-    >
-      <Input
-        ref={input}
-        aria-label="Query"
-        placeholder="state:@open assignee:@me words…"
-        value={view.query}
-        onChange={(event) => {
-          navigate({
-            replace: true,
-            search: (before) => ({ ...before, query: event.target.value }),
-          }).catch(reportError);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.currentTarget.blur();
-          }
-        }}
+    <Page title="Items" layout="fill">
+      <ItemsToolbar
+        view={view}
+        views={views}
+        facets={matches.result?.facets ?? []}
+        chips={chips}
+        rows={rows}
+        context={filterContext(board.snapshot)}
+        inputRef={input}
       />
       <FilterChips
-        chips={matches.result?.chips ?? []}
+        chips={chips}
         onRemove={(without) => {
-          navigate({ replace: true, search: (before) => ({ ...before, query: without }) }).catch(
-            reportError,
-          );
+          go(queryChange(without));
+        }}
+        shown={rows.length}
+        hidden={matches.result?.hiddenFinished ?? 0}
+        unknown={matches.result?.unknown ?? []}
+        finished={view.finished}
+        onFinished={(shown) => {
+          go({ finished: shown ? true : undefined });
         }}
       />
+      {selection.size > 0 ? (
+        <BulkBar count={selection.size} onEdit={actions.handleEditField} onClear={clear} />
+      ) : null}
       {actions.dialog}
-      <p className="text-xs text-muted-foreground">
-        {summary(rows.length, matches.result)}
-        {selection.size > 0 ? ` · ${String(selection.size)} selected (x toggles, ⌃A clears)` : ""}
-      </p>
       <ErrorAlert error={board.error ?? matches.error} />
+      {view.summary && board.snapshot !== undefined && rows.length > 0 ? (
+        <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+          <SummaryStrip rows={rows} query={view.query} snapshot={board.snapshot} />
+        </Suspense>
+      ) : null}
       {board.snapshot === undefined ? (
         <Skeleton className="h-40 w-full" />
       ) : (
         <div className="flex min-h-0 flex-1 gap-3">
-          {view.layout === "board" ? (
-            <ItemBoard
-              snapshot={board.snapshot}
-              edit={actions.edit}
-              rows={rows}
-              grouping={view.group}
-              selected={view.sel}
-              choose={choose}
-              open={open}
-            />
-          ) : (
-            <ItemsTable
-              view={view}
-              rows={rows}
-              tones={{ highlighted: matches.result?.highlighted, rules: view.highlights }}
-              selection={selection}
-              toggle={toggle}
-              choose={choose}
-              open={open}
-            />
-          )}
+          <ItemsLayout
+            view={view}
+            rows={rows}
+            board={board}
+            matches={matches}
+            actions={actions}
+            selection={selection}
+            toggle={toggle}
+          />
           {view.sel === undefined ? null : (
             <ItemPanel
               id={view.sel}

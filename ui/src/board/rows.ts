@@ -33,7 +33,18 @@ function columnOf(row: RowOutput): WorkflowColumn | undefined {
   return column === "doing" && inReview.has(row.code) ? "review" : column;
 }
 
-const groupings = ["none", "state", "assignee", "area", "iteration", "type", "priority"] as const;
+const groupings = [
+  "none",
+  "state",
+  "assignee",
+  "area",
+  "iteration",
+  "type",
+  "priority",
+  "stage",
+  "parent",
+  "tag",
+] as const;
 type Grouping = (typeof groupings)[number];
 
 const groupingLabels: Readonly<Record<Grouping, string>> = {
@@ -41,8 +52,11 @@ const groupingLabels: Readonly<Record<Grouping, string>> = {
   assignee: "Assignee",
   iteration: "Sprint",
   none: "No grouping",
+  parent: "Parent",
   priority: "Priority",
+  stage: "Stage",
   state: "State",
+  tag: "Tag",
   type: "Type",
 };
 
@@ -51,18 +65,25 @@ function leaf(path: string): string {
   return path.split(/[\\/]/u).at(-1) ?? path;
 }
 
-/** The group a row falls in under each grouping, as its name. */
-const groupNames: Readonly<Record<Grouping, (row: RowOutput) => string>> = {
-  area: (row) => leaf(row.area),
-  assignee: (row) => row.assignee ?? "Unassigned",
-  iteration: (row) => leaf(row.iteration),
-  none: () => "",
-  priority: (row) => (row.priority === null ? "No priority" : `P${String(row.priority)}`),
-  state: (row) => row.state,
-  type: (row) => row.type,
+/** The groups a row falls in under each grouping, by name: one, except by tag, where a row is in each of its tags'
+ * groups, or in "No tags". */
+const groupNames: Readonly<Record<Grouping, (row: RowOutput) => readonly string[]>> = {
+  area: (row) => [leaf(row.area)],
+  assignee: (row) => [row.assignee ?? "Unassigned"],
+  iteration: (row) => [leaf(row.iteration)],
+  none: () => [""],
+  parent: (row) => [row.parent === null ? "No parent" : String(row.parent)],
+  priority: (row) => [row.priority === null ? "No priority" : `P${String(row.priority)}`],
+  stage: (row) => {
+    const column = columnOf(row);
+    return [workflow.find((entry) => entry.id === column)?.title ?? "Removed"];
+  },
+  state: (row) => [row.state],
+  tag: (row) => (row.tags.length === 0 ? ["No tags"] : row.tags),
+  type: (row) => [row.type],
 };
 
-function groupOf(row: RowOutput, grouping: Grouping): string {
+function groupsOfRow(row: RowOutput, grouping: Grouping): readonly string[] {
   return groupNames[grouping](row);
 }
 
@@ -75,26 +96,50 @@ const categoryOrder: Readonly<Record<RowOutput["category"], number>> = {
   Unknown: 5,
 };
 
+const emptyGroups: ReadonlySet<string> = new Set([
+  "",
+  "No parent",
+  "No priority",
+  "No tags",
+  "Unassigned",
+]);
+
 /** Whether a group is the one of rows with no value, which reads last. */
 function last(name: string): number {
-  return name === "Unassigned" || name === "No priority" || name === "" ? 1 : 0;
+  return emptyGroups.has(name) ? 1 : 0;
 }
 
-/** Rows grouped, groups in a reading order: states by workflow, priorities by number, the rest by name with the
- * empty group last. Rows keep the order they came in. */
+/** The workflow's order of a stage's title, for grouping by stage. */
+function stageRank(name: string): string {
+  const at = workflow.findIndex((entry) => entry.title === name);
+  return String(at === -1 ? workflow.length : at);
+}
+
+/** Rows grouped, groups in a reading order: states and stages by workflow, priorities by number, the rest by name with
+ * the empty group last. Rows keep the order they came in; by tag, a row with several tags is in each of their groups. */
 function grouped(
   rows: readonly RowOutput[],
   grouping: Grouping,
 ): readonly { readonly name: string; readonly rows: readonly RowOutput[] }[] {
   const groups = new Map<string, RowOutput[]>();
   for (const row of rows) {
-    const name = groupOf(row, grouping);
-    groups.set(name, [...(groups.get(name) ?? []), row]);
+    for (const name of groupsOfRow(row, grouping)) {
+      const members = groups.get(name);
+      if (members === undefined) {
+        groups.set(name, [row]);
+      } else {
+        members.push(row);
+      }
+    }
   }
-  const rank = (name: string, sample: RowOutput | undefined): string =>
-    grouping === "state" && sample !== undefined
+  const rank = (name: string, sample: RowOutput | undefined): string => {
+    if (grouping === "stage") {
+      return stageRank(name);
+    }
+    return grouping === "state" && sample !== undefined
       ? `${String(categoryOrder[sample.category])}${name}`
       : name;
+  };
   return [...groups]
     .map(([name, members]) => ({
       last: last(name),

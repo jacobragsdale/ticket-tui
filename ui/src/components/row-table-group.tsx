@@ -9,7 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { RowOutput } from "#api/client.ts";
 import { columnOf, workflow } from "#board/rows.ts";
 import type { Grouping } from "#board/rows.ts";
-import { FilterLink, PersonLink, SprintLink } from "#components/links.tsx";
+import { FilterLink, ItemLink, PersonLink, SprintLink } from "#components/links.tsx";
 import { SegmentBar } from "#components/signals.tsx";
 
 /** The heading of a group the table made, as a link of its kind. */
@@ -32,12 +32,15 @@ function GroupName({
     assignee: () => <PersonLink name={sample.assignee} />,
     iteration: () => <SprintLink path={sample.iteration}>{name}</SprintLink>,
     none: () => name,
+    parent: () => (sample.parent === null ? name : <ItemLink id={sample.parent} />),
     priority: () => (
       <FilterLink field="priority" value={sample.priority}>
         {name}
       </FilterLink>
     ),
+    stage: () => name,
     state: () => <FilterLink field="state" value={sample.state} finished={finished} />,
+    tag: () => (sample.tags.includes(name) ? <FilterLink field="tag" value={name} /> : name),
     type: () => <FilterLink field="type" value={sample.type} />,
   };
   return links[grouping]();
