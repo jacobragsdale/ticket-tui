@@ -319,14 +319,14 @@ packages:
         optional: true
 
   '@basis/parallax@file:../../basis-ui-dist/basis-parallax.tgz':
-    resolution: {integrity: sha512-teTlOXBNxVH4gPhWOQ2TDJj/MMgavfqto8HBhPj8TvEZ0+ozVl+LsWhaSFqFIQdOB/oFdxKx0PlC29q/I8UxwA==, tarball: file:../../basis-ui-dist/basis-parallax.tgz}
+    resolution: {integrity: sha512-SvGY/8wqE1DzunRKQLGEMHp2EbUhmS7q6DYOkUSl5qAuCRI6YbUdM6OAsTh/vb2kuewgd+AtpRl/SXsQ4QuBLg==, tarball: file:../../basis-ui-dist/basis-parallax.tgz}
     version: 0.1.0
     peerDependencies:
       react: ^19.3.0
       react-dom: ^19.3.0
 
   '@basis/ui@file:../../basis-ui-dist/basis-ui.tgz':
-    resolution: {integrity: sha512-0tmRDWzdUVcfXor0OyAxGY6y8cdczlQabNfoVm9wuGGCx7p6zcZAVuJyKhzHgf8XLeO4/OCWUber/yICcUgTuw==, tarball: file:../../basis-ui-dist/basis-ui.tgz}
+    resolution: {integrity: sha512-ZsGhsAx7aLwy/fOa9mZQxesAGkkBwJ+XAsD1vikewGKgDwvxW81orQNTOTSoH72LZZLm9Cd0ltMdkUM75+mFoA==, tarball: file:../../basis-ui-dist/basis-ui.tgz}
     version: 0.1.0
     engines: {node: '>=26.0.0'}
     peerDependencies:
